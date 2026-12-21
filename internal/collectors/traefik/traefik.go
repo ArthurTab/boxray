@@ -71,15 +71,18 @@ func readAPI(ctx context.Context, p *collector.Proxy) (ok bool, err error) {
 			into any
 		}{{"routers", &routers}, {"services", &services}} {
 			data, err := p.Get(ctx, apiPort, "localhost", fmt.Sprintf("/api/%s/%s?per_page=%d", protocol, list.name, perPage))
-			if err != nil && protocol == "http" && list.name == "routers" {
-				return false, nil
+			if err == nil {
+				err = json.Unmarshal(data, list.into)
 			}
-			if err != nil || json.Unmarshal(data, list.into) != nil {
-				return true, errAPI
+			if err != nil {
+				// At first, another program can be the one that answers: that port
+				// is also a common entry point.
+				return protocol != "http" || list.name != "routers", errAPI
 			}
 		}
-		if len(routers) == perPage || len(services) == perPage {
+		if len(routers) >= perPage || len(services) >= perPage {
 			p.Warn("only its first routers and services are known")
+			routers, services = routers[:min(perPage, len(routers))], services[:min(perPage, len(services))]
 		}
 		addAPI(p, routers, services)
 	}
@@ -91,6 +94,12 @@ func addAPI(p *collector.Proxy, routers []apiRouter, services []apiService) {
 	for _, s := range services {
 		byName[s.Name] = s
 	}
+	byDefault := 0
+	defer func() {
+		if byDefault > 0 {
+			p.Inform(fmt.Sprintf("%d routers only answer to the name of a container, as by default, and are left out", byDefault))
+		}
+	}()
 	for _, r := range routers {
 		if p.Full() {
 			return
@@ -98,7 +107,11 @@ func addAPI(p *collector.Proxy, routers []apiRouter, services []apiService) {
 		name, _, _ := strings.Cut(r.Name, "@")
 		// By default, Traefik routes to every container under its own name. It
 		// looks like a site and is none.
-		if r.Status == "disabled" || r.Rule == "Host(`"+name+"`)" {
+		if r.Status == "disabled" {
+			continue
+		}
+		if r.Rule == "Host(`"+name+"`)" {
+			byDefault++
 			continue
 		}
 		hosts, path, ok := parseRule(r.Rule, p)
@@ -216,6 +229,7 @@ func addLabels(p *collector.Proxy, containers []fact.Container) {
 		for name, port := range l.services {
 			if port == "" { // a URL, whose value is not requested
 				p.Unresolved()
+				services[name] = slices.Clip(services[name]) // known, without an address
 				continue
 			}
 			if e, ok := endpoint(p, c, port); ok {
@@ -230,7 +244,11 @@ func addLabels(p *collector.Proxy, containers []fact.Container) {
 	}
 	routers := map[string]*router{} // replicas repeat them
 	var names []string
+	implicit := 0
 	for _, l := range all {
+		if len(l.routers) > 0 && l.Labels["traefik.enable"] == "" {
+			implicit++
+		}
 		if len(l.routers) == 0 && l.Labels["traefik.enable"] != "" {
 			p.Unresolved() // the default rule is in the configuration of Traefik
 		}
@@ -246,6 +264,12 @@ func addLabels(p *collector.Proxy, containers []fact.Container) {
 				names = append(names, name)
 			}
 			protocol, _, _ := strings.Cut(name, "/")
+			var own []string // the services of this container for that protocol
+			for service := range l.services {
+				if strings.HasPrefix(service, protocol+"/") {
+					own = append(own, service)
+				}
+			}
 			service, provider, _ := strings.Cut(strings.ToLower(labels["service"]), "@")
 			switch {
 			case provider == "internal":
@@ -253,23 +277,25 @@ func addLabels(p *collector.Proxy, containers []fact.Container) {
 			case provider != "" && provider != "docker" && provider != "swarm":
 				p.Unresolved() // a file, for example
 			case service != "":
-				found := services[protocol+"/"+service]
-				if len(found) == 0 {
-					p.Unresolved()
+				if found, ok := services[protocol+"/"+service]; ok {
+					r.upstreams = append([]fact.Endpoint{}, found...)
+				} else if e, ok := endpoint(p, l.Container, ""); ok {
+					// Its labels say nothing of a port.
+					r.upstreams = append(r.upstreams, e)
 				}
-				r.upstreams = append([]fact.Endpoint{}, found...)
-			case len(l.services) == 0:
+			case len(own) == 0:
 				if e, ok := endpoint(p, l.Container, ""); ok {
 					r.upstreams = append(r.upstreams, e)
 				}
-			case len(l.services) == 1:
-				for service := range l.services {
-					r.upstreams = append([]fact.Endpoint{}, services[service]...)
-				}
+			case len(own) == 1:
+				r.upstreams = append([]fact.Endpoint{}, services[own[0]]...)
 			default:
 				p.Unresolved() // Traefik ignores such a router
 			}
 		}
+	}
+	if implicit > 0 {
+		p.Warn(fmt.Sprintf("%d containers have routes but no label traefik.enable: Traefik ignores them if exposedByDefault is off", implicit))
 	}
 	slices.Sort(names)
 	for _, name := range names {

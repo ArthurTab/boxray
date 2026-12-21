@@ -24,7 +24,7 @@ func (Collector) Info() collector.Info {
 }
 
 func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Result, error) {
-	return collector.CollectProxies(ctx, in, read, "apache2", "httpd") // Debian, others
+	return collector.CollectProxies(ctx, in, read, "apache2", "httpd", "httpd-prefork", "httpd-worker", "httpd-event") // Debian, others, SUSE
 }
 
 // read parses the files themselves: `apachectl -S` runs a shell script and loads
@@ -43,6 +43,7 @@ func read(ctx context.Context, p *collector.Proxy) error {
 	if path.Base(root) == "conf" {
 		root = path.Dir(root)
 	}
+	p.ExpectPorts()
 	c := config{Proxy: p, ctx: ctx, root: root, vars: map[string]string{}, balancers: map[string][]string{}}
 	c.parse(main.Data, 0)
 	c.finish()
@@ -86,6 +87,9 @@ func (c *config) parse(data []byte, depth int) {
 	opened := len(c.sections)
 	text := strings.ReplaceAll(strings.ReplaceAll(string(data), "\r\n", "\n"), "\\\n", " ")
 	for line := range strings.Lines(text) {
+		if c.Full() {
+			break
+		}
 		line = strings.TrimSpace(line)
 		if line == "" || line[0] == '#' {
 			continue
@@ -119,8 +123,18 @@ func (c *config) skipping() bool {
 	return len(c.sections) > 0 && c.sections[len(c.sections)-1].skip
 }
 
+// maxNesting keeps inside fast.
+const maxNesting = 100
+
 func (c *config) open(line string) {
-	name, arg, _ := strings.Cut(strings.TrimSpace(line), " ")
+	if len(c.sections) >= maxNesting {
+		c.bad = true
+		return
+	}
+	name, arg := strings.TrimSpace(line), ""
+	if i := strings.IndexAny(name, " \t"); i > 0 {
+		name, arg = name[:i], name[i:]
+	}
 	s := section{name: strings.ToLower(name), arg: strings.TrimSpace(c.expand(arg)), skip: c.skipping()}
 	switch negated := strings.HasPrefix(s.arg, "!"); s.name {
 	case "ifmodule":
@@ -169,6 +183,9 @@ func (c *config) directive(name string, args []string, depth int) {
 		if !path.IsAbs(pattern) {
 			pattern = path.Join(c.root, pattern)
 		}
+		if strings.HasSuffix(args[0], "/") { // a directory
+			pattern = path.Join(pattern, "*")
+		}
 		for _, f := range c.Include(c.ctx, pattern, depth, name == "includeoptional") {
 			c.parse(f.Data, depth+1)
 		}
@@ -184,9 +201,6 @@ func (c *config) directive(name string, args []string, depth int) {
 		delete(c.vars, args[0])
 	case "servername", "serveralias":
 		v := c.current()
-		if v == &c.main {
-			return // the name of the machine, by custom
-		}
 		for _, host := range args {
 			if _, rest, ok := strings.Cut(host, "://"); ok {
 				host = rest
@@ -256,9 +270,14 @@ func (c *config) finish() {
 			c.Add(fact.Route{Hosts: v.hosts})
 		}
 	}
+	// With virtual hosts, the name of the main server is that of the machine, by
+	// custom.
 	if len(c.vhosts) == 0 {
 		for _, r := range c.main.routes {
-			c.Add(fact.Route{Path: r.path, Upstreams: c.upstreams(r.target)})
+			if c.Full() {
+				return
+			}
+			c.Add(fact.Route{Hosts: c.main.hosts, Path: r.path, Upstreams: c.upstreams(r.target)})
 		}
 	}
 }
@@ -282,10 +301,6 @@ func (c *config) upstreams(target string) []fact.Endpoint {
 			continue
 		}
 		if a := authority.FindString(strings.ToLower(m)); a != "" {
-			// "http://localhost:3000$1": the reference starts with a slash.
-			if i := strings.Index(a, "$"); i > 0 && strings.Count(a[:i], ":") == 2 {
-				a = a[:i]
-			}
 			m = a
 		}
 		if e, ok := c.URL(m); ok {
@@ -307,7 +322,7 @@ func (c *config) expand(s string) string {
 	if !strings.Contains(s, "${") {
 		return s
 	}
-	return collector.Expand(s, func(name string) (string, bool) {
+	return c.Expand(s, func(name string) (string, bool) {
 		value, ok := c.vars[name]
 		return value, ok
 	})

@@ -1,0 +1,44 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "openresty.service"
+        },
+        "Hosts": [
+          "a.example.com"
+        ],
+        "Path": "",
+        "Upstreams": [
+          {
+            "Host": "127.0.0.1",
+            "Port": 3000,
+            "Vantage": ""
+          }
+        ]
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "openresty.service"
+        },
+        "Hosts": [
+          "a.example.com"
+        ],
+        "Path": "/",
+        "Upstreams": [
+          {
+            "Host": "10.0.0.2",
+            "Port": 8080,
+            "Vantage": ""
+          }
+        ]
+      }
+    }
+  ],
+  "diagnostics": null
+}

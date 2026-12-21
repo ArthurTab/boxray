@@ -1,0 +1,20 @@
+[
+  {
+    "Process": {
+      "PID": 10,
+      "PPID": 1,
+      "User": "root",
+      "Name": "nginx",
+      "Unit": "nginx.service"
+    }
+  },
+  {
+    "Process": {
+      "PID": 20,
+      "PPID": 1,
+      "User": "root",
+      "Name": "nginx",
+      "Unit": "nginx-b.service"
+    }
+  }
+]

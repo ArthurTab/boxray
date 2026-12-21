@@ -1,0 +1,11 @@
+{
+  "status": "partial",
+  "facts": null,
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "unresolved_value",
+      "Message": "nginx in nginx.service: it does not listen on the ports of the usual configuration, and probably uses another one"
+    }
+  ]
+}

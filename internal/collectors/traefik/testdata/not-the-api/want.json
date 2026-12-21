@@ -4,8 +4,8 @@
   "diagnostics": [
     {
       "Level": "warning",
-      "Code": "parse_error",
-      "Message": "traefik in traefik.service: its configuration was not fully understood"
+      "Code": "unresolved_value",
+      "Message": "traefik in traefik.service: its configuration is not at any of the usual places"
     }
   ]
 }

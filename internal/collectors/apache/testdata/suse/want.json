@@ -1,0 +1,44 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "apache2.service"
+        },
+        "Hosts": [
+          "a.example.com"
+        ],
+        "Path": "/",
+        "Upstreams": [
+          {
+            "Host": "127.0.0.1",
+            "Port": 3000,
+            "Vantage": ""
+          }
+        ]
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "apache2.service"
+        },
+        "Hosts": [
+          "a.example.com"
+        ],
+        "Path": "",
+        "Upstreams": [
+          {
+            "Host": "host",
+            "Port": 80,
+            "Vantage": ""
+          }
+        ]
+      }
+    }
+  ],
+  "diagnostics": null
+}

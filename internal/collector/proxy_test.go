@@ -32,7 +32,7 @@ func TestProxyAddresses(t *testing.T) {
 
 func TestExpandIsLimited(t *testing.T) {
 	long := strings.Repeat("$a", 1000)
-	if n := len(Expand(strings.Repeat("${a}", 1000), func(string) (string, bool) { return long, true })); n > 70<<10 {
+	if n := len(new(Proxy).Expand(strings.Repeat("${a}", 1000), func(string) (string, bool) { return long, true })); n > 70<<10 {
 		t.Errorf("grew to %d bytes", n)
 	}
 }
@@ -61,8 +61,41 @@ func TestProxyMatches(t *testing.T) {
 		for _, address := range []string{"80", "[::]:81", "192.0.2.1", "unix:/x"} {
 			p.Listen(address, 80)
 		}
-		if got := p.matches(); got != tt.want || p.anyPort || len(p.ports) != 2 {
+		if got := p.matches(); (got == yes) != tt.want || p.anyPort || len(p.ports) != 2 {
 			t.Errorf("%s: got %v, %+v", tt.name, got, p.ports)
+		}
+	}
+}
+
+func TestLimits(t *testing.T) {
+	var p Proxy
+	hosts, upstreams := make([]string, 300), make([]fact.Endpoint, 300)
+	if p.Add(fact.Route{Hosts: hosts, Upstreams: upstreams}); !p.Full() {
+		t.Error("the graph would hold 90000 hosts")
+	}
+	p = Proxy{}
+	for range 100 {
+		p.Expand("$a", func(string) (string, bool) { return strings.Repeat("a", 60<<10), true })
+	}
+	if !p.Full() || p.expanded > maxBytes+64<<10 {
+		t.Errorf("expanded %d bytes", p.expanded)
+	}
+}
+
+func TestURLReference(t *testing.T) {
+	for s, want := range map[string]string{
+		"http://127.0.0.1:3000$1":   "127.0.0.1:3000",
+		"http://127.0.0.1:3000$1/a": "127.0.0.1:3000",
+		"http://bob:1234$x@host/":   "host:80",
+		"http://bob:1234$/x@host/":  "",
+		"http://a$1":                "",
+	} {
+		got := ""
+		if e, ok := new(Proxy).URL(s); ok {
+			got = fmt.Sprintf("%s:%d", e.Host, e.Port)
+		}
+		if got != want {
+			t.Errorf("%s: got %q, want %q", s, got, want)
 		}
 	}
 }

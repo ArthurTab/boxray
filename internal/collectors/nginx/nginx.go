@@ -21,7 +21,7 @@ func (Collector) Info() collector.Info {
 }
 
 func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Result, error) {
-	return collector.CollectProxies(ctx, in, read, "nginx")
+	return collector.CollectProxies(ctx, in, read, "nginx", "openresty")
 }
 
 // read parses the files themselves. `nginx -T` would print them all, but it
@@ -31,6 +31,7 @@ func read(ctx context.Context, p *collector.Proxy) error {
 	if err != nil {
 		return err
 	}
+	p.ExpectPorts()
 	c := config{Proxy: p}
 	var include func(pattern string, depth int) []directive
 	include = func(pattern string, depth int) (all []directive) {
@@ -66,12 +67,16 @@ func (c *config) walk(ds []directive) {
 		upstreams := map[string][]directive{}
 		for _, u := range d.block {
 			if u.name == "upstream" && len(u.args) == 1 {
-				upstreams[u.args[0]] = u.block
+				upstreams[strings.ToLower(u.args[0])] = u.block
 			}
 		}
+		vars := set(c.Proxy, nil, d.block)
 		for _, s := range d.block {
+			if c.Full() {
+				return
+			}
 			if s.name == "server" && c.listen(s.block, d.name == "http") {
-				c.server(s.block, upstreams, set(nil, d.block))
+				c.server(s.block, upstreams, vars)
 			}
 		}
 	}
@@ -108,7 +113,7 @@ func (c *config) server(ds []directive, upstreams map[string][]directive, vars m
 		}
 		for _, name := range d.args {
 			switch {
-			case name == "" || name == "_" || name == "localhost": // customary for "any"
+			case name == "" || name == "_" || name == "localhost" || name == "localhost-nginx-proxy-manager": // customary for "any"
 				continue
 			case strings.HasPrefix(name, "."):
 				name = name[1:]
@@ -134,7 +139,7 @@ func (c *config) server(ds []directive, upstreams map[string][]directive, vars m
 }
 
 func (c *config) location(ds []directive, hosts []string, prefix string, upstreams map[string][]directive, vars map[string]string) {
-	vars = set(vars, ds)
+	vars = set(c.Proxy, vars, ds)
 	for _, d := range ds {
 		if c.Full() {
 			return
@@ -163,7 +168,7 @@ func (c *config) location(ds []directive, hosts []string, prefix string, upstrea
 // address in a stream or for FastCGI, whose host can be an upstream block.
 func (c *config) upstreams(target string, blocks map[string][]directive, vars map[string]string) []fact.Endpoint {
 	endpoints := []fact.Endpoint{}
-	target = expand(target, vars)
+	target = expand(c.Proxy, target, vars)
 	scheme, rest, isURL := strings.Cut(target, "://")
 	if !isURL {
 		rest = target
@@ -176,7 +181,7 @@ func (c *config) upstreams(target string, blocks map[string][]directive, vars ma
 	if i := strings.IndexAny(rest, "/?#"); i >= 0 {
 		authority = rest[:i]
 	}
-	block, ok := blocks[authority]
+	block, ok := blocks[strings.ToLower(authority)]
 	if !ok {
 		var e fact.Endpoint
 		if isURL {
@@ -207,7 +212,7 @@ const maxVars = 200
 // `set $app web; proxy_pass http://$app:8080;` so that nginx resolves the name
 // again. A variable with several values is not kept: which one applies depends on
 // the request.
-func set(vars map[string]string, ds []directive) map[string]string {
+func set(p *collector.Proxy, vars map[string]string, ds []directive) map[string]string {
 	if !slices.ContainsFunc(ds, func(d directive) bool { return d.name == "set" || d.name == "if" }) {
 		return vars
 	}
@@ -224,7 +229,7 @@ func set(vars map[string]string, ds []directive) map[string]string {
 				visit(d.block, true)
 			case d.name == "set" && len(d.args) == 2:
 				name := strings.TrimPrefix(d.args[0], "$")
-				value := expand(d.args[1], vars)
+				value := expand(p, d.args[1], vars)
 				if old, ok := here[name]; ok && old != value || conditional {
 					value = "$" + name // stays unresolved
 				}
@@ -240,8 +245,8 @@ func set(vars map[string]string, ds []directive) map[string]string {
 
 // expand replaces the variables that have a known value. Those that hold the
 // path of the request end the address.
-func expand(s string, vars map[string]string) string {
-	return collector.Expand(s, func(name string) (string, bool) {
+func expand(p *collector.Proxy, s string, vars map[string]string) string {
+	return p.Expand(s, func(name string) (string, bool) {
 		if value, ok := vars[name]; ok {
 			return value, true
 		}

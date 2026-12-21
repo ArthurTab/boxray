@@ -1,0 +1,16 @@
+{
+  "status": "partial",
+  "facts": null,
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "permission_denied",
+      "Message": "nginx in nginx.service: its sockets are hidden, so whether it uses the usual configuration is not known; run with --sudo"
+    },
+    {
+      "Level": "warning",
+      "Code": "permission_denied",
+      "Message": "nginx in nginx-b.service: its sockets are hidden, so whether it uses the usual configuration is not known; run with --sudo"
+    }
+  ]
+}

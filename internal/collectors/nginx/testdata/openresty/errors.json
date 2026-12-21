@@ -1,0 +1,4 @@
+{
+  "/etc/nginx/nginx.conf": "not_exist",
+  "/usr/local/nginx/conf/nginx.conf": "not_exist"
+}

@@ -28,6 +28,7 @@ func read(ctx context.Context, p *collector.Proxy) error {
 	if err != nil {
 		return err
 	}
+	p.ExpectPorts()
 	data := main.Data
 	// The unit of RHEL also gives this directory to HAProxy.
 	for _, f := range p.Include(ctx, path.Join(path.Dir(main.Path), "conf.d/*.cfg"), 0, true) {
@@ -43,6 +44,7 @@ type section struct {
 	frontend bool
 	acls     map[string]*acl
 	uses     []use
+	fallback string // default_backend
 	servers  []fact.Endpoint
 }
 
@@ -53,8 +55,8 @@ type acl struct {
 }
 
 type use struct {
-	backend   string
-	condition []string // nil for default_backend
+	backend   string // empty for a redirection
+	condition []string
 	unless    bool
 }
 
@@ -81,8 +83,8 @@ func parse(data []byte, p *collector.Proxy) {
 				continue
 			}
 			s = &section{name: w[1], frontend: w[0] != "backend", acls: map[string]*acl{}}
-			if s.frontend && defaultBackend != "" {
-				s.uses = append(s.uses, use{backend: defaultBackend})
+			if s.frontend {
+				s.fallback = defaultBackend
 			}
 			inDefaults = false
 			sections = append(sections, s)
@@ -115,16 +117,19 @@ func parse(data []byte, p *collector.Proxy) {
 			}
 		case "use_backend":
 			if len(w) > 1 {
-				u := use{backend: w[1], condition: []string{}}
+				u := use{backend: w[1]}
 				if len(w) > 3 {
 					u.condition, u.unless = w[3:], w[2] == "unless"
 				}
 				s.uses = append(s.uses, u)
 			}
+		case "redirect", "http-request":
+			if i := slices.Index(w, "if"); i > 0 && (w[0] == "redirect" || w[1] == "redirect") {
+				s.uses = append(s.uses, use{condition: w[i+1:]})
+			}
 		case "default_backend":
 			if len(w) > 1 {
-				s.uses = slices.DeleteFunc(s.uses, func(u use) bool { return u.condition == nil })
-				s.uses = append(s.uses, use{backend: w[1]})
+				s.fallback = w[1]
 			}
 		case "server", "server-template":
 			i := 2
@@ -146,9 +151,18 @@ func parse(data []byte, p *collector.Proxy) {
 		if len(s.servers) > 0 {
 			p.Add(fact.Route{Upstreams: s.servers})
 		}
+		if s.fallback != "" {
+			s.uses = append(s.uses, use{backend: s.fallback})
+		}
 		for _, u := range s.uses {
 			if p.Full() {
 				return
+			}
+			if u.backend == "" {
+				if hosts, path := s.match(u, p); len(hosts) > 0 {
+					p.Add(fact.Route{Hosts: hosts, Path: path})
+				}
+				continue
 			}
 			b := backends[u.backend]
 			if b == nil {
@@ -173,13 +187,15 @@ func address(s string) string {
 // add reads a test, such as "hdr(host) -i a.example.com b.example.com".
 func (a *acl) add(w []string, p *collector.Proxy) {
 	var values []string
-	flags := true
+	flags, mode := true, ""
 	for i := 1; i < len(w); i++ {
 		switch {
 		case flags && w[i] == "--":
 			flags = false
 		case flags && (w[i] == "-m" || w[i] == "-f" || w[i] == "-M" || w[i] == "-u"):
-			if w[i] != "-m" || i+1 == len(w) || w[i+1] != "str" {
+			if w[i] == "-m" && i+1 < len(w) && (w[i+1] == "end" || w[i+1] == "dom" || w[i+1] == "str") {
+				mode = w[i+1]
+			} else {
 				// Values in a file, or another way to compare.
 				if isHost(w[0]) {
 					p.Unresolved()
@@ -200,7 +216,7 @@ func (a *acl) add(w []string, p *collector.Proxy) {
 			a.paths = append(a.paths, values...)
 		}
 		return
-	case strings.Contains(fetch, "_end("), strings.HasSuffix(fetch, "_end"):
+	case mode == "end", strings.Contains(fetch, "_end("), strings.HasSuffix(fetch, "_end"):
 		for i, v := range values {
 			name, subdomains := strings.CutPrefix(v, ".")
 			values[i] = "*." + name
@@ -234,18 +250,31 @@ func (s *section) match(u use, p *collector.Proxy) (hosts []string, path string)
 	if u.unless {
 		return nil, ""
 	}
-	var paths []string
+	var paths, all []string
 	used := map[*acl]bool{} // repeating a name must not repeat its hosts
 	use := func(a *acl) {
 		if used[a] {
 			return
 		}
 		used[a] = true
-		hosts = append(hosts, a.hosts...)
 		paths = append(paths, a.paths...)
+		switch {
+		case len(hosts) == 0:
+			hosts = slices.Clone(a.hosts)
+		case len(a.hosts) > 0:
+			hosts = intersect(hosts, a.hosts)
+		}
 	}
 	for i := 0; i < len(u.condition); i++ {
 		w := u.condition[i]
+		if w == "or" || w == "||" {
+			all, hosts = append(all, hosts...), nil
+			clear(used)
+			if len(all) > maxHosts {
+				break
+			}
+			continue
+		}
 		negated := strings.HasPrefix(w, "!")
 		w = strings.TrimPrefix(w, "!")
 		if w == "" { // "! name"
@@ -272,11 +301,36 @@ func (s *section) match(u use, p *collector.Proxy) (hosts []string, path string)
 			use(a)
 		}
 	}
+	hosts = append(all, hosts...)
 	slices.Sort(hosts)
-	if len(paths) == 1 {
+	slices.Sort(paths)
+	if paths = slices.Compact(paths); len(paths) == 1 {
 		path = paths[0]
 	}
 	return slices.Compact(hosts), path
+}
+
+// maxHosts limits what one condition gathers by repeating a name.
+const maxHosts = 20_000
+
+// intersect returns the hosts that both lists accept, which can have wildcards.
+func intersect(a, b []string) (both []string) {
+	for _, pair := range [][2][]string{{a, b}, {b, a}} {
+		accepted := map[string]bool{}
+		for _, h := range pair[1] {
+			accepted[h] = true
+		}
+		for _, h := range pair[0] {
+			ok := accepted[h]
+			for i := range h {
+				ok = ok || h[i] == '.' && accepted["*"+h[i:]]
+			}
+			if ok {
+				both = append(both, h)
+			}
+		}
+	}
+	return both
 }
 
 // split cuts a line into words, without quotes, escapes and comments.

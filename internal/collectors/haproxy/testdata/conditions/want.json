@@ -1,0 +1,75 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "haproxy.service"
+        },
+        "Hosts": [
+          "old.example.com"
+        ],
+        "Path": "",
+        "Upstreams": null
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "haproxy.service"
+        },
+        "Hosts": [
+          "a.example.com"
+        ],
+        "Path": "",
+        "Upstreams": [
+          {
+            "Host": "10.0.0.1",
+            "Port": 80,
+            "Vantage": ""
+          }
+        ]
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "haproxy.service"
+        },
+        "Hosts": [
+          "a.example.com",
+          "b.example.org"
+        ],
+        "Path": "",
+        "Upstreams": [
+          {
+            "Host": "10.0.0.2",
+            "Port": 80,
+            "Vantage": ""
+          }
+        ]
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "haproxy.service"
+        },
+        "Hosts": null,
+        "Path": "",
+        "Upstreams": [
+          {
+            "Host": "10.0.0.3",
+            "Port": 80,
+            "Vantage": ""
+          }
+        ]
+      }
+    }
+  ],
+  "diagnostics": null
+}

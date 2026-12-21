@@ -1,0 +1,86 @@
+{
+  "status": "partial",
+  "facts": [
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "traefik.service"
+        },
+        "Hosts": [
+          "git.example.com"
+        ],
+        "Path": "",
+        "Upstreams": [
+          {
+            "Host": "172.18.0.1",
+            "Port": 3000,
+            "Vantage": ""
+          }
+        ]
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "traefik.service"
+        },
+        "Hosts": [
+          "s.example.com"
+        ],
+        "Path": "",
+        "Upstreams": [
+          {
+            "Host": "172.18.0.3",
+            "Port": 8000,
+            "Vantage": ""
+          }
+        ]
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "traefik.service"
+        },
+        "Hosts": [
+          "web.example.com"
+        ],
+        "Path": "",
+        "Upstreams": [
+          {
+            "Host": "172.18.0.2",
+            "Port": 80,
+            "Vantage": ""
+          }
+        ]
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "traefik.service"
+        },
+        "Hosts": null,
+        "Path": "",
+        "Upstreams": [
+          {
+            "Host": "172.18.0.1",
+            "Port": 22,
+            "Vantage": ""
+          }
+        ]
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "unresolved_value",
+      "Message": "traefik in traefik.service: 1 containers have routes but no label traefik.enable: Traefik ignores them if exposedByDefault is off"
+    }
+  ]
+}

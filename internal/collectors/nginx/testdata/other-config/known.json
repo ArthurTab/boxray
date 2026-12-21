@@ -1,0 +1,21 @@
+[
+  {
+    "Process": {
+      "PID": 10,
+      "PPID": 1,
+      "User": "root",
+      "Name": "nginx",
+      "Unit": "nginx.service"
+    }
+  },
+  {
+    "Listener": {
+      "Endpoint": {
+        "Host": "*",
+        "Port": 8443
+      },
+      "Protocol": "tcp",
+      "PID": 10
+    }
+  }
+]

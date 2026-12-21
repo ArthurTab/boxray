@@ -60,5 +60,11 @@
       }
     }
   ],
-  "diagnostics": null
+  "diagnostics": [
+    {
+      "Level": "info",
+      "Code": "unresolved_value",
+      "Message": "traefik in container traefik: 3 routers only answer to the name of a container, as by default, and are left out"
+    }
+  ]
 }

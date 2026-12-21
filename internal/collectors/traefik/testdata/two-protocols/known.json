@@ -1,0 +1,89 @@
+[
+  {
+    "Process": {
+      "PID": 7,
+      "PPID": 1,
+      "User": "root",
+      "Name": "traefik",
+      "Unit": "traefik.service"
+    }
+  },
+  {
+    "Listener": {
+      "Endpoint": {
+        "Host": "*",
+        "Port": 80
+      },
+      "Protocol": "tcp",
+      "PID": 7
+    }
+  },
+  {
+    "Container": {
+      "ID": "0101010101010101010101010101010101010101010101010101010101010101",
+      "Name": "c1",
+      "Runtime": "docker",
+      "PID": 101,
+      "Networks": [
+        {
+          "Name": "n",
+          "IP": "172.18.0.1"
+        }
+      ],
+      "Labels": {
+        "traefik.enable": "true",
+        "traefik.http.routers.gitea.rule": "Host(`git.example.com`)",
+        "traefik.http.services.gitea.loadbalancer.server.port": "3000",
+        "traefik.tcp.routers.ssh.rule": "HostSNI(`*`)",
+        "traefik.tcp.services.ssh.loadbalancer.server.port": "22"
+      },
+      "Exposed": [
+        22,
+        3000
+      ]
+    }
+  },
+  {
+    "Container": {
+      "ID": "0202020202020202020202020202020202020202020202020202020202020202",
+      "Name": "c2",
+      "Runtime": "docker",
+      "PID": 102,
+      "Networks": [
+        {
+          "Name": "n",
+          "IP": "172.18.0.2"
+        }
+      ],
+      "Labels": {
+        "traefik.enable": "true",
+        "traefik.http.routers.web.rule": "Host(`web.example.com`)",
+        "traefik.tcp.services.x.loadbalancer.server.port": "22"
+      },
+      "Exposed": [
+        80
+      ]
+    }
+  },
+  {
+    "Container": {
+      "ID": "0303030303030303030303030303030303030303030303030303030303030303",
+      "Name": "c3",
+      "Runtime": "docker",
+      "PID": 103,
+      "Networks": [
+        {
+          "Name": "n",
+          "IP": "172.18.0.3"
+        }
+      ],
+      "Labels": {
+        "traefik.http.routers.s.rule": "Host(`s.example.com`)",
+        "traefik.http.routers.s.service": "s"
+      },
+      "Exposed": [
+        8000
+      ]
+    }
+  }
+]

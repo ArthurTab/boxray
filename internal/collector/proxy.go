@@ -30,7 +30,7 @@ type Proxy struct {
 
 	in        Input
 	instances []Instance // all those of this program
-	warnings  []string
+	notes     []Diagnostic
 
 	routes     []fact.Route
 	size       int // see maxRoutes
@@ -44,6 +44,8 @@ type Proxy struct {
 
 	files map[string][]byte // already read, by path
 	bytes int               // of configuration, each inclusion counted
+
+	expanded int // bytes that Expand produced
 }
 
 const (
@@ -52,6 +54,9 @@ const (
 	// configuration written by a local user could exhaust the memory of the
 	// machine.
 	maxRoutes = 20_000
+	// maxTotal is the same for all instances together, whose number a user
+	// controls too.
+	maxTotal = 5 * maxRoutes
 	// maxDepth limits includes inside includes, and so stops cycles.
 	maxDepth = 16
 	maxFiles = 2000
@@ -67,16 +72,27 @@ func CollectProxies(ctx context.Context, in Input, read func(ctx context.Context
 	if len(instances) == 0 {
 		return res, ErrAbsent
 	}
+	total := 0
 	for _, inst := range instances {
+		if total > maxTotal {
+			res.Diagnostics = append(res.Diagnostics, Diagnostic{
+				Level: LevelWarning, Code: "parse_error", Message: names[0] + ": there are too many routes, some instances were not read",
+			})
+			break
+		}
 		p := Proxy{Instance: inst, in: in, instances: instances}
 		err := read(ctx, &p)
 		if ctx.Err() != nil {
 			return res, ctx.Err()
 		}
-		other := !p.matches()
-		if other {
+		ran := p.matches()
+		if err != nil && len(p.ports) == 0 {
+			ran = yes // the error says more
+		}
+		if ran != yes {
 			p = Proxy{}
 		}
+		total += min(p.size, maxRoutes)
 		for _, r := range p.routes {
 			r.By = inst.Ref
 			for i := range r.Upstreams {
@@ -91,7 +107,9 @@ func CollectProxies(ctx context.Context, in Input, read func(ctx context.Context
 		}
 		// Never the text of an error, which could quote the configuration.
 		switch {
-		case other:
+		case ran == unknown:
+			diagnose(LevelWarning, "permission_denied", "its sockets are hidden, so whether it uses the usual configuration is not known; run with --sudo")
+		case ran == no:
 			diagnose(LevelWarning, "unresolved_value", "it does not listen on the ports of the usual configuration, and probably uses another one")
 		case err == nil:
 		case errors.Is(err, fs.ErrPermission):
@@ -106,8 +124,8 @@ func CollectProxies(ctx context.Context, in Input, read func(ctx context.Context
 		if p.size > maxRoutes {
 			diagnose(LevelWarning, "parse_error", "its configuration is too large, some routes are missing")
 		}
-		for _, message := range p.warnings {
-			diagnose(LevelWarning, "unresolved_value", message)
+		for _, n := range p.notes {
+			diagnose(n.Level, n.Code, n.Message)
 		}
 		if p.denied > 0 {
 			diagnose(LevelWarning, "permission_denied", fmt.Sprintf("%d of its configuration files are not readable", p.denied))
@@ -141,7 +159,8 @@ func describe(known []fact.Fact, ref fact.Ref) string {
 
 // Add keeps a route, unless there are too many. By and Vantage are filled later.
 func (p *Proxy) Add(r fact.Route) {
-	p.size += 1 + len(r.Hosts) + len(r.Upstreams)
+	// The graph repeats the hosts for each upstream.
+	p.size += 1 + len(r.Upstreams) + len(r.Hosts)*max(1, len(r.Upstreams))
 	if !p.Full() {
 		p.routes = append(p.routes, r)
 	}
@@ -152,6 +171,10 @@ func (p *Proxy) Full() bool { return p.size > maxRoutes }
 
 // Routes returns what Add kept.
 func (p *Proxy) Routes() []fact.Route { return p.routes }
+
+// ExpectPorts announces that the collector calls Listen for all ports that the
+// configuration opens. None at all is then suspicious too.
+func (p *Proxy) ExpectPorts() { p.ports = map[uint16]bool{} }
 
 // Listen records an address that the configuration opens: "port", "host:port",
 // or "host" when defaultPort is not 0.
@@ -180,16 +203,20 @@ func (p *Proxy) Listen(address string, defaultPort uint16) {
 // read. Another file can be given as an argument, which boxray never asks for,
 // but then the process usually listens on other ports. When its sockets are
 // hidden, only an instance that is alone on the machine is trusted.
-func (p *Proxy) matches() bool {
-	if len(p.ports) == 0 || p.anyPort {
-		return true
+func (p *Proxy) matches() answer {
+	incomplete := p.denied > 0 || p.missing > 0 || p.Full()
+	if p.ports == nil || p.anyPort || len(p.ports) == 0 && incomplete {
+		return yes
 	}
 	visible := false
 	for _, l := range p.listeners() {
 		if p.ports[l.Endpoint.Port] {
-			return true
+			return yes
 		}
 		visible = true
+	}
+	if visible {
+		return no
 	}
 	onMachine := 0
 	for _, i := range p.instances {
@@ -197,8 +224,19 @@ func (p *Proxy) matches() bool {
 			onMachine++
 		}
 	}
-	return !visible && (p.Instance.Ref.Kind == fact.RefContainer || onMachine == 1)
+	if p.Instance.Ref.Kind == fact.RefContainer || onMachine == 1 {
+		return yes
+	}
+	return unknown
 }
+
+type answer int
+
+const (
+	unknown answer = iota
+	no
+	yes
+)
 
 // listeners returns the TCP listeners of the instance. A worker can hold them
 // instead of its parent.
@@ -328,7 +366,14 @@ func (p *Proxy) Get(ctx context.Context, port uint16, name, pathAndQuery string)
 
 // Warn adds an unresolved_value diagnostic. The message must not quote the
 // configuration.
-func (p *Proxy) Warn(message string) { p.warnings = append(p.warnings, message) }
+func (p *Proxy) Warn(message string) { p.note(LevelWarning, message) }
+
+// Inform is Warn for what is probably fine.
+func (p *Proxy) Inform(message string) { p.note(LevelInfo, message) }
+
+func (p *Proxy) note(level Level, message string) {
+	p.notes = append(p.notes, Diagnostic{Level: level, Code: "unresolved_value", Message: message})
+}
 
 // Unresolved counts a value that only exists at run time.
 func (p *Proxy) Unresolved() { p.unresolved++ }
@@ -337,9 +382,12 @@ func (p *Proxy) Unresolved() { p.unresolved++ }
 // rejects variables and placeholders such as {env.DOMAIN}, and user:password@host.
 var hostPattern = regexp.MustCompile(`^[\p{L}\p{N}._*:-]+$`)
 
+// maxName is the longest name that DNS allows.
+const maxName = 253
+
 // Host checks a host that a proxy answers to.
 func (p *Proxy) Host(s string) (host string, ok bool) {
-	if !hostPattern.MatchString(s) {
+	if len(s) > maxName || !hostPattern.MatchString(s) {
 		p.unresolved++
 		return "", false
 	}
@@ -361,12 +409,16 @@ func (p *Proxy) Upstream(address string, defaultPort uint16) (e fact.Endpoint, o
 	if name == "" {
 		name = "localhost"
 	}
-	if err != nil || port == 0 || !hostPattern.MatchString(name) {
+	if err != nil || port == 0 || len(name) > maxName || !hostPattern.MatchString(name) {
 		p.unresolved++
 		return e, false
 	}
 	return fact.Endpoint{Host: strings.ToLower(name), Port: uint16(port)}, true
 }
+
+// reference matches "http://localhost:3000$1", where what the reference stands for
+// starts with a slash. Not after "@": the digits would be those of a password.
+var reference = regexp.MustCompile(`(?i)^([a-z0-9]+://[^/?#@$]*:\d+)\$[^@]*$`)
 
 // URL parses an upstream such as "http://host:port/path". Only the host and the
 // port are kept: the rest can hold secrets.
@@ -376,7 +428,7 @@ func (p *Proxy) URL(s string) (e fact.Endpoint, ok bool) {
 		p.sockets++
 		return e, false
 	}
-	u, err := url.Parse(s)
+	u, err := url.Parse(reference.ReplaceAllString(s, "$1"))
 	if !found || err != nil {
 		p.unresolved++
 		return e, false
@@ -388,11 +440,19 @@ func (p *Proxy) URL(s string) (e fact.Endpoint, ok bool) {
 var variable = regexp.MustCompile(`\$(\w+|\{\w+\})`)
 
 // Expand replaces $name and ${name} by what value returns, or leaves them. The
-// result is limited: variables that contain others can grow very fast.
-func Expand(s string, value func(name string) (string, bool)) string {
+// result is limited, as is that of all calls together: variables that contain
+// others can grow very fast.
+func (p *Proxy) Expand(s string, value func(name string) (string, bool)) string {
+	if p.Full() {
+		return s
+	}
 	room := 64 << 10
 	return variable.ReplaceAllStringFunc(s, func(v string) string {
 		if to, ok := value(strings.Trim(v, "${}")); ok && len(to) <= room {
+			if p.expanded += len(to); p.expanded > maxBytes {
+				p.size = maxRoutes + 1 // see Full
+				return v
+			}
 			room -= len(to)
 			return to
 		}

@@ -1,0 +1,21 @@
+[
+  {
+    "Process": {
+      "PID": 10,
+      "PPID": 1,
+      "User": "root",
+      "Name": "httpd-prefork",
+      "Unit": "apache2.service"
+    }
+  },
+  {
+    "Listener": {
+      "Endpoint": {
+        "Host": "*",
+        "Port": 80
+      },
+      "Protocol": "tcp",
+      "PID": 10
+    }
+  }
+]

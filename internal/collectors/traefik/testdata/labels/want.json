@@ -1,5 +1,5 @@
 {
-  "status": "ok",
+  "status": "partial",
   "facts": [
     {
       "Route": {
@@ -60,5 +60,11 @@
       }
     }
   ],
-  "diagnostics": null
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "unresolved_value",
+      "Message": "traefik in container traefik: 1 containers have routes but no label traefik.enable: Traefik ignores them if exposedByDefault is off"
+    }
+  ]
 }
