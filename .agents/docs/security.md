@@ -24,7 +24,7 @@ Secrets are dropped where they are read, not filtered at the end. Fact types hav
 | Labels | Compose project and service, Traefik labels for the rule, service, port and network | Everything else, including Traefik `basicauth`, and values of matchers such as `Header` |
 | URLs | Scheme, host, port | User info, query, fragment |
 
-- Variables of containers are filtered on the target: only URLs and names ending in `HOST`, `HOSTNAME`, `ADDR` or `PORT` reach boxray, passwords in URLs included. For units, `systemctl` cannot filter: the whole environment does. Both are dropped in memory, like the content of a proxy configuration.
+- Variables of containers are filtered on the target: only URLs and names ending in `HOST`, `HOSTNAME`, `ADDR` or `PORT` reach boxray, passwords in URLs included. For units, `systemctl` cannot filter: the whole environment does. Both are dropped in memory, like the content of a proxy configuration. A password written where a host belongs, as in `redis://hunter2`, cannot be told from one.
 - `Container.Labels` exists so that service collectors can read routing labels. The report writer must not serialise it.
 - The runner never copies the text of a collector's error or panic into a diagnostic: it reports a fixed message and a code.
 - Parser errors often quote the offending line. Never pass one through to a diagnostic: report the file and line number.

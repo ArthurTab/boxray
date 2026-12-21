@@ -19,11 +19,11 @@ The output must link Caddy to the container directly. `docker-proxy` is plumbing
 
 1. **Index** containers by ID, units by name, processes by PID, listeners by network namespace, the addresses of the machine.
 2. **Assign owners.** A process belongs to its container if it has one, else to its unit, else it stands alone. Without cgroups, the main PID of a container and its descendants tell. Believe a container ID only if a runtime collector reported that container: users can name their own cgroups. Processes of an unreported container only appear if they listen on the machine itself, and one diagnostic counts those containers.
-3. **Find shared namespaces.** Facts name a network namespace after one of its containers. A PID of container A in a namespace named after B means that A and B share it.
+3. **Find shared namespaces.** Facts name a network namespace after one of its containers. A PID of container A in a namespace named after B means that A and B share it, and so does `NetOf`.
 4. **Create nodes** for containers, Compose projects, units, standalone processes that listen or proxy, domains, jobs, and external endpoints. `listens` holds what the machine exposes: its own sockets and published ports, not ports inside a container's namespace.
 5. **Resolve endpoints** (next section) for routes, dependencies and connections.
 6. **Create edges**, merging duplicates and keeping the evidence of each. A node has no edge to itself.
-7. **Prune** units with no listener and no edge, such as stock system units. An edge `triggers` only counts if the unit it points to is kept, otherwise every stock timer would stay. Containers and jobs are always kept, and so are databases, which may only have a Unix socket, units whose file is in `/etc/systemd/system`, as someone wrote them for this machine, and a few that matter without a port: fail2ban and WireGuard. Pruned items are counted in the output, and `--all` keeps them.
+7. **Prune** units with no listener and no edge, such as stock system units. An edge `triggers` only counts if the unit it points to is kept, otherwise every stock timer would stay. Containers and jobs are always kept, and so are databases, which may only have a Unix socket, units whose file is in `/etc/systemd/system`, as someone wrote them for this machine unless they are masked, and a few that matter without a port: fail2ban and WireGuard. Pruned items are counted in the output, and `--all` keeps them.
 
 ## Resolving an endpoint
 
@@ -33,7 +33,7 @@ Given host, port, protocol and vantage, take the first that applies:
 2. **Host is `host.docker.internal` or `host.containers.internal`:** the machine, on any address but loopback.
 3. **Host is a name, vantage is a container:** aliases, container names and service names on the networks that container is attached to. Never match across networks it does not share. Case does not matter, and `web.myapp_default` works like `web`. Several containers with the same name are replicas: each gets an edge.
 4. **Host is a container IP:** that container. Network IPs can repeat across networks, so those the vantage is attached to come first.
-5. **Host is an address of the machine**, including the gateways of Docker networks, from any vantage: a published port, then a listener.
+5. **Host is an address of the machine**, including the gateways of Docker networks, or its name, alone or with `.local`, `.lan` or `.home`, from any vantage: a published port, then a listener.
 6. **Host is a name without a dot, vantage is a container:** no edge, and `unresolved_value`. It is a container that is stopped, or on networks that are not known.
 7. **Otherwise:** an external node, keyed by host and port.
 
@@ -55,11 +55,13 @@ Listeners and connections of `docker-proxy` are ignored. So is Docker's DNS serv
 
 A connection to the port of a declared route or dependency makes that edge `observed` instead of adding a `connects_to` edge beside it.
 
-A process can start after processes were listed, or be gone while Linux still remembers its connection. If its network namespace belongs to a single container, the connection is attributed to that container. Otherwise it is ignored.
+A process can start after processes were listed, or be gone while Linux still remembers its connection. If its network namespace belongs to a single container, the connection is attributed to that container. Otherwise it is ignored, and so are the external addresses of such connections: short visits to sites would change the result of each scan.
 
 ## Dependencies
 
 A `Dependency` for a database or the like makes a `depends_on` edge, also to an external node. Any other, such as `APP_URL=https://app.example.com`, can be the public address of the program itself or a site mentioned by its image. It only makes an edge if it leads to something on the machine other than a proxy, and gives no diagnostic.
+
+Variables of a database are ignored: Compose files often give one `env_file` to all services.
 
 ## Confidence
 

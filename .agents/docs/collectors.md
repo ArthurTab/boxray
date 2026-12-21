@@ -168,6 +168,7 @@ type Container struct {
 	Ports    []PortMapping
 	Networks []Network
 	HostNet  bool
+	NetOf    string // ID of the container whose network it uses instead of its own
 	Exposed  []uint16 // TCP ports that the image declares, published or not
 	// Labels can hold secrets. Runtime collectors fill it from an allowlist, for
 	// service collectors only. It is never written to the report.
@@ -268,8 +269,10 @@ Only running instances are inspected. A leftover `/etc/nginx` with no nginx proc
 `collector.Dependencies` turns variables into `Dependency` facts, for containers and units. It reads URLs, and pairs such as `DB_HOST` and `DB_PORT`. Only the host, the port, the protocol and the name of the variable are kept.
 
 - A URL with a `@` after its host is refused: a password that holds `/`, `?` or `#` would make its own start look like the host.
+- `DB_HOST` without a port gives the port 0: the graph only links it to a container that is a known database.
+- Names that usually hold the address of the program itself or of its clients are ignored, such as `APP_URL`, `FRONTEND_URL` or `CORS_ORIGINS`.
 - A name that is not an ordinary identifier is refused too: it could be a value given by mistake.
-- Not read: connection strings that are not URLs (`host=db password=...`), `DB_HOST` without a port when the name says nothing of the database, `mongodb+srv`, and what programs keep in their own files, such as the data sources of Grafana.
+- Not read: connection strings that are not URLs (`host=db password=...`), `mongodb+srv`, and what programs keep in their own files, such as the data sources of Grafana.
 
 ## Reverse proxies: `CollectProxies`
 
