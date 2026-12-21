@@ -1,12 +1,16 @@
 package socket
 
 import (
+	"context"
+	"fmt"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/ArthurTab/boxray/internal/collector"
 	"github.com/ArthurTab/boxray/internal/collector/collectortest"
 	"github.com/ArthurTab/boxray/internal/fact"
+	"github.com/ArthurTab/boxray/internal/host"
 	"github.com/ArthurTab/boxray/internal/host/hosttest"
 )
 
@@ -33,10 +37,30 @@ func TestSample(t *testing.T) {
 	}
 }
 
-func TestSampleEnds(t *testing.T) {
-	h := hosttest.New(t, "testdata/unprivileged")
-	res, err := New().Collect(t.Context(), collector.Input{Host: h, Sample: time.Millisecond})
-	if err != nil || len(res.Facts) == 0 {
-		t.Errorf("got %d facts, %v", len(res.Facts), err)
+// growing answers with one more connection each time.
+type growing struct {
+	*hosttest.Host
+	calls int
+}
+
+func (g *growing) Run(_ context.Context, c host.Command) (host.Output, error) {
+	g.calls++
+	line := ""
+	if c.Args[0] == "sh" {
+		line = "@ 0::/docker/" + strings.Repeat("a", 64) + ",\n"
+	}
+	return host.Output{Stdout: fmt.Appendf(nil, "%stcp TIME-WAIT 0 0 172.18.0.2:50000 172.18.0.3:%d\n", line, g.calls)}, nil
+}
+
+func TestWatch(t *testing.T) {
+	h := &growing{Host: hosttest.New(t, "testdata/unprivileged")}
+	h.HostInfo.Elevated = true
+	s := newSample(nil)
+	if !s.watch(t.Context(), collector.Input{Host: h, Sample: time.Millisecond}) {
+		t.Error("stopped early")
+	}
+	got := s.connections()
+	if len(got) != h.calls || len(got) < 2 || got[1].(fact.Connection).Local.Vantage == "" {
+		t.Errorf("%d calls, got %+v", h.calls, got)
 	}
 }

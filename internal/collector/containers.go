@@ -113,6 +113,10 @@ func parseContainers(data []byte, runtime string) (facts []fact.Fact, bad int) {
 			Service: c.Service,
 			HostNet: c.NetworkMode == "host",
 		}
+		f.NetOf, _ = strings.CutPrefix(c.NetworkMode, "container:")
+		if f.NetOf == c.NetworkMode {
+			f.NetOf = ""
+		}
 		understood := true
 		for port, bindings := range c.Ports {
 			number, protocol, _ := strings.Cut(port, "/")

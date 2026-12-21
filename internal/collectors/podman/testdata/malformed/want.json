@@ -22,6 +22,7 @@
           }
         ],
         "HostNet": false,
+        "NetOf": "",
         "Exposed": [
           5432
         ],

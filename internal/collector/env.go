@@ -27,8 +27,12 @@ var services = map[string]service{
 	"amqp": {"amqp", 5672}, "amqps": {"amqp", 5671}, "rabbitmq": {"amqp", 5672},
 	"nats": {"nats", 4222}, "kafka": {"kafka", 9092}, "mqtt": {"mqtt", 1883}, "mqtts": {"mqtt", 8883},
 	"memcached": {"memcached", 11211}, "clickhouse": {"clickhouse", 9000}, "sqlserver": {"sqlserver", 1433},
-	"smtp": {"smtp", 25}, "smtps": {"smtp", 465}, "ldap": {"ldap", 389}, "ldaps": {"ldap", 636},
+	"smtp": {"smtp", 25}, "smtps": {"smtp", 465}, "submission": {"smtp", 587}, "submissions": {"smtp", 465}, "ldap": {"ldap", 389}, "ldaps": {"ldap", 636},
 }
+
+// wellKnown tells the protocol of a port that nothing else is likely to use, for
+// DB_HOST and DB_PORT.
+var wellKnown = map[uint16]string{5432: "postgres", 3306: "mysql", 6379: "redis", 27017: "mongodb", 5672: "amqp", 1433: "sqlserver"}
 
 var web = map[string]service{"http": {"http", 80}, "ws": {"http", 80}, "https": {"http", 443}, "wss": {"http", 443}}
 
@@ -36,22 +40,51 @@ var (
 	// A name is as untrusted as a value: someone can have written the URL in its
 	// place.
 	variableName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]{0,63}$`)
-	hostVariable = regexp.MustCompile(`^(.+_)(HOST|HOSTNAME|ADDR)$|^PG(HOST)$`)
-	// Names for the clients of a program, not for what it depends on.
-	inbound = regexp.MustCompile(`CORS|ORIGIN|^VIRTUAL_HOST$|^LETSENCRYPT_HOST$`)
+	hostVariable = regexp.MustCompile(`^(?:(.+_)(?:HOST|HOSTNAME|ADDR)|((?:.+_)?(?:DB|PG))HOST)$`)
+	// Names for the program itself or its clients, not for what it depends on.
+	inbound = regexp.MustCompile(`CORS|ORIGIN|FRONTEND|REDIRECT|CALLBACK|(CLIENT|PUBLIC|ROOT|SITE|EXTERNAL|NEXTAUTH)_?URL|^(APP|BASE)_URL$|^VIRTUAL_HOST$|^LETSENCRYPT_HOST$`)
 )
+
+// maxVariables limits those of one program, whose owner may be hostile.
+const maxVariables = 1000
+
+// HoldsAddress tells whether Dependencies looks at a "name=value" entry. For
+// containers, host.ContainerInspectFormat applies the same rule on the target.
+func HoldsAddress(entry string) bool {
+	name, value, _ := strings.Cut(entry, "=")
+	if strings.Contains(value, "://") {
+		return true
+	}
+	switch name = strings.ToUpper(name); name[strings.LastIndexByte(name, '_')+1:] {
+	case "HOST", "HOSTNAME", "ADDR", "PORT", "PGHOST", "PGPORT", "DBHOST", "DBPORT":
+		return true
+	}
+	return false
+}
 
 // Dependencies finds what environment variables point to: URLs, and pairs such as
 // DB_HOST and DB_PORT. Of a value, only the host, the port and the protocol are
 // kept. The last of several variables with one name wins.
 func Dependencies(from fact.Ref, vantage string, env []string) (facts []fact.Fact) {
-	vars := map[string]string{}
+	vars, ports := map[string]string{}, map[string]uint16{}
 	for _, entry := range env {
+		if len(vars) >= maxVariables {
+			break
+		}
+		if !HoldsAddress(entry) {
+			continue
+		}
 		if name, value, ok := strings.Cut(entry, "="); ok && variableName.MatchString(name) && !inbound.MatchString(strings.ToUpper(name)) {
 			vars[name] = strings.TrimSpace(value)
 		}
 	}
-	for _, name := range slices.Sorted(maps.Keys(vars)) {
+	names := slices.Sorted(maps.Keys(vars))
+	for _, name := range names {
+		if n, err := strconv.ParseUint(vars[name], 10, 16); err == nil {
+			ports[strings.ToUpper(name)] = uint16(n)
+		}
+	}
+	for _, name := range names {
 		value := vars[name]
 		var found service
 		var addresses []string
@@ -63,25 +96,30 @@ func Dependencies(from fact.Ref, vantage string, env []string) (facts []fact.Fac
 					found = s
 				}
 			}
-			portName := name[:len(m[1])] + "PORT"
-			if m[3] != "" {
-				portName = name[:2] + "PORT"
+			if found.protocol == "smtp" {
+				found.port = 0 // 25, 465 or 587
 			}
-			for other, port := range vars {
-				if n, err := strconv.ParseUint(port, 10, 16); err == nil && strings.EqualFold(other, portName) {
-					found.port = uint16(n)
-				}
+			if port := ports[m[1]+m[2]+"PORT"]; port != 0 {
+				found.port = port
 			}
 			addresses = []string{value}
 		}
 		for _, address := range addresses {
 			// A Proxy without an instance only serves to parse.
 			to, ok := new(Proxy).Upstream(address, found.port)
+			if !ok && found.port == 0 && !strings.Contains(value, "://") {
+				to, ok = new(Proxy).Upstream(address, 1)
+				to.Port = 0 // the graph can still recognise a database by its name
+			}
 			if ip, err := netip.ParseAddr(to.Host); !ok || address == "" || address[0] == ':' || err == nil && ip.IsUnspecified() {
 				continue
 			}
 			to.Vantage = vantage
-			facts = append(facts, fact.Dependency{From: from, To: to, Protocol: found.protocol, Via: name})
+			protocol := found.protocol
+			if protocol == "" {
+				protocol = wellKnown[to.Port]
+			}
+			facts = append(facts, fact.Dependency{From: from, To: to, Protocol: protocol, Via: name})
 		}
 	}
 	return facts
@@ -92,7 +130,7 @@ func Dependencies(from fact.Ref, vantage string, env []string) (facts []fact.Fac
 func parseURL(s string) (found service, addresses []string) {
 	scheme, _, _ := strings.Cut(s, "://")
 	authority, ok := Authority(s)
-	if !ok {
+	if !ok || strings.ContainsAny(authority, "()=") { // a list of properties
 		return service{}, nil
 	}
 	scheme = strings.TrimPrefix(strings.ToLower(scheme), "jdbc:")

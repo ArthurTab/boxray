@@ -36,6 +36,7 @@
           }
         ],
         "HostNet": false,
+        "NetOf": "",
         "Exposed": [
           80
         ],
@@ -72,6 +73,7 @@
           }
         ],
         "HostNet": false,
+        "NetOf": "",
         "Exposed": [
           80
         ],
@@ -104,6 +106,7 @@
           }
         ],
         "HostNet": false,
+        "NetOf": "",
         "Exposed": [
           80
         ],
@@ -139,6 +142,7 @@
           }
         ],
         "HostNet": false,
+        "NetOf": "",
         "Exposed": [
           80
         ],

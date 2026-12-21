@@ -51,7 +51,7 @@ func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Res
 		return res, fmt.Errorf("systemctl: exit code %d", out.ExitCode)
 	}
 	units, bad := parse(out.Stdout)
-	files, denied := map[string][]string{}, 0
+	files, denied, left := map[string][]string{}, 0, maxBytes
 	for _, u := range units {
 		res.Facts = append(res.Facts, u.Unit)
 		if u.MainPID == 0 {
@@ -60,7 +60,7 @@ func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Res
 		for _, pattern := range u.files {
 			env, done := files[pattern]
 			if !done && len(files) < maxFiles && ctx.Err() == nil {
-				env, err = readFiles(ctx, in.Host, pattern)
+				env, err = readFiles(ctx, in.Host, pattern, &left)
 				if errors.Is(err, fs.ErrPermission) {
 					denied++
 				}
@@ -69,6 +69,11 @@ func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Res
 			u.env = append(u.env, env...)
 		}
 		res.Facts = append(res.Facts, collector.Dependencies(fact.Ref{Kind: fact.RefUnit, ID: u.Name}, "", u.env)...)
+	}
+	if left <= 0 {
+		res.Diagnostics = append(res.Diagnostics, collector.Diagnostic{
+			Level: collector.LevelWarning, Code: "parse_error", Message: "the environment files of services are too large, some were not read",
+		})
 	}
 	if denied > 0 {
 		res.Diagnostics = append(res.Diagnostics, collector.Diagnostic{
@@ -85,10 +90,14 @@ func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Res
 	return res, nil
 }
 
-// maxFiles limits the environment files that are read, one by one.
-const maxFiles = 100
+const (
+	// maxFiles limits the environment files that are read, one by one.
+	maxFiles = 100
+	// maxBytes limits all of them together: users can own some.
+	maxBytes = 4 << 20
+)
 
-func readFiles(ctx context.Context, h host.Host, pattern string) (env []string, err error) {
+func readFiles(ctx context.Context, h host.Host, pattern string, left *int) (env []string, err error) {
 	names := []string{pattern}
 	if strings.ContainsAny(pattern, "*?[") {
 		if names, err = h.Glob(ctx, pattern); err != nil {
@@ -96,12 +105,18 @@ func readFiles(ctx context.Context, h host.Host, pattern string) (env []string, 
 		}
 	}
 	for _, name := range names[:min(len(names), maxFiles)] {
+		if *left <= 0 {
+			break
+		}
 		data, err := h.ReadFile(ctx, name)
 		if err != nil {
 			return env, err
 		}
+		if *left -= len(data); *left <= 0 {
+			break
+		}
 		for line := range strings.Lines(string(data)) {
-			if name, value, ok := strings.Cut(strings.TrimSpace(line), "="); ok && name != "" && name[0] != '#' && name[0] != ';' {
+			if name, value, ok := strings.Cut(strings.TrimSpace(line), "="); ok && name != "" && name[0] != '#' && name[0] != ';' && collector.HoldsAddress(strings.TrimSpace(name)+"="+value) {
 				env = append(env, strings.TrimSpace(name)+"="+strings.Trim(strings.TrimSpace(value), `"'`))
 			}
 		}
@@ -146,6 +161,9 @@ func parse(data []byte) (units []unit, bad int) {
 		}
 		if p["LoadState"] == "not-found" {
 			continue // mentioned by another unit, but not installed
+		}
+		if p["LoadState"] == "masked" {
+			p["FragmentPath"] = "" // where the link that disables it is
 		}
 		units = append(units, unit{fact.Unit{
 			Name:     p["Id"],

@@ -157,6 +157,12 @@ func (x *index) assignNamespaces(sockets []fact.Listener) {
 	for _, c := range x.connections {
 		join(c.fact.Local.Vantage, c.fact.PID)
 	}
+	// Containers without any socket, or whose processes are hidden.
+	for id, c := range x.containers {
+		if ns, ok := x.namespaces[c.NetOf]; ok && c.NetOf != "" {
+			x.namespaces[id] = ns
+		}
+	}
 }
 
 func (x *index) namespace(vantage string) string {
@@ -257,6 +263,9 @@ func (b *builder) names(owners []endpointOwner) []string {
 	return slices.Compact(names)
 }
 
+// localDomains are those that home networks add to the name of a machine.
+var localDomains = []string{".local", ".lan", ".home"}
+
 // resolution is the answer to "what is at this endpoint?". All its fields empty
 // means that it should be on the machine, but nothing known is there.
 type resolution struct {
@@ -305,6 +314,9 @@ func (b *builder) find(e fact.Endpoint, protocol string) resolution {
 		// Several containers with one name are replicas, and Docker answers with
 		// all of them. Several with one address are on unrelated networks.
 		return b.unique(owners, !isIP)
+	}
+	if name, _, _ := strings.Cut(host, "."); b.hostname != "" && b.hostname != "localhost" && (host == b.hostname || name == b.hostname && slices.Contains(localDomains, host[len(name):])) {
+		return b.at("", func(a netip.Addr) bool { return !a.IsLoopback() }, e.Port, protocol)
 	}
 	if isIP && b.addresses[addr] {
 		return b.at("", func(a netip.Addr) bool { return a == addr }, e.Port, protocol)

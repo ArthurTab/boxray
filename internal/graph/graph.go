@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"maps"
 	"net"
+	"net/netip"
 	"regexp"
 	"slices"
 	"strconv"
@@ -98,10 +99,11 @@ type builder struct {
 	diags map[Diagnostic]bool
 
 	resolved map[lookup]resolution
+	hostname string
 }
 
-// Build links facts. keepAll keeps the units that are normally pruned.
-func Build(sources []Source, keepAll bool) Graph {
+// Build links facts found on the machine called hostname. keepAll keeps the units that are normally pruned.
+func Build(sources []Source, hostname string, keepAll bool) Graph {
 	b := builder{
 		index: newIndex(sources),
 		nodes: map[string]*Node{},
@@ -110,6 +112,7 @@ func Build(sources []Source, keepAll bool) Graph {
 		diags: map[Diagnostic]bool{},
 
 		resolved: map[lookup]resolution{},
+		hostname: strings.ToLower(hostname),
 	}
 	b.addContainers()
 	for _, u := range b.units {
@@ -117,10 +120,10 @@ func Build(sources []Source, keepAll bool) Graph {
 	}
 	b.addListeners()
 	b.addRoutes()
+	b.addDatastores()
 	b.addDependencies()
 	b.addConnections()
 	b.addTriggers()
-	b.addDatastores()
 	b.addJobs()
 	if n := len(b.undescribed); n > 0 {
 		b.warn("unresolved_value", fmt.Sprintf("%d containers run processes, but no collector described them", n))
@@ -263,7 +266,12 @@ func (b *builder) addDependencies() {
 	}
 	for _, d := range b.dependencies {
 		client := b.ref(d.fact.From)
-		if client == nil {
+		// Compose files often give the variables of all services to each of them.
+		if client == nil || client.Attributes[datastore] != "" {
+			continue
+		}
+		if d.fact.To.Port == 0 {
+			b.addNamed(client, d)
 			continue
 		}
 		sure := d.fact.Protocol != "" && d.fact.Protocol != "http"
@@ -292,9 +300,28 @@ func (b *builder) addDependencies() {
 	}
 }
 
+// addNamed links a client to a database that a variable names without a port.
+func (b *builder) addNamed(client *Node, d sourced[fact.Dependency]) {
+	host := strings.ToLower(d.fact.To.Host)
+	addr, _ := netip.ParseAddr(host)
+	for _, c := range b.containersAt(b.namespace(d.fact.To.Vantage), host, addr) {
+		server := b.ref(fact.Ref{Kind: fact.RefContainer, ID: c.ID})
+		if server.Attributes[datastore] == "" {
+			continue
+		}
+		if e := b.edge(client, dependsOn, server, inferred, Evidence{d.collector, d.fact.Via}); e != nil {
+			b.expect(e, 0) // any
+		}
+	}
+}
+
 // nothing explains why no owner was found at an endpoint of the machine.
 func (b *builder) nothing(e fact.Endpoint) string {
-	for _, l := range b.index.at[place{b.namespace(e.Vantage), "tcp", e.Port}] {
+	ns := b.namespace(e.Vantage)
+	if ns != "" && !b.inUse[place{ns, "tcp", 0}] {
+		return "where no socket is visible"
+	}
+	for _, l := range b.index.at[place{ns, "tcp", e.Port}] {
 		if l.pid == 0 {
 			return "where the program that listens is hidden; run with --sudo"
 		}
@@ -339,7 +366,8 @@ func (b *builder) addConnections() {
 			continue
 		}
 		client := b.owner(c.fact.PID, false)
-		if _, known := b.processes[c.fact.PID]; !known {
+		_, known := b.processes[c.fact.PID]
+		if !known {
 			client = b.onlyContainer(c.fact.Local.Vantage)
 		}
 		if client == nil {
@@ -352,7 +380,8 @@ func (b *builder) addConnections() {
 			continue
 		}
 		var servers []*Node
-		if found.external {
+		// Short visits to sites change from one scan to the next.
+		if found.external && known {
 			servers = append(servers, b.node("external", detail, detail))
 		}
 		for _, o := range found.owners {
@@ -363,7 +392,7 @@ func (b *builder) addConnections() {
 			// A connection that confirms a declared link is not another one.
 			confirmed := false
 			for _, kind := range []string{routesTo, dependsOn} {
-				if e := b.edges[edgeID(client, kind, server)]; e != nil && b.ports[e.ID][c.fact.Remote.Port] {
+				if e := b.edges[edgeID(client, kind, server)]; e != nil && (b.ports[e.ID][c.fact.Remote.Port] || b.ports[e.ID][0]) {
 					e.Confidence = observed
 					e.Evidence = append(e.Evidence, evidence)
 					confirmed = true

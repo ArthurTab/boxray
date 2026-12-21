@@ -60,11 +60,11 @@ func inside(id string) fact.Ref { return fact.Ref{Kind: fact.RefContainer, ID: i
 // build runs the facts in several orders, and fails if the order matters.
 func build(t *testing.T, facts []fact.Fact) Graph {
 	t.Helper()
-	g := Build([]Source{{"test", facts}}, false)
+	g := Build([]Source{{"test", facts}}, "pi", false)
 	for range 5 {
 		shuffled := slices.Clone(facts)
 		rand.Shuffle(len(shuffled), func(i, j int) { shuffled[i], shuffled[j] = shuffled[j], shuffled[i] })
-		if other := Build([]Source{{"test", shuffled}}, false); !reflect.DeepEqual(g, other) {
+		if other := Build([]Source{{"test", shuffled}}, "pi", false); !reflect.DeepEqual(g, other) {
 			t.Fatalf("the order of facts changes the result:\n%+v\n%+v", g, other)
 		}
 	}
@@ -102,6 +102,24 @@ func TestLinks(t *testing.T) {
 			container("a", 20, nil, network("n", "172.18.0.2")), container("b", 30, nil, network("n", "172.18.0.3")),
 			connect(at("172.18.0.2", 50000, "a"), at("172.18.0.3", 9090, "a"), 99), connect(at("127.0.0.1", 50000, ""), at("172.18.0.3", 9090, ""), 98),
 		}, []string{"container:docker/a|connects_to|container:docker/b observed"}, ""},
+
+		{"variables shared with the databases, one without a port", []fact.Fact{
+			container("api", 10, nil, network("n", "172.18.0.2")), container("db", 20, nil, network("n", "172.18.0.3")), container("web", 30, nil, network("n", "172.18.0.4")),
+			fact.Datastore{At: inside("db"), Engine: "postgres"},
+			depends(inside("db"), "redis", at("web", 6379, "db")), depends(inside("api"), "", at("db", 0, "api")), depends(inside("api"), "", at("web", 0, "api")),
+			connect(at("172.18.0.2", 50000, "api"), at("172.18.0.3", 5432, "api"), 0), connect(at("172.18.0.2", 50001, "api"), at("198.51.100.1", 443, "api"), 0),
+		}, []string{"container:docker/api|depends_on|container:docker/db observed"}, ""},
+
+		{"container on the network of another, without a socket", []fact.Fact{
+			container("vpn", 10, nil, network("n", "172.18.0.2")), container("redis", 20, nil, network("n", "172.18.0.3")),
+			fact.Container{ID: "worker", Name: "worker", Runtime: "docker", PID: 30, NetOf: "vpn"},
+			depends(inside("worker"), "redis", at("redis", 6379, "worker")), connect(at("172.18.0.2", 50000, "vpn"), at("172.18.0.3", 6379, "vpn"), 0),
+		}, []string{"container:docker/worker|depends_on|container:docker/redis inferred"}, ""},
+
+		{"the machine by its name", []fact.Fact{
+			service(2, "app"), listen("*", 3000, "", 2), container("mqtt", 20, publish("0.0.0.0", 1883, 1883), network("n", "172.18.0.3")),
+			depends(app, "mqtt", at("PI.local", 1883, "")),
+		}, []string{"unit:app.service|depends_on|container:docker/mqtt inferred"}, ""},
 
 		{"variable that leads nowhere", []fact.Fact{service(2, "app"), listen("*", 3000, "", 2), depends(app, "redis", at("localhost", 6379, ""))}, nil, "unresolved_value"},
 
@@ -356,7 +374,7 @@ func TestNodes(t *testing.T) {
 	if strings.Contains(fmt.Sprintf("%+v", g), "BOXRAY_TEST_SECRET") {
 		t.Error("labels reached the graph")
 	}
-	if all := Build([]Source{{"test", facts}}, true); len(all.Nodes) != len(g.Nodes)+2 || all.Pruned != 0 {
+	if all := Build([]Source{{"test", facts}}, "pi", true); len(all.Nodes) != len(g.Nodes)+2 || all.Pruned != 0 {
 		t.Errorf("keepAll: %d nodes, %d pruned", len(all.Nodes), all.Pruned)
 	}
 }
@@ -390,7 +408,7 @@ func TestManyListeners(t *testing.T) {
 		upstreams = append(upstreams, fact.Endpoint{Host: "localhost", Port: 9000})
 	}
 	facts = append(facts, fact.Route{By: fact.Ref{Kind: fact.RefProcess, ID: "1"}, Upstreams: upstreams})
-	if g := Build([]Source{{Collector: "x", Facts: facts}}, false); len(g.Nodes) != 2 { // PID 1, and the others together
+	if g := Build([]Source{{Collector: "x", Facts: facts}}, "pi", false); len(g.Nodes) != 2 { // PID 1, and the others together
 		t.Errorf("got %d nodes", len(g.Nodes))
 	}
 }

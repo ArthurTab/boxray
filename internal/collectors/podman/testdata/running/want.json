@@ -30,6 +30,7 @@
           }
         ],
         "HostNet": false,
+        "NetOf": "",
         "Exposed": [
           80,
           443,
@@ -60,10 +61,26 @@
           }
         ],
         "HostNet": false,
+        "NetOf": "",
         "Exposed": [
           5432
         ],
         "Labels": null
+      }
+    },
+    {
+      "Dependency": {
+        "From": {
+          "Kind": "container",
+          "ID": "1313131313131313131313131313131313131313131313131313131313131313"
+        },
+        "To": {
+          "Host": "db",
+          "Port": 5432,
+          "Vantage": "1313131313131313131313131313131313131313131313131313131313131313"
+        },
+        "Protocol": "postgres",
+        "Via": "DATABASE_URL"
       }
     },
     {
@@ -87,6 +104,7 @@
           }
         ],
         "HostNet": false,
+        "NetOf": "",
         "Exposed": [
           80,
           443,

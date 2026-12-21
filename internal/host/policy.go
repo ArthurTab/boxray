@@ -84,9 +84,12 @@ const ContainerInspectFormat = `{"id":{{json .ID}},"name":{{json .Name}},"image"
 	`"ports":{{json .NetworkSettings.Ports}},"networks":{{json .NetworkSettings.Networks}},"labels":` + traefikLabels + `,"env":` + addressVariables + `}`
 
 // addressVariables prints the environment variables that can hold an address: a
-// URL, whose password the parser drops, or one named like DB_HOST or DB_PORT.
-const addressVariables = `[""{{range $e := .Config.Env}}{{$last := ""}}{{range split (index (split $e "=") 0) "_"}}{{$last = upper .}}{{end}}` +
-	`{{if or (gt (len (split $e "://")) 1) (eq $last "HOST" "HOSTNAME" "ADDR" "PORT" "PGHOST" "PGPORT")}},{{json $e}}{{end}}{{end}}]`
+// URL, whose password the parser drops, or one named like DB_HOST or DB_PORT. The
+// limits keep the output of many containers below MaxRead.
+const addressVariables = `[""{{if .State.Pid}}{{range $i, $e := .Config.Env}}{{if lt $i 1000}}{{if lt (len $e) 2048}}` +
+	`{{$last := ""}}{{range split (index (split $e "=") 0) "_"}}{{$last = upper .}}{{end}}` +
+	`{{if or (gt (len (split $e "://")) 1) (eq $last "HOST" "HOSTNAME" "ADDR" "PORT" "PGHOST" "PGPORT" "DBHOST" "DBPORT")}},{{json $e}}{{end}}` +
+	`{{end}}{{end}}{{end}}{{end}}]`
 
 // traefikLabels prints an object with the labels that say where Traefik routes
 // what, and none of the others: some hold password hashes, headers or tokens.

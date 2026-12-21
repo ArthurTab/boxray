@@ -20,6 +20,7 @@
           }
         ],
         "HostNet": true,
+        "NetOf": "",
         "Exposed": null,
         "Labels": null
       }
@@ -73,6 +74,7 @@
           }
         ],
         "HostNet": true,
+        "NetOf": "",
         "Exposed": null,
         "Labels": null
       }
@@ -107,6 +109,7 @@
           }
         ],
         "HostNet": false,
+        "NetOf": "",
         "Exposed": [
           3000
         ],

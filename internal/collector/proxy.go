@@ -409,6 +409,12 @@ func (p *Proxy) Upstream(address string, defaultPort uint16) (e fact.Endpoint, o
 	if name == "" {
 		name = "localhost"
 	}
+	// With several colons, only an address: the rest of anything else could be a
+	// password.
+	if _, notIP := netip.ParseAddr(name); notIP != nil && strings.Contains(name, ":") {
+		p.unresolved++
+		return e, false
+	}
 	if err != nil || port == 0 || len(name) > maxName || !hostPattern.MatchString(name) {
 		p.unresolved++
 		return e, false
