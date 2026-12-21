@@ -1,0 +1,16 @@
+[
+  {
+    "args": [
+      "systemctl",
+      "show",
+      "--no-pager",
+      "-p",
+      "Id,LoadState,SubState,MainPID,Description,Triggers",
+      "--",
+      "*.service",
+      "*.socket",
+      "*.timer"
+    ],
+    "error": "not_exist"
+  }
+]

@@ -1,0 +1,18 @@
+[
+  {
+    "args": [
+      "systemctl",
+      "show",
+      "--no-pager",
+      "-p",
+      "Id,LoadState,SubState,MainPID,Description,Triggers",
+      "--",
+      "*.service",
+      "*.socket",
+      "*.timer"
+    ],
+    "stdout": "",
+    "stderr": "System has not been booted with systemd as init system (PID 1). Can't operate.\nFailed to connect to system scope bus via local transport: Host is down\n",
+    "exit_code": 1
+  }
+]

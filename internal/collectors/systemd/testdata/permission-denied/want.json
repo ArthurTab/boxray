@@ -1,0 +1,11 @@
+{
+  "status": "failed",
+  "facts": null,
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "permission_denied",
+      "Message": "the collector was denied access to what it needs"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+[
+  {
+    "args": [
+      "systemctl",
+      "show",
+      "--no-pager",
+      "-p",
+      "Id,LoadState,SubState,MainPID,Description,Triggers",
+      "--",
+      "*.service",
+      "*.socket",
+      "*.timer"
+    ],
+    "stderr": "Failed to connect to bus: Permission denied\n",
+    "exit_code": 1
+  }
+]

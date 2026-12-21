@@ -1,0 +1,16 @@
+[
+  {
+    "args": [
+      "systemctl",
+      "show",
+      "--no-pager",
+      "-p",
+      "Id,LoadState,SubState,MainPID,Description,Triggers",
+      "--",
+      "*.service",
+      "*.socket",
+      "*.timer"
+    ],
+    "stdout": "Id=dpkg-db-backup.timer\nTriggers=dpkg-db-backup.service\nDescription=Daily dpkg database backup timer\nLoadState=loaded\nSubState=waiting\n\nMainPID=79\nId=cron.service\nTriggers=\nDescription=Regular background program processing daemon\nLoadState=loaded\nSubState=running\n\nId=dbus.socket\nTriggers=dbus.service\nDescription=D-Bus System Message Bus Socket\nLoadState=loaded\nSubState=running\n\nMainPID=230\nId=docker.service\nTriggers=\nDescription=Docker Application Container Engine\nLoadState=loaded\nSubState=running\n\nId=docker.socket\nTriggers=docker.service\nDescription=Docker Socket for the API\nLoadState=loaded\nSubState=running\n\nMainPID=123\nId=nginx.service\nTriggers=\nDescription=A high performance web server and a reverse proxy server\nLoadState=loaded\nSubState=running\n\nMainPID=82\nId=isolated.service\nTriggers=\nDescription=Isolated\nLoadState=loaded\nSubState=running\n"
+  }
+]

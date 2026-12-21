@@ -1,0 +1,21 @@
+{
+  "status": "partial",
+  "facts": [
+    {
+      "Unit": {
+        "Name": "ok.service",
+        "Description": "a=b",
+        "State": "running",
+        "MainPID": 5,
+        "Triggers": []
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "parse_error",
+      "Message": "systemctl: 3 units were not understood"
+    }
+  ]
+}
