@@ -27,7 +27,7 @@
         "PPID": 1,
         "User": "alice",
         "Name": "tmux: server",
-        "Unit": "session-3.scope",
+        "Unit": "",
         "ContainerID": ""
       }
     }

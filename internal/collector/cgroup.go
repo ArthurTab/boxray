@@ -24,8 +24,11 @@ func CgroupOwner(cgroup string) (unit, containerID string) {
 			continue
 		}
 		for name := range strings.SplitSeq(parts[2], "/") {
-			// The first unit is the one the system manager knows. Below
-			// user@1000.service come the units of the user's own manager.
+			// Not a service of the machine, but someone's login session, or
+			// their own manager and everything it runs.
+			if strings.HasPrefix(name, "session-") || strings.HasPrefix(name, "user@") {
+				return "", ""
+			}
 			if strings.HasSuffix(name, ".service") || strings.HasSuffix(name, ".scope") {
 				return name, ""
 			}
