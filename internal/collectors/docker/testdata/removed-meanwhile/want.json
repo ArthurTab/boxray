@@ -1,0 +1,22 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Container": {
+        "ID": "0101010101010101010101010101010101010101010101010101010101010101",
+        "Name": "sidecar",
+        "Image": "alpine",
+        "Runtime": "docker",
+        "State": "running",
+        "PID": 1506,
+        "Project": "",
+        "Service": "",
+        "Ports": null,
+        "Networks": null,
+        "HostNet": false,
+        "Labels": null
+      }
+    }
+  ],
+  "diagnostics": null
+}

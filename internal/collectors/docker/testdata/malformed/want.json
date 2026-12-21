@@ -1,0 +1,28 @@
+{
+  "status": "partial",
+  "facts": [
+    {
+      "Container": {
+        "ID": "3333333333333333333333333333333333333333333333333333333333333333",
+        "Name": "ok",
+        "Image": "a",
+        "Runtime": "docker",
+        "State": "running",
+        "PID": 0,
+        "Project": "",
+        "Service": "",
+        "Ports": null,
+        "Networks": null,
+        "HostNet": false,
+        "Labels": null
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "parse_error",
+      "Message": "docker inspect: 2 containers were not understood"
+    }
+  ]
+}

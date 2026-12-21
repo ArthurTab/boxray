@@ -1,0 +1,26 @@
+[
+  {
+    "args": [
+      "docker",
+      "ps",
+      "-aq",
+      "--no-trunc"
+    ],
+    "stdout": "1111111111111111111111111111111111111111111111111111111111111111\n2222222222222222222222222222222222222222222222222222222222222222\n3333333333333333333333333333333333333333333333333333333333333333\n"
+  },
+  {
+    "args": [
+      "docker",
+      "inspect",
+      "--type",
+      "container",
+      "--format",
+      "{\"id\":{{json .Id}},\"name\":{{json .Name}},\"image\":{{json .Config.Image}},\"state\":{{json .State.Status}},\"pid\":{{json .State.Pid}},\"network_mode\":{{json .HostConfig.NetworkMode}},\"project\":{{json (index .Config.Labels \"com.docker.compose.project\")}},\"service\":{{json (index .Config.Labels \"com.docker.compose.service\")}},\"ports\":{{json .NetworkSettings.Ports}},\"networks\":{{json .NetworkSettings.Networks}}}",
+      "--",
+      "1111111111111111111111111111111111111111111111111111111111111111",
+      "2222222222222222222222222222222222222222222222222222222222222222",
+      "3333333333333333333333333333333333333333333333333333333333333333"
+    ],
+    "stdout": "{\"id\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"name\":\"BOXRAY_TEST_SECRET\n{\"name\":\"BOXRAY_TEST_SECRET\"}\n{\"id\":\"3333333333333333333333333333333333333333333333333333333333333333\",\"name\":\"/ok\",\"image\":\"a\",\"state\":\"running\",\"env\":[\"BOXRAY_TEST_SECRET\"],\"ports\":{\"x/tcp\":[{\"HostPort\":\"1\"}],\"80/tcp\":[{\"HostPort\":\"\"}],\"81/tcp\":null},\"networks\":null}\n"
+  }
+]

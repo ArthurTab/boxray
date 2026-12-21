@@ -1,0 +1,11 @@
+[
+  {
+    "args": [
+      "docker",
+      "ps",
+      "-aq",
+      "--no-trunc"
+    ],
+    "error": "not_exist"
+  }
+]

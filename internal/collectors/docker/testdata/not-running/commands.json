@@ -1,0 +1,13 @@
+[
+  {
+    "args": [
+      "docker",
+      "ps",
+      "-aq",
+      "--no-trunc"
+    ],
+    "stdout": "",
+    "stderr": "Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?\n",
+    "exit_code": 1
+  }
+]

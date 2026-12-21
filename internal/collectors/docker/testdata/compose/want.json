@@ -1,0 +1,136 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Container": {
+        "ID": "0101010101010101010101010101010101010101010101010101010101010101",
+        "Name": "sidecar",
+        "Image": "alpine",
+        "Runtime": "docker",
+        "State": "running",
+        "PID": 1506,
+        "Project": "",
+        "Service": "",
+        "Ports": null,
+        "Networks": null,
+        "HostNet": false,
+        "Labels": null
+      }
+    },
+    {
+      "Container": {
+        "ID": "0202020202020202020202020202020202020202020202020202020202020202",
+        "Name": "myapp-web-1",
+        "Image": "alpine",
+        "Runtime": "docker",
+        "State": "running",
+        "PID": 1432,
+        "Project": "myapp",
+        "Service": "web",
+        "Ports": [
+          {
+            "HostIP": "0.0.0.0",
+            "HostPort": 3000,
+            "ContainerPort": 8080,
+            "Protocol": "tcp"
+          },
+          {
+            "HostIP": "::",
+            "HostPort": 3000,
+            "ContainerPort": 8080,
+            "Protocol": "tcp"
+          },
+          {
+            "HostIP": "127.0.0.1",
+            "HostPort": 5353,
+            "ContainerPort": 53,
+            "Protocol": "udp"
+          }
+        ],
+        "Networks": [
+          {
+            "Name": "myapp_default",
+            "IP": "172.19.0.3",
+            "Aliases": [
+              "020202020202",
+              "myapp-web-1"
+            ]
+          }
+        ],
+        "HostNet": false,
+        "Labels": null
+      }
+    },
+    {
+      "Container": {
+        "ID": "0303030303030303030303030303030303030303030303030303030303030303",
+        "Name": "myapp-db-1",
+        "Image": "alpine",
+        "Runtime": "docker",
+        "State": "running",
+        "PID": 1331,
+        "Project": "myapp",
+        "Service": "db",
+        "Ports": null,
+        "Networks": [
+          {
+            "Name": "myapp_default",
+            "IP": "172.19.0.2",
+            "Aliases": [
+              "030303030303",
+              "db",
+              "myapp-db-1"
+            ]
+          }
+        ],
+        "HostNet": false,
+        "Labels": null
+      }
+    },
+    {
+      "Container": {
+        "ID": "0404040404040404040404040404040404040404040404040404040404040404",
+        "Name": "stopped",
+        "Image": "alpine",
+        "Runtime": "docker",
+        "State": "exited",
+        "PID": 0,
+        "Project": "",
+        "Service": "",
+        "Ports": null,
+        "Networks": [
+          {
+            "Name": "bridge",
+            "IP": "",
+            "Aliases": null
+          }
+        ],
+        "HostNet": false,
+        "Labels": null
+      }
+    },
+    {
+      "Container": {
+        "ID": "0505050505050505050505050505050505050505050505050505050505050505",
+        "Name": "hostnet",
+        "Image": "alpine",
+        "Runtime": "docker",
+        "State": "running",
+        "PID": 795,
+        "Project": "",
+        "Service": "",
+        "Ports": null,
+        "Networks": [
+          {
+            "Name": "host",
+            "IP": "",
+            "Aliases": null
+          }
+        ],
+        "HostNet": true,
+        "Labels": null
+      }
+    }
+  ],
+  "diagnostics": null
+}

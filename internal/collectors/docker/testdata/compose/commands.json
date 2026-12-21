@@ -1,0 +1,28 @@
+[
+  {
+    "args": [
+      "docker",
+      "ps",
+      "-aq",
+      "--no-trunc"
+    ],
+    "stdout": "0101010101010101010101010101010101010101010101010101010101010101\n0202020202020202020202020202020202020202020202020202020202020202\n0303030303030303030303030303030303030303030303030303030303030303\n0404040404040404040404040404040404040404040404040404040404040404\n0505050505050505050505050505050505050505050505050505050505050505\n"
+  },
+  {
+    "args": [
+      "docker",
+      "inspect",
+      "--type",
+      "container",
+      "--format",
+      "{\"id\":{{json .Id}},\"name\":{{json .Name}},\"image\":{{json .Config.Image}},\"state\":{{json .State.Status}},\"pid\":{{json .State.Pid}},\"network_mode\":{{json .HostConfig.NetworkMode}},\"project\":{{json (index .Config.Labels \"com.docker.compose.project\")}},\"service\":{{json (index .Config.Labels \"com.docker.compose.service\")}},\"ports\":{{json .NetworkSettings.Ports}},\"networks\":{{json .NetworkSettings.Networks}}}",
+      "--",
+      "0101010101010101010101010101010101010101010101010101010101010101",
+      "0202020202020202020202020202020202020202020202020202020202020202",
+      "0303030303030303030303030303030303030303030303030303030303030303",
+      "0404040404040404040404040404040404040404040404040404040404040404",
+      "0505050505050505050505050505050505050505050505050505050505050505"
+    ],
+    "stdout": "{\"id\":\"0101010101010101010101010101010101010101010101010101010101010101\",\"name\":\"/sidecar\",\"image\":\"alpine\",\"state\":\"running\",\"pid\":1506,\"network_mode\":\"container:0202020202020202020202020202020202020202020202020202020202020202\",\"project\":null,\"service\":null,\"ports\":{},\"networks\":{}}\n{\"id\":\"0202020202020202020202020202020202020202020202020202020202020202\",\"name\":\"/myapp-web-1\",\"image\":\"alpine\",\"state\":\"running\",\"pid\":1432,\"network_mode\":\"myapp_default\",\"project\":\"myapp\",\"service\":\"web\",\"ports\":{\"53/udp\":[{\"HostIp\":\"127.0.0.1\",\"HostPort\":\"5353\"}],\"8080/tcp\":[{\"HostIp\":\"0.0.0.0\",\"HostPort\":\"3000\"},{\"HostIp\":\"::\",\"HostPort\":\"3000\"}]},\"networks\":{\"myapp_default\":{\"Aliases\":null,\"DNSNames\":[\"myapp-web-1\",\"020202020202\"],\"DriverOpts\":null,\"EndpointID\":\"0606060606060606060606060606060606060606060606060606060606060606\",\"Gateway\":\"172.19.0.1\",\"GlobalIPv6Address\":\"\",\"GlobalIPv6PrefixLen\":0,\"IPAMConfig\":null,\"IPAddress\":\"172.19.0.3\",\"IPPrefixLen\":16,\"IPv6Gateway\":\"\",\"Links\":null,\"MacAddress\":\"02:42:ac:13:00:03\",\"NetworkID\":\"0707070707070707070707070707070707070707070707070707070707070707\"}}}\n{\"id\":\"0303030303030303030303030303030303030303030303030303030303030303\",\"name\":\"/myapp-db-1\",\"image\":\"alpine\",\"state\":\"running\",\"pid\":1331,\"network_mode\":\"myapp_default\",\"project\":\"myapp\",\"service\":\"db\",\"ports\":{},\"networks\":{\"myapp_default\":{\"Aliases\":[\"db\"],\"DNSNames\":[\"myapp-db-1\",\"db\",\"030303030303\"],\"DriverOpts\":null,\"EndpointID\":\"0808080808080808080808080808080808080808080808080808080808080808\",\"Gateway\":\"172.19.0.1\",\"GlobalIPv6Address\":\"\",\"GlobalIPv6PrefixLen\":0,\"IPAMConfig\":null,\"IPAddress\":\"172.19.0.2\",\"IPPrefixLen\":16,\"IPv6Gateway\":\"\",\"Links\":null,\"MacAddress\":\"02:42:ac:13:00:02\",\"NetworkID\":\"0707070707070707070707070707070707070707070707070707070707070707\"}}}\n{\"id\":\"0404040404040404040404040404040404040404040404040404040404040404\",\"name\":\"/stopped\",\"image\":\"alpine\",\"state\":\"exited\",\"pid\":0,\"network_mode\":\"bridge\",\"project\":null,\"service\":null,\"ports\":{},\"networks\":{\"bridge\":{\"Aliases\":null,\"DNSNames\":null,\"DriverOpts\":null,\"EndpointID\":\"\",\"Gateway\":\"\",\"GlobalIPv6Address\":\"\",\"GlobalIPv6PrefixLen\":0,\"IPAMConfig\":null,\"IPAddress\":\"\",\"IPPrefixLen\":0,\"IPv6Gateway\":\"\",\"Links\":null,\"MacAddress\":\"\",\"NetworkID\":\"0909090909090909090909090909090909090909090909090909090909090909\"}}}\n{\"id\":\"0505050505050505050505050505050505050505050505050505050505050505\",\"name\":\"/hostnet\",\"image\":\"alpine\",\"state\":\"running\",\"pid\":795,\"network_mode\":\"host\",\"project\":null,\"service\":null,\"ports\":{},\"networks\":{\"host\":{\"Aliases\":null,\"DNSNames\":null,\"DriverOpts\":null,\"EndpointID\":\"1010101010101010101010101010101010101010101010101010101010101010\",\"Gateway\":\"\",\"GlobalIPv6Address\":\"\",\"GlobalIPv6PrefixLen\":0,\"IPAMConfig\":null,\"IPAddress\":\"\",\"IPPrefixLen\":0,\"IPv6Gateway\":\"\",\"Links\":null,\"MacAddress\":\"\",\"NetworkID\":\"1111111111111111111111111111111111111111111111111111111111111111\"}}}\n"
+  }
+]
