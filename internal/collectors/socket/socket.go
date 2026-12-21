@@ -1,0 +1,159 @@
+// Package socket lists listening sockets and open connections, on the machine
+// and inside its containers.
+package socket
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io/fs"
+	"regexp"
+	"strconv"
+	"strings"
+
+	"github.com/ArthurTab/boxray/internal/collector"
+	"github.com/ArthurTab/boxray/internal/fact"
+	"github.com/ArthurTab/boxray/internal/host"
+)
+
+type Collector struct{}
+
+func New() Collector { return Collector{} }
+
+func (Collector) Info() collector.Info {
+	return collector.Info{Name: "socket", Summary: "Listening ports and open connections", Phase: collector.Base}
+}
+
+func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Result, error) {
+	var res collector.Result
+	diagnose := func(level collector.Level, code, message string) {
+		res.Diagnostics = append(res.Diagnostics, collector.Diagnostic{Level: level, Code: code, Message: message})
+	}
+
+	out, err := in.Host.Run(ctx, host.Command{Args: []string{"ss", "-H", "-a", "-n", "-t", "-u", "-p"}, Privileged: true})
+	if errors.Is(err, fs.ErrNotExist) {
+		diagnose(collector.LevelWarning, "command_missing", "ss is not installed (package iproute2)")
+	}
+	if err != nil {
+		return res, err
+	}
+	if out.ExitCode != 0 {
+		return res, fmt.Errorf("ss: exit code %d", out.ExitCode)
+	}
+	facts, bad := parse(out.Stdout)
+	res.Facts = facts
+
+	if in.Host.Info().Elevated {
+		out, err = in.Host.Run(ctx, host.Command{Args: []string{"sh", "-c", host.NamespaceSocketsScript}, Privileged: true})
+		switch {
+		case errors.Is(err, fs.ErrNotExist):
+			diagnose(collector.LevelWarning, "command_missing", "nsenter is not installed: sockets inside containers are unknown")
+		case err != nil:
+			return res, err
+		default:
+			facts, badInside := parse(out.Stdout)
+			res.Facts = append(res.Facts, facts...)
+			bad += badInside
+		}
+	} else {
+		// Not a warning: there may be no container at all.
+		diagnose(collector.LevelInfo, "permission_denied", "sockets inside containers, if any, are only visible with --sudo")
+	}
+
+	if bad > 0 {
+		diagnose(collector.LevelWarning, "parse_error", fmt.Sprintf("ss: %d lines were not understood", bad))
+	}
+	if n := ownerless(res.Facts); n > 0 && in.Host.Info().Elevated {
+		diagnose(collector.LevelInfo, "unresolved_value", fmt.Sprintf("%d listeners belong to no process, such as those of the kernel", n))
+	} else if n > 0 {
+		diagnose(collector.LevelWarning, "permission_denied", fmt.Sprintf("%d listeners have no known process; run with --sudo for a complete result", n))
+	}
+	return res, nil
+}
+
+func ownerless(facts []fact.Fact) int {
+	n := 0
+	for _, f := range facts {
+		if l, ok := f.(fact.Listener); ok && l.PID == 0 {
+			n++
+		}
+	}
+	return n
+}
+
+// parse reads the output of ss, or of host.NamespaceSocketsScript, where a line
+// starting with "@" announces the container of the lines that follow.
+//
+// ponytail: containers that share a namespace all get the ID of one of them as
+// Vantage. The PID still tells them apart.
+func parse(data []byte) (facts []fact.Fact, bad int) {
+	vantage := ""
+	for line := range strings.Lines(string(data)) {
+		if cgroup, ok := strings.CutPrefix(line, "@ "); ok {
+			_, vantage = collector.CgroupOwner(strings.TrimSpace(cgroup))
+			continue
+		}
+		// Netid State Recv-Q Send-Q Local:Port Peer:Port [users:(...)]
+		fields := strings.Fields(line)
+		if len(fields) == 0 {
+			continue
+		}
+		if len(fields) < 6 {
+			bad++
+			continue
+		}
+		protocol, state := fields[0], fields[1]
+		local, ok := endpoint(fields[4], vantage)
+		if !ok {
+			bad++
+			continue
+		}
+		pid := owner(strings.Join(fields[6:], " "))
+		switch state {
+		case "LISTEN", "UNCONN": // a UDP socket never listens, it is unconnected
+			facts = append(facts, fact.Listener{Endpoint: local, Protocol: protocol, PID: pid})
+		case "ESTAB":
+			remote, ok := endpoint(fields[5], vantage)
+			if !ok {
+				bad++
+				continue
+			}
+			facts = append(facts, fact.Connection{Local: local, Remote: remote, PID: pid})
+		}
+		// Other states are connections being opened or closed.
+	}
+	return facts, bad
+}
+
+// endpoint parses "0.0.0.0:80", "[::1]:80", "*:80" and "127.0.0.53%lo:53".
+func endpoint(s, vantage string) (fact.Endpoint, bool) {
+	i := strings.LastIndexByte(s, ':')
+	if i <= 0 {
+		return fact.Endpoint{}, false
+	}
+	port, err := strconv.ParseUint(s[i+1:], 10, 16)
+	if err != nil {
+		return fact.Endpoint{}, false
+	}
+	address, _, _ := strings.Cut(s[:i], "%") // the interface it is bound to
+	return fact.Endpoint{Host: strings.Trim(address, "[]"), Port: uint16(port), Vantage: vantage}, true
+}
+
+var pidField = regexp.MustCompile(`,pid=(\d+),`)
+
+// owner picks one of the processes that share a socket: the oldest, usually the
+// parent of the workers. systemd also holds the sockets it opened for a service,
+// so it is only the answer when it is alone.
+//
+// ponytail: the lowest PID is not the oldest once PIDs have wrapped around. The
+// parent would be exact, but only the process collector knows it.
+func owner(users string) int {
+	best := 0
+	for _, m := range pidField.FindAllStringSubmatch(users, -1) {
+		pid, err := strconv.Atoi(m[1])
+		if err == nil && (best == 0 || best == 1 || pid != 1 && pid < best) {
+			best = pid
+		}
+	}
+	return best
+}

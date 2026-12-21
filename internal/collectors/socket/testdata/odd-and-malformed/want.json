@@ -1,0 +1,81 @@
+{
+  "status": "partial",
+  "facts": [
+    {
+      "Listener": {
+        "Endpoint": {
+          "Host": "127.0.0.53",
+          "Port": 53,
+          "Vantage": ""
+        },
+        "Protocol": "udp",
+        "PID": 300
+      }
+    },
+    {
+      "Listener": {
+        "Endpoint": {
+          "Host": "fe80::1",
+          "Port": 546,
+          "Vantage": ""
+        },
+        "Protocol": "udp",
+        "PID": 0
+      }
+    },
+    {
+      "Listener": {
+        "Endpoint": {
+          "Host": "*",
+          "Port": 631,
+          "Vantage": ""
+        },
+        "Protocol": "tcp",
+        "PID": 700
+      }
+    },
+    {
+      "Listener": {
+        "Endpoint": {
+          "Host": "*",
+          "Port": 111,
+          "Vantage": ""
+        },
+        "Protocol": "tcp",
+        "PID": 1
+      }
+    },
+    {
+      "Connection": {
+        "Local": {
+          "Host": "::ffff:10.0.0.2",
+          "Port": 443,
+          "Vantage": ""
+        },
+        "Remote": {
+          "Host": "::ffff:192.0.2.7",
+          "Port": 50000,
+          "Vantage": ""
+        },
+        "PID": 800
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "command_missing",
+      "Message": "nsenter is not installed: sockets inside containers are unknown"
+    },
+    {
+      "Level": "warning",
+      "Code": "parse_error",
+      "Message": "ss: 3 lines were not understood"
+    },
+    {
+      "Level": "info",
+      "Code": "unresolved_value",
+      "Message": "1 listeners belong to no process, such as those of the kernel"
+    }
+  ]
+}

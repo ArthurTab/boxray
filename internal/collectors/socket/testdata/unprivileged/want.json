@@ -1,0 +1,160 @@
+{
+  "status": "partial",
+  "facts": [
+    {
+      "Listener": {
+        "Endpoint": {
+          "Host": "127.0.0.1",
+          "Port": 5353,
+          "Vantage": ""
+        },
+        "Protocol": "udp",
+        "PID": 0
+      }
+    },
+    {
+      "Listener": {
+        "Endpoint": {
+          "Host": "127.0.0.1",
+          "Port": 25,
+          "Vantage": ""
+        },
+        "Protocol": "tcp",
+        "PID": 0
+      }
+    },
+    {
+      "Listener": {
+        "Endpoint": {
+          "Host": "127.0.0.1",
+          "Port": 46657,
+          "Vantage": ""
+        },
+        "Protocol": "tcp",
+        "PID": 0
+      }
+    },
+    {
+      "Listener": {
+        "Endpoint": {
+          "Host": "0.0.0.0",
+          "Port": 3000,
+          "Vantage": ""
+        },
+        "Protocol": "tcp",
+        "PID": 0
+      }
+    },
+    {
+      "Listener": {
+        "Endpoint": {
+          "Host": "127.0.0.1",
+          "Port": 6379,
+          "Vantage": ""
+        },
+        "Protocol": "tcp",
+        "PID": 0
+      }
+    },
+    {
+      "Listener": {
+        "Endpoint": {
+          "Host": "0.0.0.0",
+          "Port": 80,
+          "Vantage": ""
+        },
+        "Protocol": "tcp",
+        "PID": 0
+      }
+    },
+    {
+      "Listener": {
+        "Endpoint": {
+          "Host": "0.0.0.0",
+          "Port": 22,
+          "Vantage": ""
+        },
+        "Protocol": "tcp",
+        "PID": 0
+      }
+    },
+    {
+      "Listener": {
+        "Endpoint": {
+          "Host": "::1",
+          "Port": 6379,
+          "Vantage": ""
+        },
+        "Protocol": "tcp",
+        "PID": 0
+      }
+    },
+    {
+      "Listener": {
+        "Endpoint": {
+          "Host": "*",
+          "Port": 7000,
+          "Vantage": ""
+        },
+        "Protocol": "tcp",
+        "PID": 0
+      }
+    },
+    {
+      "Listener": {
+        "Endpoint": {
+          "Host": "::",
+          "Port": 3000,
+          "Vantage": ""
+        },
+        "Protocol": "tcp",
+        "PID": 0
+      }
+    },
+    {
+      "Listener": {
+        "Endpoint": {
+          "Host": "::1",
+          "Port": 25,
+          "Vantage": ""
+        },
+        "Protocol": "tcp",
+        "PID": 0
+      }
+    },
+    {
+      "Listener": {
+        "Endpoint": {
+          "Host": "::",
+          "Port": 80,
+          "Vantage": ""
+        },
+        "Protocol": "tcp",
+        "PID": 0
+      }
+    },
+    {
+      "Listener": {
+        "Endpoint": {
+          "Host": "::",
+          "Port": 22,
+          "Vantage": ""
+        },
+        "Protocol": "tcp",
+        "PID": 0
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "Level": "info",
+      "Code": "permission_denied",
+      "Message": "sockets inside containers, if any, are only visible with --sudo"
+    },
+    {
+      "Level": "warning",
+      "Code": "permission_denied",
+      "Message": "13 listeners have no known process; run with --sudo for a complete result"
+    }
+  ]
+}

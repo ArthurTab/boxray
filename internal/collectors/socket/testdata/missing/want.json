@@ -1,0 +1,16 @@
+{
+  "status": "failed",
+  "facts": null,
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "command_missing",
+      "Message": "ss is not installed (package iproute2)"
+    },
+    {
+      "Level": "warning",
+      "Code": "collector_failed",
+      "Message": "the collector could not read anything usable"
+    }
+  ]
+}

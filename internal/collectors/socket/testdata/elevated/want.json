@@ -1,0 +1,256 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Listener": {
+        "Endpoint": {
+          "Host": "127.0.0.1",
+          "Port": 5353,
+          "Vantage": ""
+        },
+        "Protocol": "udp",
+        "PID": 1396
+      }
+    },
+    {
+      "Listener": {
+        "Endpoint": {
+          "Host": "127.0.0.1",
+          "Port": 25,
+          "Vantage": ""
+        },
+        "Protocol": "tcp",
+        "PID": 400
+      }
+    },
+    {
+      "Listener": {
+        "Endpoint": {
+          "Host": "127.0.0.1",
+          "Port": 46657,
+          "Vantage": ""
+        },
+        "Protocol": "tcp",
+        "PID": 101
+      }
+    },
+    {
+      "Listener": {
+        "Endpoint": {
+          "Host": "0.0.0.0",
+          "Port": 3000,
+          "Vantage": ""
+        },
+        "Protocol": "tcp",
+        "PID": 1378
+      }
+    },
+    {
+      "Listener": {
+        "Endpoint": {
+          "Host": "127.0.0.1",
+          "Port": 6379,
+          "Vantage": ""
+        },
+        "Protocol": "tcp",
+        "PID": 84
+      }
+    },
+    {
+      "Listener": {
+        "Endpoint": {
+          "Host": "0.0.0.0",
+          "Port": 80,
+          "Vantage": ""
+        },
+        "Protocol": "tcp",
+        "PID": 123
+      }
+    },
+    {
+      "Listener": {
+        "Endpoint": {
+          "Host": "0.0.0.0",
+          "Port": 22,
+          "Vantage": ""
+        },
+        "Protocol": "tcp",
+        "PID": 99
+      }
+    },
+    {
+      "Listener": {
+        "Endpoint": {
+          "Host": "::1",
+          "Port": 6379,
+          "Vantage": ""
+        },
+        "Protocol": "tcp",
+        "PID": 84
+      }
+    },
+    {
+      "Listener": {
+        "Endpoint": {
+          "Host": "*",
+          "Port": 7000,
+          "Vantage": ""
+        },
+        "Protocol": "tcp",
+        "PID": 795
+      }
+    },
+    {
+      "Listener": {
+        "Endpoint": {
+          "Host": "::",
+          "Port": 3000,
+          "Vantage": ""
+        },
+        "Protocol": "tcp",
+        "PID": 1384
+      }
+    },
+    {
+      "Listener": {
+        "Endpoint": {
+          "Host": "::1",
+          "Port": 25,
+          "Vantage": ""
+        },
+        "Protocol": "tcp",
+        "PID": 400
+      }
+    },
+    {
+      "Listener": {
+        "Endpoint": {
+          "Host": "::",
+          "Port": 80,
+          "Vantage": ""
+        },
+        "Protocol": "tcp",
+        "PID": 123
+      }
+    },
+    {
+      "Listener": {
+        "Endpoint": {
+          "Host": "::",
+          "Port": 22,
+          "Vantage": ""
+        },
+        "Protocol": "tcp",
+        "PID": 99
+      }
+    },
+    {
+      "Listener": {
+        "Endpoint": {
+          "Host": "127.0.0.11",
+          "Port": 46893,
+          "Vantage": "0303030303030303030303030303030303030303030303030303030303030303"
+        },
+        "Protocol": "udp",
+        "PID": 230
+      }
+    },
+    {
+      "Listener": {
+        "Endpoint": {
+          "Host": "127.0.0.11",
+          "Port": 37585,
+          "Vantage": "0303030303030303030303030303030303030303030303030303030303030303"
+        },
+        "Protocol": "tcp",
+        "PID": 230
+      }
+    },
+    {
+      "Listener": {
+        "Endpoint": {
+          "Host": "*",
+          "Port": 5432,
+          "Vantage": "0303030303030303030303030303030303030303030303030303030303030303"
+        },
+        "Protocol": "tcp",
+        "PID": 1331
+      }
+    },
+    {
+      "Connection": {
+        "Local": {
+          "Host": "::ffff:172.19.0.2",
+          "Port": 5432,
+          "Vantage": "0303030303030303030303030303030303030303030303030303030303030303"
+        },
+        "Remote": {
+          "Host": "::ffff:172.19.0.3",
+          "Port": 33541,
+          "Vantage": "0303030303030303030303030303030303030303030303030303030303030303"
+        },
+        "PID": 1467
+      }
+    },
+    {
+      "Listener": {
+        "Endpoint": {
+          "Host": "127.0.0.11",
+          "Port": 38680,
+          "Vantage": "0202020202020202020202020202020202020202020202020202020202020202"
+        },
+        "Protocol": "udp",
+        "PID": 230
+      }
+    },
+    {
+      "Listener": {
+        "Endpoint": {
+          "Host": "127.0.0.11",
+          "Port": 39469,
+          "Vantage": "0202020202020202020202020202020202020202020202020202020202020202"
+        },
+        "Protocol": "tcp",
+        "PID": 230
+      }
+    },
+    {
+      "Connection": {
+        "Local": {
+          "Host": "172.19.0.3",
+          "Port": 33541,
+          "Vantage": "0202020202020202020202020202020202020202020202020202020202020202"
+        },
+        "Remote": {
+          "Host": "172.19.0.2",
+          "Port": 5432,
+          "Vantage": "0202020202020202020202020202020202020202020202020202020202020202"
+        },
+        "PID": 1466
+      }
+    },
+    {
+      "Listener": {
+        "Endpoint": {
+          "Host": "*",
+          "Port": 8080,
+          "Vantage": "0202020202020202020202020202020202020202020202020202020202020202"
+        },
+        "Protocol": "tcp",
+        "PID": 1432
+      }
+    },
+    {
+      "Listener": {
+        "Endpoint": {
+          "Host": "*",
+          "Port": 9090,
+          "Vantage": "0202020202020202020202020202020202020202020202020202020202020202"
+        },
+        "Protocol": "tcp",
+        "PID": 1506
+      }
+    }
+  ],
+  "diagnostics": null
+}
