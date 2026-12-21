@@ -13,6 +13,7 @@ import (
 
 	"github.com/ArthurTab/boxray/internal/collector"
 	"github.com/ArthurTab/boxray/internal/collectors"
+	"github.com/ArthurTab/boxray/internal/graph"
 	"github.com/ArthurTab/boxray/internal/host"
 	"github.com/ArthurTab/boxray/internal/report"
 )
@@ -28,7 +29,9 @@ type options struct {
 	timeout     time.Duration
 	strict      bool
 	verbose     bool
-	skip        []string // collector names
+	only        []string // service collectors; empty means all
+	skip        []string // collectors, wins over only
+	all         bool
 }
 
 func parseScan(args []string, stderr io.Writer) (options, error) {
@@ -48,19 +51,11 @@ func parseScan(args []string, stderr io.Writer) (options, error) {
 	})
 	fs.BoolVar(&o.sudo, "sudo", false, "run privileged commands through sudo -n")
 	fs.BoolVar(&o.askPassword, "ask-sudo-password", false, "as --sudo, prompting for the password")
-	fs.Func("skip", "comma-separated `names` of collectors not to run", func(s string) error {
-		var valid []string
-		for _, c := range collectors.All() {
-			valid = append(valid, c.Info().Name)
-		}
-		for name := range strings.SplitSeq(s, ",") {
-			if !slices.Contains(valid, name) {
-				return fmt.Errorf("unknown collector %q, expected one of: %s", name, strings.Join(valid, ", "))
-			}
-			o.skip = append(o.skip, name)
-		}
-		return nil
-	})
+	service := func(c collector.Collector) bool { return c.Info().Phase == collector.Service }
+	every := func(collector.Collector) bool { return true }
+	fs.Func("only", "comma-separated `names` of the service collectors to run; base collectors always run", names(&o.only, service))
+	fs.Func("skip", "comma-separated `names` of collectors not to run", names(&o.skip, every))
+	fs.BoolVar(&o.all, "all", false, "keep the nodes that are normally pruned")
 	fs.DurationVar(&o.timeout, "timeout", 0, "limit for the whole scan, e.g. 2m; 0 means none")
 	fs.BoolVar(&o.strict, "strict", false, "exit with code 3 if any collector was partial or failed")
 
@@ -81,6 +76,25 @@ func parseScan(args []string, stderr io.Writer) (options, error) {
 		logf(stderr, "%v", err)
 	}
 	return o, err
+}
+
+// names parses a list of collector names, of the kind that valid accepts.
+func names(into *[]string, valid func(collector.Collector) bool) func(string) error {
+	return func(s string) error {
+		var known []string
+		for _, c := range collectors.All() {
+			if valid(c) {
+				known = append(known, c.Info().Name)
+			}
+		}
+		for name := range strings.SplitSeq(s, ",") {
+			if !slices.Contains(known, name) {
+				return fmt.Errorf("unknown collector %q, expected one of: %s", name, strings.Join(known, ", "))
+			}
+			*into = append(*into, name)
+		}
+		return nil
+	}
 }
 
 func runScan(ctx context.Context, args []string, stdout, stderr io.Writer) int {
@@ -147,18 +161,24 @@ func scan(ctx context.Context, o options, h host.Host, cs []collector.Collector,
 		w, commit, where = f, f.commit, o.output
 	}
 
-	cs = slices.Clone(cs)
-	cs = slices.DeleteFunc(cs, func(c collector.Collector) bool { return slices.Contains(o.skip, c.Info().Name) })
+	var selected []collector.Collector
+	var skipped []report.Collector
+	for _, c := range cs {
+		info := c.Info()
+		left := len(o.only) > 0 && info.Phase == collector.Service && !slices.Contains(o.only, info.Name)
+		if left || slices.Contains(o.skip, info.Name) {
+			skipped = append(skipped, report.Collector{Name: info.Name, Status: "skipped"})
+		} else {
+			selected = append(selected, c)
+		}
+	}
 	start := time.Now()
-	runs, err := collector.RunAll(ctx, collector.Input{Host: h}, cs, collectorTimeout)
+	runs, err := collector.RunAll(ctx, collector.Input{Host: h}, selected, collectorTimeout)
 	if err != nil {
 		return fail(err)
 	}
-	r := buildReport(h.Info(), runs)
-	slices.Sort(o.skip)
-	for _, name := range slices.Compact(o.skip) {
-		r.Collectors = append(r.Collectors, report.Collector{Name: name, Status: "skipped"})
-	}
+	r := buildReport(h.Info(), runs, o.all)
+	r.Collectors = append(r.Collectors, skipped...)
 	r.Scan.StartedAt = start.Truncate(time.Second)
 	r.Scan.DurationMS = time.Since(start).Milliseconds()
 	if err := report.Write(w, r); err != nil {
@@ -190,13 +210,15 @@ func scan(ctx context.Context, o options, h host.Host, cs []collector.Collector,
 
 // buildReport maps what the scan found to the output format. The report package
 // does not know about hosts and collectors.
-func buildReport(info host.Info, runs []collector.Run) report.Report {
+func buildReport(info host.Info, runs []collector.Run, keepAll bool) report.Report {
 	r := report.Report{
 		BoxrayVersion: version(),
 		Scan:          report.Scan{Transport: info.Transport, Elevated: info.Elevated},
 		Host:          report.Host{Name: info.Name, OS: info.OS, Kernel: info.Kernel, Arch: info.Arch},
 	}
+	var sources []graph.Source
 	for _, run := range runs {
+		sources = append(sources, graph.Source{Collector: run.Name, Facts: run.Facts})
 		r.Collectors = append(r.Collectors, report.Collector{
 			Name: run.Name, Status: string(run.Status), DurationMS: run.Duration.Milliseconds(),
 		})
@@ -206,5 +228,8 @@ func buildReport(info host.Info, runs []collector.Run) report.Report {
 			})
 		}
 	}
+	g := graph.Build(sources, keepAll)
+	r.Nodes, r.Edges, r.Pruned = g.Nodes, g.Edges, g.Pruned
+	r.Diagnostics = append(r.Diagnostics, g.Diagnostics...)
 	return r
 }

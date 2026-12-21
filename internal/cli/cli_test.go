@@ -72,8 +72,9 @@ func TestExitCodes(t *testing.T) {
 		{"collectors", exitOK},
 		{"scan -h", exitOK},
 		{"scan --nope", exitUsage},
-		{"scan --all", exitUsage}, // must not be accepted and ignored
+		{"scan --sample 1s", exitUsage}, // must not be accepted and ignored
 		{"scan --skip nope", exitUsage},
+		{"scan --only docker", exitUsage}, // a base collector
 		{"scan extra", exitUsage},
 		{"scan --timeout -1s", exitUsage},
 		{"scan --host=", exitUsage},
@@ -178,17 +179,23 @@ func TestScan(t *testing.T) {
 	}
 }
 
-func TestSkip(t *testing.T) {
-	var stdout bytes.Buffer
-	c := fake{func(context.Context) (collector.Result, error) {
-		t.Error("a skipped collector ran")
-		return collector.Result{}, nil
-	}}
-	if code := scan(t.Context(), options{skip: []string{"fake"}}, hosttest.New(t, t.TempDir()), []collector.Collector{c}, &stdout, io.Discard); code != exitOK {
-		t.Errorf("exit code %d", code)
-	}
-	if r := checkReport(t, stdout.Bytes()); len(r.Collectors) != 1 || r.Collectors[0].Status != "skipped" {
-		t.Errorf("unexpected report: %+v", r.Collectors)
+func TestSkipAndOnly(t *testing.T) {
+	for name, o := range map[string]options{
+		"skip": {skip: []string{"fake"}},
+		"only": {only: []string{"other"}},
+		"both": {only: []string{"fake"}, skip: []string{"fake"}},
+	} {
+		var stdout bytes.Buffer
+		c := fake{func(context.Context) (collector.Result, error) {
+			t.Errorf("%s: a skipped collector ran", name)
+			return collector.Result{}, nil
+		}}
+		if code := scan(t.Context(), o, hosttest.New(t, t.TempDir()), []collector.Collector{c}, &stdout, io.Discard); code != exitOK {
+			t.Errorf("%s: exit code %d", name, code)
+		}
+		if r := checkReport(t, stdout.Bytes()); len(r.Collectors) != 1 || r.Collectors[0].Status != "skipped" {
+			t.Errorf("%s: unexpected report: %+v", name, r.Collectors)
+		}
 	}
 }
 
