@@ -1,0 +1,201 @@
+package cli
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/google/jsonschema-go/jsonschema"
+
+	"github.com/ArthurTab/boxray/internal/collector"
+	"github.com/ArthurTab/boxray/internal/host/hosttest"
+	"github.com/ArthurTab/boxray/internal/report"
+)
+
+type fake struct {
+	collect func(context.Context) (collector.Result, error)
+}
+
+func (fake) Info() collector.Info {
+	return collector.Info{Name: "fake", Summary: "A fake", Phase: collector.Service}
+}
+
+func (f fake) Collect(ctx context.Context, _ collector.Input) (collector.Result, error) {
+	return f.collect(ctx)
+}
+
+// checkReport fails unless data is one document that matches the schema.
+func checkReport(t *testing.T, data []byte) report.Report {
+	t.Helper()
+	raw, err := os.ReadFile("../../schema/boxray.v1.schema.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var schema jsonschema.Schema
+	if err := json.Unmarshal(raw, &schema); err != nil {
+		t.Fatal(err)
+	}
+	resolved, err := schema.Resolve(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc any
+	var r report.Report
+	if err := errors.Join(json.Unmarshal(data, &doc), json.Unmarshal(data, &r)); err != nil {
+		t.Fatalf("not JSON: %v\n%s", err, data)
+	}
+	if err := resolved.Validate(doc); err != nil {
+		t.Errorf("does not match the schema: %v", err)
+	}
+	return r
+}
+
+func TestExitCodes(t *testing.T) {
+	for _, tt := range []struct {
+		args string
+		want int
+	}{
+		{"", exitUsage},
+		{"nope", exitUsage},
+		{"help", exitOK},
+		{"version", exitOK},
+		{"version extra", exitUsage},
+		{"collectors", exitOK},
+		{"scan -h", exitOK},
+		{"scan --nope", exitUsage},
+		{"scan --sudo", exitUsage}, // must not be accepted and ignored
+		{"scan extra", exitUsage},
+		{"scan --timeout -1s", exitUsage},
+		{"scan --host=", exitUsage},
+		{"scan --host -oProxyCommand=x", exitUsage},
+		{"scan --host pi", exitNoResult},
+	} {
+		if got := Run(t.Context(), strings.Fields(tt.args), io.Discard, io.Discard); got != tt.want {
+			t.Errorf("%q: got %d, want %d", tt.args, got, tt.want)
+		}
+	}
+}
+
+func TestListCollectors(t *testing.T) {
+	var out strings.Builder
+	listCollectors(&out, []collector.Collector{fake{}})
+	if want := "NAME  PHASE    SUMMARY\nfake  service  A fake\n"; out.String() != want {
+		t.Errorf("got %q, want %q", out.String(), want)
+	}
+}
+
+// The real command: a scan on Linux, a pointer to --host elsewhere.
+func TestLocalScan(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "out.json")
+	var stdout, stderr bytes.Buffer
+	code := Run(t.Context(), []string{"scan", "-o", path}, &stdout, &stderr)
+	if stdout.Len() != 0 {
+		t.Errorf("stdout: %s", &stdout)
+	}
+	data, err := os.ReadFile(path)
+	if runtime.GOOS != "linux" {
+		if code != exitNoResult || !strings.Contains(stderr.String(), "--host") || err == nil {
+			t.Errorf("code %d, file error %v, stderr: %s", code, err, &stderr)
+		}
+		return
+	}
+	if code != exitOK || err != nil {
+		t.Fatalf("code %d, file error %v, stderr: %s", code, err, &stderr)
+	}
+	if r := checkReport(t, data); len(r.Nodes)+len(r.Edges) != 0 || r.Host.Name == "" || r.Host.Kernel == "" {
+		t.Errorf("unexpected report: %+v", r)
+	}
+}
+
+func TestScan(t *testing.T) {
+	const old = "previous result"
+	partial := func(context.Context) (collector.Result, error) {
+		return collector.Result{Diagnostics: []collector.Diagnostic{
+			{Level: collector.LevelWarning, Code: "parse_error", Message: "x:1"},
+		}}, nil
+	}
+	hang := func(ctx context.Context) (collector.Result, error) {
+		<-ctx.Done()
+		return collector.Result{}, ctx.Err()
+	}
+	for _, tt := range []struct {
+		name    string
+		opts    options
+		collect func(context.Context) (collector.Result, error)
+		want    int
+	}{
+		{"partial", options{}, partial, exitOK},
+		{"strict", options{strict: true}, partial, exitIncomplete},
+		{"timeout", options{timeout: 20 * time.Millisecond}, hang, exitNoResult},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := t.TempDir()
+			tt.opts.output = filepath.Join(dir, "out.json")
+			if err := os.WriteFile(tt.opts.output, []byte(old), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			var stdout, stderr bytes.Buffer
+			h := hosttest.New(t, t.TempDir())
+			if got := scan(t.Context(), tt.opts, h, []collector.Collector{fake{tt.collect}}, &stdout, &stderr); got != tt.want {
+				t.Errorf("exit code %d, want %d: %s", got, tt.want, &stderr)
+			}
+			if entries, _ := os.ReadDir(dir); len(entries) != 1 {
+				t.Errorf("temporary file left behind: %v", entries)
+			}
+			data, err := os.ReadFile(tt.opts.output)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tt.want == exitNoResult {
+				if string(data) != old {
+					t.Error("a failed scan changed the previous result")
+				}
+				return
+			}
+			if r := checkReport(t, data); len(r.Diagnostics) != 1 || r.Diagnostics[0].Collector != "fake" || r.Collectors[0].Status != "partial" {
+				t.Errorf("unexpected report: %+v", r)
+			}
+			if st, _ := os.Stat(tt.opts.output); st.Mode().Perm() != 0o600 {
+				t.Errorf("mode %v", st.Mode())
+			}
+			if !strings.Contains(stderr.String(), "0 nodes, 0 edges, 1 warnings, written to "+tt.opts.output) {
+				t.Errorf("summary: %s", &stderr)
+			}
+		})
+	}
+}
+
+func TestScanToStdout(t *testing.T) {
+	for _, output := range []string{"", "-"} {
+		var stdout bytes.Buffer
+		if code := scan(t.Context(), options{output: output}, hosttest.New(t, t.TempDir()), nil, &stdout, io.Discard); code != exitOK {
+			t.Errorf("%q: exit code %d", output, code)
+		}
+		checkReport(t, stdout.Bytes())
+	}
+}
+
+func TestBadOutputStopsBeforeScanning(t *testing.T) {
+	dir := t.TempDir()
+	link := filepath.Join(dir, "link")
+	if err := os.Symlink("/dev/null", link); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{dir, link, "/dev/null", filepath.Join(dir, "missing", "out.json")} {
+		c := fake{func(context.Context) (collector.Result, error) {
+			t.Errorf("%s: scanned anyway", path)
+			return collector.Result{}, nil
+		}}
+		if code := scan(t.Context(), options{output: path}, hosttest.New(t, t.TempDir()), []collector.Collector{c}, io.Discard, io.Discard); code != exitNoResult {
+			t.Errorf("%s: exit code %d", path, code)
+		}
+	}
+}
