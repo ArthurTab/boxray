@@ -19,7 +19,7 @@ Reference: `.agents/docs/json-output.md`.
    A major change breaks every consumer. Confirm it with the maintainer before writing code, and first look for a way to add instead of replace.
 4. **Update together, in one commit:**
    - `schema/boxray.v1.schema.json`
-   - the types in `internal/report`
+   - the types in `internal/report`, or in `internal/graph` for nodes, edges and diagnostics
    - the `schema_version` constant
    - the example and vocabulary in `.agents/docs/json-output.md`
 5. **Regenerate** golden files with `go test ./internal/report -update` and read the diff. Only the intended change may appear.

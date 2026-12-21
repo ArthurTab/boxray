@@ -35,10 +35,10 @@ There are exactly two phases. Within a phase, collectors run concurrently and ca
 | `internal/collector/collectortest` | Runs a collector against its fixtures | `collector`, `fact`, `hosttest` |
 | `internal/collectors/<name>` | One package per technology | `collector`, `host`, `fact` |
 | `internal/collectors` | The registry: `All()` | every collector |
-| `internal/graph` | Correlation, node identity | `fact` |
+| `internal/graph` | Correlation, node identity, types of nodes and edges | `fact` |
 | `internal/report` | JSON types and writer | `graph` |
 
-`report` defines its own JSON types. `cli` maps the host information and the collector runs into them, so `report` never imports `host` or `collector`.
+The JSON types of nodes, edges and diagnostics belong to `graph`; `report` reuses them and defines the rest of the document. `cli` maps the host information and the collector runs into them, so `report` never imports `host` or `collector`.
 
 A collector never imports another collector, `graph` or `report`. `graph` never imports `host`: correlation is a pure function of the facts, which keeps it testable without a machine.
 

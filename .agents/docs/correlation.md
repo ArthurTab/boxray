@@ -17,31 +17,38 @@ The output must link Caddy to the container directly. `docker-proxy` is plumbing
 
 ## Steps
 
-1. **Index** containers by ID, name, IP and network alias; units by name; processes by PID; listeners by vantage, address and port.
-2. **Assign owners.** A process belongs to its container if it has one, else to its unit, else it stands alone. Login sessions and user slices are not services. Believe a container ID only if a runtime collector reported that container: users can name their own cgroups.
-3. **Create nodes** for containers, Compose projects, units, standalone processes that listen, domains, jobs, and external endpoints.
-4. **Resolve endpoints** (next section) for routes, dependencies and connections.
-5. **Create edges**, merging duplicates and keeping the evidence of each.
-6. **Prune** units and standalone processes with no listener and no edge, such as stock system units. Containers are always kept. Pruned items are counted in the output, and `--all` keeps them.
+1. **Index** containers by ID, units by name, processes by PID, listeners by network namespace, the addresses of the machine.
+2. **Assign owners.** A process belongs to its container if it has one, else to its unit, else it stands alone. Without cgroups, the main PID of a container and its descendants tell. Believe a container ID only if a runtime collector reported that container: users can name their own cgroups. Processes of an unreported container stand alone, and one diagnostic counts those containers.
+3. **Find shared namespaces.** Facts name a network namespace after one of its containers. A PID of container A in a namespace named after B means that A and B share it.
+4. **Create nodes** for containers, Compose projects, units, standalone processes that listen or proxy, domains, jobs, and external endpoints. `listens` holds what the machine exposes: its own sockets and published ports, not ports inside a container's namespace.
+5. **Resolve endpoints** (next section) for routes, dependencies and connections.
+6. **Create edges**, merging duplicates and keeping the evidence of each. A node has no edge to itself.
+7. **Prune** units with no listener and no edge, such as stock system units. An edge `triggers` only counts if the unit it points to is kept, otherwise every stock timer would stay. Containers are always kept. Pruned items are counted in the output, and `--all` keeps them.
 
 ## Resolving an endpoint
 
-Given host, port and vantage, try in order:
+Given host, port, protocol and vantage, take the first that applies:
 
-1. **Vantage is a container and host is loopback:** the container itself.
-2. **Vantage is a container and host is a name:** aliases, names and service names on the networks that container is attached to. Never match across networks it does not share.
-3. **Host is a container IP:** that container. Network IPs can repeat across networks, so check the network when the vantage has one.
-4. **Host is loopback or one of the machine's addresses, vantage is the host:** a published container port first, then a listener on that port. This order is what removes `docker-proxy`.
-5. **Host is a Docker gateway or `host.docker.internal`:** as step 4.
+1. **Host is loopback, empty or unspecified (`0.0.0.0`):** the namespace of the vantage. On the machine, a published container port first, then a listener on that port. This order is what removes `docker-proxy`. In a container, the listener in its namespace, which can belong to another container.
+2. **Host is `host.docker.internal` or `host.containers.internal`:** the machine, on any address but loopback.
+3. **Host is a name, vantage is a container:** aliases, container names and service names on the networks that container is attached to. Never match across networks it does not share. Several containers with the same name are replicas: each gets an edge.
+4. **Host is a container IP:** that container. Network IPs can repeat across networks, so those the vantage is attached to come first.
+5. **Host is an address of the machine**, including the gateways of Docker networks, from any vantage: a published port, then a listener.
 6. **Otherwise:** an external node, keyed by host and port.
 
-Match wildcard listeners (`0.0.0.0`, `::`, `*`) after exact addresses. Treat IPv4-mapped IPv6 as IPv4.
+A stopped container has no name, address or port. When 3 or 4 leads to a container whose namespace is shared, the container that really listens on the port is the target.
 
-If two candidates remain, create no edge and add an `ambiguous_endpoint` diagnostic listing them. A missing edge with an explanation is better than a wrong one.
+Match wildcard listeners (`0.0.0.0`, `::`, `*`) after exact addresses. A port published on one address only answers there. Treat IPv4-mapped IPv6 as IPv4.
+
+If two unrelated candidates remain, create no edge and add an `ambiguous_endpoint` diagnostic listing them. If a route leads to the machine or its containers but nothing known listens there, create no edge and add `unresolved_value`. A missing edge with an explanation is better than a wrong one.
 
 ## Direction of connections
 
-A connection is seen from both ends. The end whose local port has a listener is the server; the edge goes from the client to it. Drop connections from a process to itself, and the SSH session used by the scan.
+A connection is seen from both ends. The end whose local port has a listener is the server. Only the client end creates an edge, so clients outside the machine never appear: not the visitors of a site, nor the SSH session used by the scan.
+
+Listeners and connections of `docker-proxy` are ignored. So is Docker's DNS server inside containers, at `127.0.0.11`.
+
+A connection that follows a declared route makes that edge `observed` instead of adding a `connects_to` edge beside it.
 
 ## Confidence
 
@@ -62,7 +69,7 @@ IDs must survive a restart, so that two scans can be compared. Never use a PID o
 | Container | `container:<runtime>/<name>` |
 | Compose project | `project:<name>` |
 | Unit | `unit:<name>` |
-| Standalone process | `process:<name>@<lowest listening port>` |
+| Standalone process | `process:<name>@<lowest listening TCP port, else UDP>`, or `process:<name>` for a proxy not seen listening |
 | Domain | `domain:<host>` |
 | Job | `job:<source>#<name>` |
 | External endpoint | `external:<host>:<port>` |

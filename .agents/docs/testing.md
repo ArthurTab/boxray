@@ -24,7 +24,7 @@ internal/collectors/caddy/testdata/
 - The fake host fails the test on any command, file or address absent from the fixture. An unexpected read is a bug or a missing fixture.
 - Expected errors are therefore declared, as `not_exist` or `permission`: in the `error` field of a command, or in `errors.json`, where a container path is written `<container id>:/path`.
 - Symbolic links in a fixture are relative and stay inside it.
-- `hosttest` knows only `host`. Helpers that need facts or collectors (`want.json`, the secret search) are in `internal/collector/collectortest`. `known.json` comes with the first service collector, and `http.json` with the first collector that calls an API.
+- `hosttest` knows only `host`. Helpers that need facts or collectors (`want.json`, the secret search) are in `internal/collector/collectortest`. `known.json` is a list such as `[{"Process": {"PID": 1}}]`. `http.json` is a list such as `[{"address": "localhost:2019", "path": "/x", "status": 200, "body": ""}]`, or `"error"` to refuse the connection; only `GET` is answered.
 - `go test ./internal/collectors/caddy -update` rewrites `want.json`. Read the diff before committing it.
 - Record fixtures with the `capture-fixture` skill. They must contain no real secret, domain or public IP.
 

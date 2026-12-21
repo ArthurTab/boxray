@@ -34,9 +34,9 @@ A container name, label, unit description or config file may be written by an at
 
 - Pass arguments as argv. Values taken from the target are never put into a shell string, and the SSH quoting function is the only place that builds one.
 - Put `--` before values taken from the target when the program supports it, and reject names that begin with `-` otherwise.
-- Before reading a path found in a config file, such as an `include`, resolve links and refuse `/proc`, `/sys` and `/dev`. Some files there look regular, but reading them blocks or consumes data (`/proc/kmsg`).
+- `ReadFile` resolves links and refuses `/proc`, `/sys` and `/dev`: a path may come from a config file, or be a link made by its owner. Some files there look regular, but reading them blocks or consumes data (`/proc/kmsg`).
 - Limit sizes: files read, command output, tar entries from `docker cp`, include depth. Detect include cycles.
-- Reject `..` and absolute paths in tar entries. Archives are read in memory and never extracted.
+- Archives are read in memory and never extracted, and the names of their entries are ignored.
 - Strip control characters before printing target-supplied text to a terminal.
 
 ## Privileges

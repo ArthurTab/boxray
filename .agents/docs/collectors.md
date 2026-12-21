@@ -136,9 +136,16 @@ type Listener struct {
 }
 
 type Connection struct {
-	Local  Endpoint
-	Remote Endpoint
-	PID    int // 0 when permissions hide it
+	Local    Endpoint
+	Remote   Endpoint
+	Protocol string // "tcp" or "udp"
+	PID      int    // 0 when permissions hide it
+}
+
+// HostAddress is an address of the machine itself, on any interface. The
+// gateways of container networks are among them.
+type HostAddress struct {
+	IP string
 }
 
 type Unit struct {
@@ -210,6 +217,7 @@ type Job struct {
 func (Process) isFact()    {}
 func (Listener) isFact()   {}
 func (Connection) isFact() {}
+func (HostAddress) isFact() {}
 func (Unit) isFact()       {}
 func (Container) isFact()  {}
 func (Route) isFact()      {}
@@ -249,11 +257,13 @@ Always copy `Instance.Vantage` into endpoints. Forgetting it makes `localhost` i
 
 A container using the host network has an empty `Vantage`.
 
+If no runtime collector described the container, its `Ref` and `Vantage` are still set, but reading its files returns `errors.ErrUnsupported`.
+
 Only running instances are inspected. A leftover `/etc/nginx` with no nginx process is not a proxy.
 
 ## Owner of a process: `CgroupOwner`
 
-`collector.CgroupOwner` turns the content of `/proc/<pid>/cgroup` into a unit or a container ID. A process in a container has no unit, even if that container runs systemd.
+`collector.CgroupOwner` turns the content of `/proc/<pid>/cgroup` into a unit or a container ID. A process in a container has no unit, even if that container runs systemd. Login sessions (`session-*.scope`) and user managers (`user@*.service`) are not units either: their processes stand alone.
 
 ## Registry
 
@@ -277,12 +287,12 @@ Order has no effect on the result.
 | Name | Phase | Source | Watch out for |
 |---|---|---|---|
 | `process` | Base | `ps` with `cgroup` output | Never request `args`. BusyBox `ps` lacks `cgroup`: processes then have no owner, and a diagnostic says so. |
-| `socket` | Base | `ss` for listeners and connections | PIDs of other users need privileges. One script visits all container namespaces with `nsenter --net`; it only runs when elevated. Containers that share a namespace get the ID of one of them as `Vantage`. Docker's DNS shows up inside containers as `127.0.0.11`, owned by `dockerd`. |
+| `socket` | Base | `ss` for listeners and connections, `ip addr` for the addresses of the machine | PIDs of other users need privileges. One script visits all container namespaces with `nsenter --net`; it only runs when elevated. Containers that share a namespace get the ID of one of them as `Vantage`. Docker's DNS shows up inside containers as `127.0.0.11`, owned by `dockerd`. |
 | `systemd` | Base | `systemctl show` in one call for all units | Covers services, sockets and timers. `Environment` holds secrets, and `Description` is the full command line of units made by `systemd-run`: only the needed properties are requested. |
 | `docker` | Base | `docker inspect` in one call for all containers | `Config.Env` and labels hold secrets. `--format` selects the fields, so that they never leave the machine. `Labels` stays empty until the `traefik` collector needs some: extend the format with those labels only. If systemd listens for Docker while the daemon is stopped, `docker` is not run: it would start the daemon. Only the system daemon, at `/var/run/docker.sock`, is read: containers of a rootless daemon are missing. Where `docker` is really Podman (`podman-docker`), containers are labelled `docker` until the `podman` collector settles it. |
 | `podman` | Base | `podman inspect` | Rootless containers are visible only to their owner. |
 | `cron` | Base | `/etc/crontab`, `/etc/cron.d`, user crontabs | Command lines hold secrets: keep the program name. |
-| `caddy` | Service | Admin API, then `autosave.json`, then `caddy adapt` on the host | The admin API of a container is usually not reachable from the host. |
+| `caddy` | Service | Admin API, then `autosave.json` | The admin API of a container is not reachable from the host. With several Caddys, only the one that listens on port 2019 is asked. `caddy adapt` is not used: it runs a program of the target, with another environment than that of the server. A custom `XDG_CONFIG_HOME` or admin address is missed. |
 | `nginx` | Service | Config files, following `include` | Do not run `nginx -T`: it runs the config test, which can touch log files. Resolve `upstream` blocks. |
 | `traefik` | Service | Container labels, file provider, API when reachable | The default port comes from the container when no label sets it. |
 | `apache` | Service | Vhosts, `ProxyPass`, `ProxyPassMatch` | Debian and RHEL layouts differ. |
@@ -293,4 +303,4 @@ When a value cannot be resolved statically (an nginx variable, a regex host), em
 
 ## Diagnostic codes
 
-`permission_denied`, `command_missing`, `unsupported_output`, `parse_error`, `unresolved_value`, `timeout`, `collector_failed`, `not_running`. The graph builder adds `ambiguous_endpoint`. Reuse these before adding one.
+`permission_denied`, `command_missing`, `unsupported_output`, `parse_error`, `unresolved_value`, `timeout`, `collector_failed`, `not_running`. The graph builder adds `ambiguous_endpoint`, and also uses `unresolved_value`. Reuse these before adding one.

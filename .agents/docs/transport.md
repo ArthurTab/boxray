@@ -52,7 +52,7 @@ Errors wrap `fs.ErrNotExist` and `fs.ErrPermission` where they apply, in both im
 
 `host.MatchGlob` gives every implementation the same `Glob` rules: a leading wildcard skips dotfiles, as in a shell; no match is an empty list; a missing or unreadable directory is an error.
 
-A file, or one output stream of a command, is limited to 16 MiB (`host.MaxRead`). Going over is an error, never a truncation. `ReadFile` reads regular files only.
+A file, or one output stream of a command, is limited to 16 MiB (`host.MaxRead`). Going over is an error, never a truncation. `ReadFile` reads regular files only, and refuses a path that leads to `/proc`, `/sys` or `/dev`, through a link or not.
 
 ## Local
 
@@ -94,7 +94,7 @@ A process list read file by file from `/proc` is thousands of SSH commands. Rule
 
 `ContainerFS` uses `docker cp -L <container>:<path> -`, which streams a tar archive. It works on images with no shell and runs nothing in the container. `docker exec` is not allowed.
 
-It is built in step 4 of the [roadmap](roadmap.md). Until then its methods return `errors.ErrUnsupported`.
+Only the runtime `docker` is supported so far. Other runtimes, and `Glob`, return `errors.ErrUnsupported`.
 
 ## Command policy
 

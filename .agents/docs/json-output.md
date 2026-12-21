@@ -82,6 +82,7 @@ JSON is the only output format. Other tools will parse it, so it is a public API
 - `nodes`, `edges`, `collectors` and `diagnostics` are always present, as `[]` when empty.
 - Optional scalar fields are omitted, not `null`.
 - `diagnostics[].collector` is optional: it is absent when correlation reports the diagnostic.
+- `listens` is what the machine exposes. A port that is only open inside the network of a container is not listed.
 - `attributes` maps strings to strings and holds only documented keys. It is not a dump of `docker inspect`.
 - Consumers must ignore unknown fields and unknown enum values.
 - Output is sorted, so two scans of an unchanged machine differ only in `scan`, durations and live connections.
