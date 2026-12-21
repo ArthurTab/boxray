@@ -1,0 +1,11 @@
+[
+  {
+    "args": [
+      "ps",
+      "-e",
+      "-o",
+      "pid=,ppid=,user:64=,cgroup:512=,comm="
+    ],
+    "stdout": "     84       1 redis                                                            0::/system.slice/redis-server.service                                                                                                                                                redis-server\n"
+  }
+]

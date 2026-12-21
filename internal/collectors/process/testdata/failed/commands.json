@@ -1,0 +1,12 @@
+[
+  {
+    "args": [
+      "ps",
+      "-e",
+      "-o",
+      "pid=,ppid=,user:64=,cgroup:512=,comm="
+    ],
+    "stderr": "error: BOXRAY_TEST_SECRET\n",
+    "exit_code": 1
+  }
+]

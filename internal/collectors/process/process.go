@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -41,11 +42,11 @@ func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Res
 	}
 
 	hasCgroup := true
-	out, err := in.Host.Run(ctx, host.Command{Args: full})
-	if err == nil && out.ExitCode != 0 {
+	out, err := in.Host.Run(ctx, host.Command{Args: full, Privileged: true})
+	if err == nil && out.ExitCode != 0 && strings.Contains(string(out.Stderr), "bad -o argument") {
 		hasCgroup = false
 		warn("unsupported_output", "ps cannot show cgroups: the units and containers of processes are unknown")
-		out, err = in.Host.Run(ctx, host.Command{Args: busybox})
+		out, err = in.Host.Run(ctx, host.Command{Args: busybox, Privileged: true})
 	}
 	if errors.Is(err, fs.ErrNotExist) {
 		warn("command_missing", "ps is not installed")
@@ -61,6 +62,10 @@ func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Res
 	res.Facts = facts
 	if bad > 0 {
 		warn("parse_error", fmt.Sprintf("ps: %d lines were not understood", bad))
+	}
+	// /proc can be mounted so that users only see their own processes.
+	if !slices.ContainsFunc(facts, func(f fact.Fact) bool { p, ok := f.(fact.Process); return ok && p.PID == 1 }) {
+		warn("permission_denied", "the processes of other users are hidden")
 	}
 	return res, nil
 }
@@ -83,12 +88,14 @@ func parse(data []byte, hasCgroup bool) (facts []fact.Fact, bad int) {
 		var err1, err2 error
 		p.PID, err1 = strconv.Atoi(fields[0])
 		p.PPID, err2 = strconv.Atoi(fields[1])
-		if err1 != nil || err2 != nil {
+		// A user name with a space, as Active Directory allows, shifts the columns.
+		shifted := hasCgroup && fields[3] != "-" && !strings.Contains(fields[3], ":")
+		if err1 != nil || err2 != nil || shifted {
 			bad++
 			continue
 		}
 		p.User = fields[2]
-		p.Name = strings.Join(fields[name:], " ")
+		p.Name = strings.TrimSuffix(strings.Join(fields[name:], " "), " <defunct>")
 		if hasCgroup {
 			p.Unit, p.ContainerID = collector.CgroupOwner(fields[3])
 		}

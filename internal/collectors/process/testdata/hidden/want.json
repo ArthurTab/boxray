@@ -1,0 +1,22 @@
+{
+  "status": "partial",
+  "facts": [
+    {
+      "Process": {
+        "PID": 84,
+        "PPID": 1,
+        "User": "redis",
+        "Name": "redis-server",
+        "Unit": "redis-server.service",
+        "ContainerID": ""
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "permission_denied",
+      "Message": "the processes of other users are hidden"
+    }
+  ]
+}

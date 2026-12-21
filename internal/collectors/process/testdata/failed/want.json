@@ -1,0 +1,11 @@
+{
+  "status": "failed",
+  "facts": null,
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "collector_failed",
+      "Message": "the collector could not read anything usable"
+    }
+  ]
+}

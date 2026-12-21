@@ -6,6 +6,6 @@
       "-o",
       "pid=,ppid=,user:64=,cgroup:512=,comm="
     ],
-    "stdout": " 1  0  root  0::/init.scope  systemd\nBOXRAY_TEST_SECRET\n x  1  root  0::/  BOXRAY_TEST_SECRET\n 7  1  alice  0::/user.slice/user-1000.slice/session-3.scope  tmux: server\n 8  1  root  -  \n"
+    "stdout": " 1  0  root  0::/init.scope  systemd\nBOXRAY_TEST_SECRET\n x  1  root  0::/  BOXRAY_TEST_SECRET\n 9  7  root  0::/system.slice/cron.service  sh <defunct>\n 10  1  CORP\\john doe  0::/user.slice  bash\n 7  1  alice  0::/user.slice/user-1000.slice/session-3.scope  tmux: server\n 8  1  root  -  \n"
   }
 ]
