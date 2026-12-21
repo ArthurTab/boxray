@@ -5,9 +5,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io/fs"
 	"net"
 	"path"
+	"slices"
 	"strings"
 )
 
@@ -21,7 +21,8 @@ type Host interface {
 	FS
 	Info() Info
 	Run(ctx context.Context, cmd Command) (Output, error)
-	// Dial opens a TCP connection as if made from the target.
+	// Dial opens a TCP connection as if made from the target. Over SSH, a
+	// refused connection may only show as an error of the first Read.
 	Dial(ctx context.Context, address string) (net.Conn, error)
 	// ContainerFS reads files inside a container without running anything in it.
 	ContainerFS(runtime, id string) FS
@@ -61,7 +62,8 @@ var (
 // a leading wildcard does not match dotfiles. An unreadable or missing
 // directory is an error, unlike filepath.Glob, so that "nothing there" and
 // "could not look" stay distinct.
-func MatchGlob(pattern string, readDir func(dir string) ([]fs.DirEntry, error)) ([]string, error) {
+// readDir returns bare names, in any order.
+func MatchGlob(pattern string, readDir func(dir string) ([]string, error)) ([]string, error) {
 	dir, last := path.Dir(pattern), path.Base(pattern)
 	if strings.ContainsAny(dir, `*?[\`) {
 		return nil, fmt.Errorf("glob %s: wildcard outside the last path element", pattern)
@@ -69,18 +71,19 @@ func MatchGlob(pattern string, readDir func(dir string) ([]fs.DirEntry, error)) 
 	if _, err := path.Match(last, ""); err != nil {
 		return nil, fmt.Errorf("glob %s: %w", pattern, err)
 	}
-	entries, err := readDir(dir)
+	names, err := readDir(dir)
 	if err != nil {
 		return nil, fmt.Errorf("glob %s: %w", pattern, err)
 	}
 	var found []string
-	for _, e := range entries {
-		if strings.HasPrefix(e.Name(), ".") && !strings.HasPrefix(last, ".") {
+	for _, name := range names {
+		if name == "." || name == ".." || strings.HasPrefix(name, ".") && !strings.HasPrefix(last, ".") {
 			continue
 		}
-		if ok, _ := path.Match(last, e.Name()); ok { // pattern checked above
-			found = append(found, path.Join(dir, e.Name()))
+		if ok, _ := path.Match(last, name); ok { // pattern checked above
+			found = append(found, path.Join(dir, name))
 		}
 	}
+	slices.Sort(found)
 	return found, nil
 }

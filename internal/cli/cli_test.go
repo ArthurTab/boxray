@@ -71,12 +71,12 @@ func TestExitCodes(t *testing.T) {
 		{"collectors", exitOK},
 		{"scan -h", exitOK},
 		{"scan --nope", exitUsage},
-		{"scan --sudo", exitUsage}, // must not be accepted and ignored
+		{"scan --all", exitUsage}, // must not be accepted and ignored
 		{"scan extra", exitUsage},
 		{"scan --timeout -1s", exitUsage},
 		{"scan --host=", exitUsage},
 		{"scan --host -oProxyCommand=x", exitUsage},
-		{"scan --host pi", exitNoResult},
+		{"scan --host ssh://127.0.0.1:1", exitNoResult}, // nothing listens there
 	} {
 		if got := Run(t.Context(), strings.Fields(tt.args), io.Discard, io.Discard); got != tt.want {
 			t.Errorf("%q: got %d, want %d", tt.args, got, tt.want)
@@ -130,11 +130,12 @@ func TestScan(t *testing.T) {
 		name    string
 		opts    options
 		collect func(context.Context) (collector.Result, error)
+		timeout time.Duration
 		want    int
 	}{
-		{"partial", options{}, partial, exitOK},
-		{"strict", options{strict: true}, partial, exitIncomplete},
-		{"timeout", options{timeout: 20 * time.Millisecond}, hang, exitNoResult},
+		{"partial", options{}, partial, time.Minute, exitOK},
+		{"strict", options{strict: true}, partial, time.Minute, exitIncomplete},
+		{"timeout", options{}, hang, 20 * time.Millisecond, exitNoResult},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			dir := t.TempDir()
@@ -144,7 +145,9 @@ func TestScan(t *testing.T) {
 			}
 			var stdout, stderr bytes.Buffer
 			h := hosttest.New(t, t.TempDir())
-			if got := scan(t.Context(), tt.opts, h, []collector.Collector{fake{tt.collect}}, &stdout, &stderr); got != tt.want {
+			ctx, cancel := context.WithTimeout(t.Context(), tt.timeout)
+			defer cancel()
+			if got := scan(ctx, tt.opts, h, []collector.Collector{fake{tt.collect}}, &stdout, &stderr); got != tt.want {
 				t.Errorf("exit code %d, want %d: %s", got, tt.want, &stderr)
 			}
 			if entries, _ := os.ReadDir(dir); len(entries) != 1 {

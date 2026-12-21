@@ -125,7 +125,7 @@ func (f fixtureFS) ReadFile(_ context.Context, name string) ([]byte, error) {
 }
 
 func (f fixtureFS) Glob(_ context.Context, pattern string) ([]string, error) {
-	return host.MatchGlob(pattern, func(dir string) ([]fs.DirEntry, error) {
+	return host.MatchGlob(pattern, func(dir string) ([]string, error) {
 		if kind, ok := f.errors[f.prefix+dir]; ok {
 			return nil, f.declared(kind)
 		}
@@ -133,7 +133,11 @@ func (f fixtureFS) Glob(_ context.Context, pattern string) ([]string, error) {
 		if err != nil {
 			return nil, f.undeclared("directory %s%s", f.prefix, dir)
 		}
-		return entries, nil
+		var names []string
+		for _, e := range entries {
+			names = append(names, e.Name())
+		}
+		return names, nil
 	})
 }
 

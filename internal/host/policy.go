@@ -10,6 +10,19 @@ import "fmt"
 // security-relevant change: see .agents/docs/security.md.
 var policy = map[string]func(args []string) bool{}
 
+// The transport itself runs these, besides `true` to test sudo and `ls` to list
+// a directory. They are constants: values are passed as arguments, never put
+// into the script.
+const (
+	// probeScript prints one value per line, then the os-release file.
+	probeScript = `uname -s; uname -n; uname -r; uname -m; id -u
+cat /etc/os-release 2>/dev/null || cat /usr/lib/os-release 2>/dev/null || :`
+
+	// readScript prints at most $2 bytes of the regular file $1.
+	readScript = `if [ -e "$1" ] && [ ! -f "$1" ]; then exit 3; fi
+exec head -c "$2" -- "$1"`
+)
+
 func checkPolicy(argv []string) error {
 	if len(argv) == 0 {
 		return fmt.Errorf("empty command: %w", ErrNotAllowed)
