@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"path"
 	"strconv"
 	"strings"
 
@@ -14,10 +15,11 @@ import (
 	"github.com/ArthurTab/boxray/internal/host"
 )
 
-// Only the listed properties are requested: Environment and ExecStart hold
-// secrets. So does Description, which systemd-run sets to the command line.
+// Only the listed properties are requested: ExecStart holds secrets, and so does
+// Description, which systemd-run sets to the command line. So does Environment,
+// of which only addresses are kept.
 var show = []string{
-	"systemctl", "show", "--no-pager", "-p", "Id,LoadState,SubState,MainPID,Triggers",
+	"systemctl", "show", "--no-pager", "-p", "Id,LoadState,SubState,MainPID,Triggers,FragmentPath,Environment,EnvironmentFiles",
 	"--", "*.service", "*.socket", "*.timer",
 }
 
@@ -48,8 +50,32 @@ func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Res
 		}
 		return res, fmt.Errorf("systemctl: exit code %d", out.ExitCode)
 	}
-	facts, bad := parse(out.Stdout)
-	res.Facts = facts
+	units, bad := parse(out.Stdout)
+	files, denied := map[string][]string{}, 0
+	for _, u := range units {
+		res.Facts = append(res.Facts, u.Unit)
+		if u.MainPID == 0 {
+			continue
+		}
+		for _, pattern := range u.files {
+			env, done := files[pattern]
+			if !done && len(files) < maxFiles && ctx.Err() == nil {
+				env, err = readFiles(ctx, in.Host, pattern)
+				if errors.Is(err, fs.ErrPermission) {
+					denied++
+				}
+				files[pattern] = env
+			}
+			u.env = append(u.env, env...)
+		}
+		res.Facts = append(res.Facts, collector.Dependencies(fact.Ref{Kind: fact.RefUnit, ID: u.Name}, "", u.env)...)
+	}
+	if denied > 0 {
+		res.Diagnostics = append(res.Diagnostics, collector.Diagnostic{
+			Level: collector.LevelInfo, Code: "permission_denied",
+			Message: fmt.Sprintf("%d environment files of services are not readable", denied),
+		})
+	}
 	if bad > 0 {
 		res.Diagnostics = append(res.Diagnostics, collector.Diagnostic{
 			Level: collector.LevelWarning, Code: "parse_error",
@@ -59,15 +85,53 @@ func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Res
 	return res, nil
 }
 
+// maxFiles limits the environment files that are read, one by one.
+const maxFiles = 100
+
+func readFiles(ctx context.Context, h host.Host, pattern string) (env []string, err error) {
+	names := []string{pattern}
+	if strings.ContainsAny(pattern, "*?[") {
+		if names, err = h.Glob(ctx, pattern); err != nil {
+			return nil, err
+		}
+	}
+	for _, name := range names[:min(len(names), maxFiles)] {
+		data, err := h.ReadFile(ctx, name)
+		if err != nil {
+			return env, err
+		}
+		for line := range strings.Lines(string(data)) {
+			if name, value, ok := strings.Cut(strings.TrimSpace(line), "="); ok && name != "" && name[0] != '#' && name[0] != ';' {
+				env = append(env, strings.TrimSpace(name)+"="+strings.Trim(strings.TrimSpace(value), `"'`))
+			}
+		}
+	}
+	return env, nil
+}
+
+type unit struct {
+	fact.Unit
+	env   []string
+	files []string
+}
+
 // parse reads one block of "Property=value" lines per unit. Their order varies.
-func parse(data []byte) (facts []fact.Fact, bad int) {
+func parse(data []byte) (units []unit, bad int) {
 	for block := range strings.SplitSeq(string(data), "\n\n") {
 		if strings.TrimSpace(block) == "" {
 			continue
 		}
 		p := map[string]string{}
+		var files []string
 		for line := range strings.SplitSeq(block, "\n") {
-			if key, value, ok := strings.Cut(line, "="); ok {
+			key, value, ok := strings.Cut(line, "=")
+			switch {
+			case key == "EnvironmentFiles": // one line for each
+				name, _, _ := strings.Cut(value, " (ignore_errors=")
+				if path.IsAbs(name) {
+					files = append(files, name)
+				}
+			case ok:
 				p[key] = value
 			}
 		}
@@ -83,12 +147,44 @@ func parse(data []byte) (facts []fact.Fact, bad int) {
 		if p["LoadState"] == "not-found" {
 			continue // mentioned by another unit, but not installed
 		}
-		facts = append(facts, fact.Unit{
+		units = append(units, unit{fact.Unit{
 			Name:     p["Id"],
 			State:    p["SubState"],
 			MainPID:  pid,
 			Triggers: strings.Fields(p["Triggers"]),
-		})
+			Path:     p["FragmentPath"],
+		}, split(p["Environment"]), files})
 	}
-	return facts, bad
+	return units, bad
+}
+
+// split cuts the value of Environment, such as `A=b "C=d e"`, into variables.
+func split(s string) (words []string) {
+	var b strings.Builder
+	quote := byte(0)
+	flush := func() {
+		if b.Len() > 0 {
+			words = append(words, b.String())
+		}
+		b.Reset()
+	}
+	for i := 0; i < len(s); i++ {
+		switch c := s[i]; {
+		case c == '\\' && i+1 < len(s):
+			i++
+			b.WriteByte(s[i])
+		case c == quote:
+			quote = 0
+		case quote != 0:
+			b.WriteByte(c)
+		case c == '"' || c == '\'':
+			quote = c
+		case c == ' ':
+			flush()
+		default:
+			b.WriteByte(c)
+		}
+	}
+	flush()
+	return words
 }

@@ -5,7 +5,7 @@
       "show",
       "--no-pager",
       "-p",
-      "Id,LoadState,SubState,MainPID,Triggers",
+      "Id,LoadState,SubState,MainPID,Triggers,FragmentPath,Environment,EnvironmentFiles",
       "--",
       "*.service",
       "*.socket",

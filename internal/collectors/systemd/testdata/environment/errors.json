@@ -1,0 +1,4 @@
+{
+  "/etc/default/app": "not_exist",
+  "/etc/secret.env": "permission"
+}

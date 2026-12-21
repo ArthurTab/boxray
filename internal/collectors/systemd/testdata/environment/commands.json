@@ -1,0 +1,16 @@
+[
+  {
+    "args": [
+      "systemctl",
+      "show",
+      "--no-pager",
+      "-p",
+      "Id,LoadState,SubState,MainPID,Triggers,FragmentPath,Environment,EnvironmentFiles",
+      "--",
+      "*.service",
+      "*.socket",
+      "*.timer"
+    ],
+    "stdout": "MainPID=152\nEnvironmentFiles=/etc/default/app (ignore_errors=yes)\nEnvironmentFiles=/etc/app/*.env (ignore_errors=no)\nEnvironmentFiles=/etc/secret.env (ignore_errors=no)\nId=app.service\nLoadState=loaded\nSubState=running\nFragmentPath=/etc/systemd/system/app.service\nEnvironment=PYTHONNOUSERSITE=yes \"DATABASE_URL=postgres://u:BOXRAY_TEST_SECRET@127.0.0.1:5432/a b\" TOKEN=BOXRAY_TEST_SECRET\n\nMainPID=0\nEnvironment=REDIS_URL=redis://localhost\nId=wg-quick@wg0.service\nLoadState=loaded\nSubState=exited\nFragmentPath=/usr/lib/systemd/system/wg-quick@.service\n"
+  }
+]

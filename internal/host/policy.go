@@ -25,7 +25,7 @@ var policy = map[string]func(args []string) bool{
 	"ss": exactly("-H -a -n -t -u -p"),
 	"ip": exactly("-o addr show"),
 	"systemctl": exactly(
-		"show --no-pager -p Id,LoadState,SubState,MainPID,Triggers -- *.service *.socket *.timer",
+		"show --no-pager -p Id,LoadState,SubState,MainPID,Triggers,FragmentPath,Environment,EnvironmentFiles -- *.service *.socket *.timer",
 		"show --no-pager -p Id,ActiveState -- docker.service docker.socket",
 	),
 	"readlink": exactly("-f /var/run/docker.sock"),
@@ -75,13 +75,18 @@ done 2>/dev/null
 :`
 
 // ContainerInspectFormat asks docker or podman for the fields boxray needs and no
-// others, so that environment variables and labels, which hold secrets, never
-// leave the machine.
+// others: labels and environment variables hold secrets, and most never leave the
+// machine. See traefikLabels and addressVariables.
 const ContainerInspectFormat = `{"id":{{json .ID}},"name":{{json .Name}},"image":{{json .Config.Image}},` +
 	`"state":{{json .State.Status}},"pid":{{json .State.Pid}},"network_mode":{{json .HostConfig.NetworkMode}},` +
 	`"project":{{json (index .Config.Labels "com.docker.compose.project")}},` +
 	`"service":{{json (index .Config.Labels "com.docker.compose.service")}},` +
-	`"ports":{{json .NetworkSettings.Ports}},"networks":{{json .NetworkSettings.Networks}},"labels":` + traefikLabels + `}`
+	`"ports":{{json .NetworkSettings.Ports}},"networks":{{json .NetworkSettings.Networks}},"labels":` + traefikLabels + `,"env":` + addressVariables + `}`
+
+// addressVariables prints the environment variables that can hold an address: a
+// URL, whose password the parser drops, or one named like DB_HOST or DB_PORT.
+const addressVariables = `[""{{range $e := .Config.Env}}{{$last := ""}}{{range split (index (split $e "=") 0) "_"}}{{$last = upper .}}{{end}}` +
+	`{{if or (gt (len (split $e "://")) 1) (eq $last "HOST" "HOSTNAME" "ADDR" "PORT" "PGHOST" "PGPORT")}},{{json $e}}{{end}}{{end}}]`
 
 // traefikLabels prints an object with the labels that say where Traefik routes
 // what, and none of the others: some hold password hashes, headers or tokens.

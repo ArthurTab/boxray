@@ -428,13 +428,14 @@ func (p *Proxy) URL(s string) (e fact.Endpoint, ok bool) {
 		p.sockets++
 		return e, false
 	}
-	u, err := url.Parse(reference.ReplaceAllString(s, "$1"))
-	if !found || err != nil {
+	s = reference.ReplaceAllString(s, "$1")
+	authority, ok := Authority(s)
+	if _, err := url.Parse(s); !ok || err != nil {
 		p.unresolved++
 		return e, false
 	}
 	defaultPort := map[string]uint16{"http": 80, "ws": 80, "h2c": 80, "grpc": 80, "https": 443, "wss": 443, "h2": 443, "grpcs": 443, "ajp": 8009, "fcgi": 8000}
-	return p.Upstream(u.Host, defaultPort[strings.ToLower(scheme)])
+	return p.Upstream(authority, defaultPort[strings.ToLower(scheme)])
 }
 
 var variable = regexp.MustCompile(`\$(\w+|\{\w+\})`)

@@ -1,0 +1,60 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Unit": {
+        "Name": "app.service",
+        "State": "running",
+        "MainPID": 152,
+        "Triggers": [],
+        "Path": "/etc/systemd/system/app.service"
+      }
+    },
+    {
+      "Dependency": {
+        "From": {
+          "Kind": "unit",
+          "ID": "app.service"
+        },
+        "To": {
+          "Host": "127.0.0.1",
+          "Port": 5432,
+          "Vantage": ""
+        },
+        "Protocol": "postgres",
+        "Via": "DATABASE_URL"
+      }
+    },
+    {
+      "Dependency": {
+        "From": {
+          "Kind": "unit",
+          "ID": "app.service"
+        },
+        "To": {
+          "Host": "127.0.0.1",
+          "Port": 6380,
+          "Vantage": ""
+        },
+        "Protocol": "redis",
+        "Via": "REDIS_HOST"
+      }
+    },
+    {
+      "Unit": {
+        "Name": "wg-quick@wg0.service",
+        "State": "exited",
+        "MainPID": 0,
+        "Triggers": [],
+        "Path": "/usr/lib/systemd/system/wg-quick@.service"
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "Level": "info",
+      "Code": "permission_denied",
+      "Message": "1 environment files of services are not readable"
+    }
+  ]
+}

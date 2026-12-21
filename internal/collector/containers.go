@@ -89,6 +89,7 @@ type containerLine struct {
 		DNSNames  []string // since Docker 25: aliases, name and short ID
 	} `json:"networks"`
 	Labels map[string]string `json:"labels"`
+	Env    []string          `json:"env"`
 }
 
 func parseContainers(data []byte, runtime string) (facts []fact.Fact, bad int) {
@@ -156,6 +157,13 @@ func parseContainers(data []byte, runtime string) (facts []fact.Fact, bad int) {
 			f.Networks = append(f.Networks, fact.Network{Name: name, IP: n.IPAddress, Aliases: slices.Compact(aliases)})
 		}
 		facts = append(facts, f)
+		if f.PID != 0 {
+			vantage := f.ID
+			if f.HostNet {
+				vantage = ""
+			}
+			facts = append(facts, Dependencies(fact.Ref{Kind: fact.RefContainer, ID: f.ID}, vantage, c.Env)...)
+		}
 	}
 	return facts, bad
 }

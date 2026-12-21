@@ -6,7 +6,8 @@
         "Name": "ok.service",
         "State": "running",
         "MainPID": 5,
-        "Triggers": []
+        "Triggers": [],
+        "Path": ""
       }
     }
   ],

@@ -1,0 +1,118 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Container": {
+        "ID": "2121212121212121212121212121212121212121212121212121212121212121",
+        "Name": "app1-prod-core-1",
+        "Image": "alpine",
+        "Runtime": "docker",
+        "State": "running",
+        "PID": 569,
+        "Project": "app1-prod",
+        "Service": "core",
+        "Ports": null,
+        "Networks": [
+          {
+            "Name": "host",
+            "IP": "",
+            "Aliases": null
+          }
+        ],
+        "HostNet": true,
+        "Exposed": null,
+        "Labels": null
+      }
+    },
+    {
+      "Dependency": {
+        "From": {
+          "Kind": "container",
+          "ID": "2121212121212121212121212121212121212121212121212121212121212121"
+        },
+        "To": {
+          "Host": "127.0.0.1",
+          "Port": 5432,
+          "Vantage": ""
+        },
+        "Protocol": "postgres",
+        "Via": "DATABASE_URL"
+      }
+    },
+    {
+      "Dependency": {
+        "From": {
+          "Kind": "container",
+          "ID": "2121212121212121212121212121212121212121212121212121212121212121"
+        },
+        "To": {
+          "Host": "cache",
+          "Port": 6379,
+          "Vantage": ""
+        },
+        "Protocol": "redis",
+        "Via": "REDIS_HOST"
+      }
+    },
+    {
+      "Container": {
+        "ID": "2424242424242424242424242424242424242424242424242424242424242424",
+        "Name": "app1-prod-postgres-1",
+        "Image": "postgres:17-alpine",
+        "Runtime": "docker",
+        "State": "running",
+        "PID": 582,
+        "Project": "app1-prod",
+        "Service": "postgres",
+        "Ports": null,
+        "Networks": [
+          {
+            "Name": "host",
+            "IP": "",
+            "Aliases": null
+          }
+        ],
+        "HostNet": true,
+        "Exposed": null,
+        "Labels": null
+      }
+    },
+    {
+      "Container": {
+        "ID": "2626262626262626262626262626262626262626262626262626262626262626",
+        "Name": "monitoring-grafana-1",
+        "Image": "grafana/grafana:11.0.0",
+        "Runtime": "docker",
+        "State": "running",
+        "PID": 1478,
+        "Project": "monitoring",
+        "Service": "grafana",
+        "Ports": [
+          {
+            "HostIP": "127.0.0.1",
+            "HostPort": 3030,
+            "ContainerPort": 3000,
+            "Protocol": "tcp"
+          }
+        ],
+        "Networks": [
+          {
+            "Name": "monitoring_default",
+            "IP": "172.20.0.3",
+            "Aliases": [
+              "262626262626",
+              "grafana",
+              "monitoring-grafana-1"
+            ]
+          }
+        ],
+        "HostNet": false,
+        "Exposed": [
+          3000
+        ],
+        "Labels": null
+      }
+    }
+  ],
+  "diagnostics": null
+}

@@ -1,0 +1,51 @@
+[
+  {
+    "args": [
+      "readlink",
+      "-f",
+      "/var/run/docker.sock"
+    ],
+    "stdout": "/run/docker.sock\n"
+  },
+  {
+    "args": [
+      "systemctl",
+      "show",
+      "--no-pager",
+      "-p",
+      "Id,ActiveState",
+      "--",
+      "docker.service",
+      "docker.socket"
+    ],
+    "stdout": "Id=docker.service\nActiveState=active\n\nId=docker.socket\nActiveState=active\n"
+  },
+  {
+    "args": [
+      "docker",
+      "--host",
+      "unix:///var/run/docker.sock",
+      "ps",
+      "-aq",
+      "--no-trunc"
+    ],
+    "stdout": "2121212121212121212121212121212121212121212121212121212121212121\n2424242424242424242424242424242424242424242424242424242424242424\n2626262626262626262626262626262626262626262626262626262626262626\n"
+  },
+  {
+    "args": [
+      "docker",
+      "--host",
+      "unix:///var/run/docker.sock",
+      "inspect",
+      "--type",
+      "container",
+      "--format",
+      "{\"id\":{{json .ID}},\"name\":{{json .Name}},\"image\":{{json .Config.Image}},\"state\":{{json .State.Status}},\"pid\":{{json .State.Pid}},\"network_mode\":{{json .HostConfig.NetworkMode}},\"project\":{{json (index .Config.Labels \"com.docker.compose.project\")}},\"service\":{{json (index .Config.Labels \"com.docker.compose.service\")}},\"ports\":{{json .NetworkSettings.Ports}},\"networks\":{{json .NetworkSettings.Networks}},\"labels\":{\"_\":\"\"{{range $k, $v := .Config.Labels}}{{$p := split (lower $k) \".\"}}{{if eq (index $p 0) \"traefik\"}}{{$keep := false}}{{if eq (len $p) 2}}{{$keep = eq (index $p 1) \"enable\"}}{{else if eq (len $p) 3}}{{$keep = eq (index $p 1) \"docker\" \"swarm\"}}{{else if eq (len $p) 5}}{{if eq (index $p 1) \"http\" \"tcp\"}}{{if eq (index $p 2) \"routers\"}}{{$keep = eq (index $p 4) \"rule\" \"service\"}}{{end}}{{end}}{{else if eq (len $p) 7}}{{if eq (index $p 1) \"http\" \"tcp\"}}{{if eq (index $p 4) \"loadbalancer\"}}{{if eq (index $p 5) \"server\"}}{{if eq (index $p 6) \"url\"}},{{json $k}}:\"\"{{end}}{{$keep = eq (index $p 6) \"port\"}}{{end}}{{end}}{{end}}{{end}}{{if $keep}},{{json $k}}:{{json $v}}{{end}}{{end}}{{end}}},\"env\":[\"\"{{range $e := .Config.Env}}{{$last := \"\"}}{{range split (index (split $e \"=\") 0) \"_\"}}{{$last = upper .}}{{end}}{{if or (gt (len (split $e \"://\")) 1) (eq $last \"HOST\" \"HOSTNAME\" \"ADDR\" \"PORT\" \"PGHOST\" \"PGPORT\")}},{{json $e}}{{end}}{{end}}]}",
+      "--",
+      "2121212121212121212121212121212121212121212121212121212121212121",
+      "2424242424242424242424242424242424242424242424242424242424242424",
+      "2626262626262626262626262626262626262626262626262626262626262626"
+    ],
+    "stdout": "{\"id\":\"2121212121212121212121212121212121212121212121212121212121212121\",\"name\":\"/app1-prod-core-1\",\"image\":\"alpine\",\"state\":\"running\",\"pid\":569,\"network_mode\":\"host\",\"project\":\"app1-prod\",\"service\":\"core\",\"ports\":{},\"networks\":{\"host\":{\"IPAMConfig\":null,\"Links\":null,\"Aliases\":null,\"MacAddress\":\"\",\"NetworkID\":\"2222222222222222222222222222222222222222222222222222222222222222\",\"EndpointID\":\"2323232323232323232323232323232323232323232323232323232323232323\",\"Gateway\":\"\",\"IPAddress\":\"\",\"IPPrefixLen\":0,\"IPv6Gateway\":\"\",\"GlobalIPv6Address\":\"\",\"GlobalIPv6PrefixLen\":0,\"DriverOpts\":null,\"DNSNames\":null}},\"labels\":{\"_\":\"\"},\"env\":[\"\",\"REDIS_HOST=cache\",\"QUEUE_URL=amqp://u:BOXRAY#BOXRAY_TEST_SECRET@mq:5672\",\"redis://u:BOXRAY_TEST_SECRET@x=1\",\"DATABASE_URL=postgres://u:BOXRAY_TEST_SECRET@127.0.0.1:5432/app\"]}\n{\"id\":\"2424242424242424242424242424242424242424242424242424242424242424\",\"name\":\"/app1-prod-postgres-1\",\"image\":\"postgres:17-alpine\",\"state\":\"running\",\"pid\":582,\"network_mode\":\"host\",\"project\":\"app1-prod\",\"service\":\"postgres\",\"ports\":{},\"networks\":{\"host\":{\"IPAMConfig\":null,\"Links\":null,\"Aliases\":null,\"MacAddress\":\"\",\"NetworkID\":\"2222222222222222222222222222222222222222222222222222222222222222\",\"EndpointID\":\"2525252525252525252525252525252525252525252525252525252525252525\",\"Gateway\":\"\",\"IPAddress\":\"\",\"IPPrefixLen\":0,\"IPv6Gateway\":\"\",\"GlobalIPv6Address\":\"\",\"GlobalIPv6PrefixLen\":0,\"DriverOpts\":null,\"DNSNames\":null}},\"labels\":{\"_\":\"\"},\"env\":[\"\"]}\n{\"id\":\"2626262626262626262626262626262626262626262626262626262626262626\",\"name\":\"/monitoring-grafana-1\",\"image\":\"grafana/grafana:11.0.0\",\"state\":\"running\",\"pid\":1478,\"network_mode\":\"monitoring_default\",\"project\":\"monitoring\",\"service\":\"grafana\",\"ports\":{\"3000/tcp\":[{\"HostIp\":\"127.0.0.1\",\"HostPort\":\"3030\"}]},\"networks\":{\"monitoring_default\":{\"IPAMConfig\":null,\"Links\":null,\"Aliases\":[\"monitoring-grafana-1\",\"grafana\"],\"MacAddress\":\"02:00:00:00:00:01\",\"NetworkID\":\"2727272727272727272727272727272727272727272727272727272727272727\",\"EndpointID\":\"2828282828282828282828282828282828282828282828282828282828282828\",\"Gateway\":\"172.20.0.1\",\"IPAddress\":\"172.20.0.3\",\"IPPrefixLen\":16,\"IPv6Gateway\":\"\",\"GlobalIPv6Address\":\"\",\"GlobalIPv6PrefixLen\":0,\"DriverOpts\":null,\"DNSNames\":[\"monitoring-grafana-1\",\"grafana\",\"262626262626\"]}},\"labels\":{\"_\":\"\"},\"env\":[\"\"]}\n"
+  }
+]

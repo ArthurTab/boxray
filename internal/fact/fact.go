@@ -64,6 +64,7 @@ type Unit struct {
 	State    string
 	MainPID  int
 	Triggers []string // units activated by this timer or socket
+	Path     string   // of its file
 }
 
 type Container struct {
@@ -109,7 +110,7 @@ type Route struct {
 type Dependency struct {
 	From     Ref
 	To       Endpoint
-	Protocol string // "postgres", "redis", "http"...
+	Protocol string // "postgres", "redis", "http"..., or "" when it is not known
 	Via      string // name of the variable or setting, never its value
 }
 
