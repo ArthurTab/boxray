@@ -6,6 +6,9 @@ import "fmt"
 // check is a function because a subcommand prefix is not enough: `ss -K` closes
 // sockets, and `docker cp` can write into a container.
 //
+// Allowed commands must never read standard input, whatever their arguments: the
+// sudo password may still be there. See setUpSudo.
+//
 // It is empty until the first collector needs a command. Adding an entry is a
 // security-relevant change: see .agents/docs/security.md.
 var policy = map[string]func(args []string) bool{}
@@ -14,7 +17,9 @@ var policy = map[string]func(args []string) bool{}
 // a directory. They are constants: values are passed as arguments, never put
 // into the script.
 const (
-	// probeScript prints one value per line, then the os-release file.
+	// probeScript prints one value per line, then the os-release file. It is the
+	// first command sent, and must contain a newline: a csh login shell, where
+	// quote is unsafe, fails on it before any value of the target is sent.
 	probeScript = `uname -s; uname -n; uname -r; uname -m; id -u
 cat /etc/os-release 2>/dev/null || cat /usr/lib/os-release 2>/dev/null || :`
 

@@ -68,10 +68,13 @@ func connect(ctx context.Context, destination string, opts Options, extra ...str
 	s.target = &target{opts: opts, exec: s.exec}
 
 	// -f returns once authenticated, leaving the connection in the background.
-	// ControlPersist ends it when unused, in case boxray is killed.
+	// ControlPersist ends it when unused, in case boxray is killed. It is long
+	// enough to look up and type a sudo password.
 	c := exec.CommandContext(ctx, "ssh", slices.Concat(s.args,
-		[]string{"-o", "ControlMaster=yes", "-o", "ControlPersist=60", "-f", "-N", "--", destination})...)
+		[]string{"-o", "ControlMaster=yes", "-o", "ControlPersist=600", "-f", "-N", "--", destination})...)
 	c.Stderr = opts.Stderr // ssh explains its failures better than boxray can
+	// SIGKILL at a passphrase prompt would leave the terminal without echo.
+	c.Cancel = func() error { return c.Process.Signal(syscall.SIGTERM) }
 	c.WaitDelay = time.Second
 	if err := c.Run(); err != nil {
 		s.Close()
@@ -128,7 +131,8 @@ func (s *SSH) exec(ctx context.Context, argv []string, stdin string) (Output, er
 //
 // Everything goes between single quotes, except single quotes and backslashes,
 // which are escaped outside of them. A POSIX shell does not need that for
-// backslashes, but fish does: there, 'a\' would leave the quote open.
+// backslashes, but fish does: there, 'a\' would leave the quote open. csh and
+// tcsh cannot quote a newline: see probeScript.
 func quote(argv []string) string {
 	escape := strings.NewReplacer(`'`, `'\''`, `\`, `'\\'`)
 	quoted := make([]string, len(argv))
@@ -165,6 +169,10 @@ func (s *SSH) Glob(ctx context.Context, pattern string) ([]string, error) {
 func (s *SSH) Dial(ctx context.Context, address string) (net.Conn, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, fmt.Errorf("dial %s: %w", address, err)
+	}
+	// -W also takes the path of a Unix socket, such as the one of Docker.
+	if name, _, err := net.SplitHostPort(address); err != nil || strings.Contains(name, "/") {
+		return nil, fmt.Errorf("dial %q: not a TCP address", address)
 	}
 	ours, theirs, err := socketPair()
 	if err != nil {

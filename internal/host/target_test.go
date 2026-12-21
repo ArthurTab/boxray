@@ -145,6 +145,12 @@ func TestParseProbe(t *testing.T) {
 	}
 }
 
+func TestProbeScriptHasNewline(t *testing.T) {
+	if !strings.Contains(probeScript, "\n") {
+		t.Error("see the comment of probeScript")
+	}
+}
+
 func FuzzParseProbe(f *testing.F) {
 	f.Add([]byte("Linux\npi\n6.12.0\naarch64\n1000\nID=debian\n"))
 	f.Fuzz(func(_ *testing.T, data []byte) { _, _, _ = parseProbe(data) })

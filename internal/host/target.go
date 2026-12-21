@@ -128,9 +128,9 @@ func (t *target) setUpSudo(ctx context.Context) error {
 		}
 		return err
 	}
-	// -k ignores cached credentials. sudo then either never needs the password
-	// or always reads it. Otherwise it would sometimes leave the password on
-	// standard input, for the command to find.
+	// -k ignores cached credentials: sudo would not read the password while they
+	// last, and leave it on standard input for the command to find. That can
+	// still happen when sudoers has NOPASSWD for some commands only.
 	if ok, err := works("", "sudo", "-k", "-n", "--"); ok || err != nil {
 		return err
 	}

@@ -86,7 +86,7 @@ A process list read file by file from `/proc` is thousands of SSH commands. Rule
 - By default nothing is elevated.
 - `--sudo` runs commands marked `Privileged` through `sudo -n`, which fails rather than prompting.
 - Elevation is tested once, with `sudo true`, before any collector runs. If it does not work, the scan stops: the user asked for it. A sudoers file that only allows some programs must therefore allow `true`.
-- `--ask-sudo-password` prompts on the local terminal and sends the password on the standard input of `sudo -S`. It is never an argument, never logged and never stored. `sudo -k` ignores cached credentials, so that sudo always consumes the password instead of leaving it to the command. There is no prompt when sudo needs no password. Commands run by boxray never read standard input.
+- `--ask-sudo-password` prompts on the local terminal and sends the password on the standard input of `sudo -S`. It is never an argument, never logged and never stored. `sudo -k` ignores cached credentials, so that sudo consumes the password instead of leaving it to the command. A sudoers file with `NOPASSWD` for some commands only defeats this, so an entry in `policy.go` must never read standard input. There is no prompt when sudo needs no password. Commands run by boxray never read standard input.
 - `ReadFile` and `Glob` first try as the normal user, and retry elevated only after a permission error.
 - Already running as root counts as elevated; `sudo` is not called.
 

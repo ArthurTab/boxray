@@ -229,6 +229,12 @@ func testDial(t *testing.T, h runner) {
 	if got, err := talk(); err != nil || got != "pingpong" {
 		t.Errorf("got %q, %v", got, err)
 	}
+	for _, bad := range []string{"/var/run/docker.sock", "/tmp/x:1", "8080", ""} {
+		if c, err := h.Dial(t.Context(), bad); err == nil {
+			_ = c.Close()
+			t.Errorf("%q was dialled", bad)
+		}
+	}
 	_ = l.Close()
 	if got, err := talk(); err == nil || errors.Is(err, os.ErrDeadlineExceeded) {
 		t.Errorf("closed port: got %q, %v", got, err)
