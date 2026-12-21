@@ -8,6 +8,8 @@ import (
 	"io"
 	"slices"
 	"time"
+
+	"github.com/ArthurTab/boxray/internal/graph"
 )
 
 // SchemaVersion is the version of the output format, not of boxray.
@@ -39,48 +41,19 @@ type Host struct {
 	Arch   string `json:"arch"`
 }
 
-type Node struct {
-	ID         string            `json:"id"`
-	Kind       string            `json:"kind"`
-	Name       string            `json:"name"`
-	Parent     string            `json:"parent,omitempty"`
-	State      string            `json:"state,omitempty"`
-	Listens    []Listen          `json:"listens,omitempty"`
-	Attributes map[string]string `json:"attributes,omitempty"`
-}
-
-type Listen struct {
-	Address  string `json:"address"`
-	Port     uint16 `json:"port"`
-	Protocol string `json:"protocol"`
-}
-
-type Edge struct {
-	ID         string     `json:"id"`
-	From       string     `json:"from"`
-	To         string     `json:"to"`
-	Kind       string     `json:"kind"`
-	Confidence string     `json:"confidence"`
-	Domains    []string   `json:"domains,omitempty"`
-	Evidence   []Evidence `json:"evidence"`
-}
-
-type Evidence struct {
-	Collector string `json:"collector"`
-	Detail    string `json:"detail"`
-}
+// The graph owns the types of its content.
+type (
+	Node       = graph.Node
+	Listen     = graph.Listen
+	Edge       = graph.Edge
+	Evidence   = graph.Evidence
+	Diagnostic = graph.Diagnostic
+)
 
 type Collector struct {
 	Name       string `json:"name"`
 	Status     string `json:"status"`
 	DurationMS int64  `json:"duration_ms"`
-}
-
-type Diagnostic struct {
-	Level     string `json:"level"`
-	Code      string `json:"code"`
-	Collector string `json:"collector,omitempty"` // empty when correlation reports it
-	Message   string `json:"message"`
 }
 
 // Write writes r as indented JSON, sorted, with empty lists as [].

@@ -1,0 +1,366 @@
+// Package graph links the facts of all collectors into nodes and edges. It is a
+// pure function of the facts: see .agents/docs/correlation.md.
+package graph
+
+import (
+	"cmp"
+	"fmt"
+	"maps"
+	"net"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/ArthurTab/boxray/internal/fact"
+)
+
+// Source is what one collector found.
+type Source struct {
+	Collector string
+	Facts     []fact.Fact
+}
+
+type Graph struct {
+	Nodes       []Node
+	Edges       []Edge
+	Diagnostics []Diagnostic
+	Pruned      int
+}
+
+// The JSON tags are those of the output format, a public API: see
+// .agents/docs/json-output.md before changing these types.
+
+type Node struct {
+	ID         string            `json:"id"`
+	Kind       string            `json:"kind"`
+	Name       string            `json:"name"`
+	Parent     string            `json:"parent,omitempty"`
+	State      string            `json:"state,omitempty"`
+	Listens    []Listen          `json:"listens,omitempty"`
+	Attributes map[string]string `json:"attributes,omitempty"`
+}
+
+// Listen is a port as seen from the machine, not from inside a container.
+type Listen struct {
+	Address  string `json:"address"`
+	Port     uint16 `json:"port"`
+	Protocol string `json:"protocol"`
+}
+
+type Edge struct {
+	ID         string     `json:"id"`
+	From       string     `json:"from"`
+	To         string     `json:"to"`
+	Kind       string     `json:"kind"`
+	Confidence string     `json:"confidence"`
+	Domains    []string   `json:"domains,omitempty"`
+	Evidence   []Evidence `json:"evidence"`
+}
+
+type Evidence struct {
+	Collector string `json:"collector"`
+	Detail    string `json:"detail"`
+}
+
+type Diagnostic struct {
+	Level     string `json:"level"`
+	Code      string `json:"code"`
+	Collector string `json:"collector,omitempty"` // empty when correlation reports it
+	Message   string `json:"message"`
+}
+
+const (
+	servedBy   = "served_by"
+	routesTo   = "routes_to"
+	connectsTo = "connects_to"
+	triggers   = "triggers"
+
+	declared = "declared"
+	observed = "observed"
+)
+
+// sourced is a fact with the collector that found it.
+type sourced[T fact.Fact] struct {
+	fact      T
+	collector string
+}
+
+type builder struct {
+	index
+	nodes map[string]*Node
+	edges map[string]*Edge
+	diags map[Diagnostic]bool
+}
+
+// Build links facts. keepAll keeps the units that are normally pruned.
+func Build(sources []Source, keepAll bool) Graph {
+	b := builder{
+		index: newIndex(sources),
+		nodes: map[string]*Node{},
+		edges: map[string]*Edge{},
+		diags: map[Diagnostic]bool{},
+	}
+	b.addContainers()
+	for _, u := range b.units {
+		b.unit(u.Name).State = u.State
+	}
+	b.addListeners()
+	b.addRoutes()
+	b.addConnections()
+	b.addTriggers()
+	if n := len(b.undescribed); n > 0 {
+		b.warn("unresolved_value", fmt.Sprintf("%d containers run processes, but no collector described them", n))
+	}
+	pruned := 0
+	if !keepAll {
+		pruned = b.prune()
+	}
+	return b.graph(pruned)
+}
+
+func (b *builder) warn(code, message string) {
+	b.diags[Diagnostic{Level: "warning", Code: code, Message: message}] = true
+}
+
+func (b *builder) node(kind, key, name string) *Node {
+	id := kind + ":" + key
+	n := b.nodes[id]
+	if n == nil {
+		n = &Node{ID: id, Kind: kind, Name: name}
+		b.nodes[id] = n
+	}
+	return n
+}
+
+func (b *builder) unit(name string) *Node { return b.node("unit", name, name) }
+
+func (b *builder) addContainers() {
+	for _, c := range b.containers {
+		n := b.node("container", c.Runtime+"/"+c.Name, c.Name)
+		n.State = c.State
+		n.Attributes = map[string]string{"image": c.Image}
+		if c.Project != "" {
+			n.Parent = b.node("project", c.Project, c.Project).ID
+		}
+		for _, p := range c.Ports {
+			n.Listens = append(n.Listens, Listen{Address: p.HostIP, Port: p.HostPort, Protocol: p.Protocol})
+		}
+	}
+}
+
+// owner returns the node of a process, creating it if needed. It returns nil for
+// an unknown process, and for a standalone one that offers nothing: with
+// evenIdle, it gets a node all the same.
+func (b *builder) owner(pid int, evenIdle bool) *Node {
+	p, ok := b.processes[pid]
+	if !ok {
+		return nil
+	}
+	if c, ok := b.containers[p.ContainerID]; ok {
+		return b.node("container", c.Runtime+"/"+c.Name, c.Name)
+	}
+	if p.Unit != "" {
+		return b.unit(p.Unit)
+	}
+	port, ok := b.lowestPort(p)
+	if ok {
+		return b.node("process", p.Name+"@"+strconv.Itoa(int(port)), p.Name)
+	}
+	if !evenIdle {
+		return nil
+	}
+	return b.node("process", p.Name, p.Name)
+}
+
+func (b *builder) addListeners() {
+	for _, l := range b.listeners {
+		if l.plumbing {
+			continue
+		}
+		if n := b.owner(l.pid, false); n != nil && l.namespace == "" {
+			n.Listens = append(n.Listens, Listen{Address: l.host, Port: l.port, Protocol: l.protocol})
+		}
+	}
+}
+
+func (b *builder) addRoutes() {
+	for _, r := range b.routes {
+		proxy := b.ref(r.fact.By)
+		if proxy == nil {
+			continue
+		}
+		for _, h := range r.fact.Hosts {
+			b.edge(b.node("domain", h, h), servedBy, proxy, declared, Evidence{r.collector, "route"})
+		}
+		for _, u := range r.fact.Upstreams {
+			target := net.JoinHostPort(u.Host, strconv.Itoa(int(u.Port)))
+			found := b.resolve(u, "tcp")
+			switch {
+			case found.ambiguous:
+				b.warn("ambiguous_endpoint", fmt.Sprintf("%s routes to %s, which could be %s", proxy.Name, target, strings.Join(b.names(found.owners), " or ")))
+				continue
+			case found.external:
+				b.route(proxy, b.node("external", target, target), r, target)
+			case len(found.owners) == 0:
+				b.warn("unresolved_value", fmt.Sprintf("%s routes to %s, where nothing known listens", proxy.Name, target))
+			}
+			for _, o := range found.owners {
+				b.route(proxy, b.ownerNode(o), r, target)
+			}
+		}
+	}
+}
+
+func (b *builder) route(proxy, target *Node, r sourced[fact.Route], detail string) {
+	if e := b.edge(proxy, routesTo, target, declared, Evidence{r.collector, detail}); e != nil {
+		e.Domains = append(e.Domains, r.fact.Hosts...)
+	}
+}
+
+// ref returns the node a fact is about. A proxy deserves one even if it was not
+// seen listening.
+func (b *builder) ref(r fact.Ref) *Node {
+	switch r.Kind {
+	case fact.RefUnit:
+		return b.unit(r.ID)
+	case fact.RefProcess:
+		pid, _ := strconv.Atoi(r.ID)
+		return b.owner(pid, true)
+	case fact.RefContainer:
+		if c, ok := b.containers[r.ID]; ok {
+			return b.node("container", c.Runtime+"/"+c.Name, c.Name)
+		}
+		// No collector described this container, but one of its processes is known.
+		for _, pid := range slices.Sorted(maps.Keys(b.processes)) {
+			if b.processes[pid].ContainerID == r.ID {
+				return b.owner(pid, true)
+			}
+		}
+	}
+	return nil
+}
+
+func (b *builder) addConnections() {
+	for _, c := range b.connections {
+		// Both ends of a connection may be visible. The end with a listener is
+		// the server; only the other one, the client, makes an edge. A server end
+		// alone is a client outside the machine, which is left out: it could be a
+		// visitor, or the scan itself.
+		if b.isServer(c.fact) {
+			continue
+		}
+		// docker-proxy carries on what a client of the machine started.
+		if b.proxies[c.fact.PID] {
+			continue
+		}
+		client := b.owner(c.fact.PID, false)
+		if client == nil {
+			continue
+		}
+		detail := net.JoinHostPort(c.fact.Remote.Host, strconv.Itoa(int(c.fact.Remote.Port)))
+		found := b.resolve(c.fact.Remote, c.fact.Protocol)
+		if found.ambiguous {
+			b.warn("ambiguous_endpoint", fmt.Sprintf("%s is connected to %s, which could be %s", client.Name, detail, strings.Join(b.names(found.owners), " or ")))
+			continue
+		}
+		var servers []*Node
+		if found.external {
+			servers = append(servers, b.node("external", detail, detail))
+		}
+		for _, o := range found.owners {
+			servers = append(servers, b.ownerNode(o))
+		}
+		for _, server := range servers {
+			evidence := Evidence{c.collector, "connection to " + detail}
+			// A connection that confirms a declared route is not another link.
+			if e := b.edges[edgeID(client, routesTo, server)]; e != nil {
+				e.Confidence = observed
+				e.Evidence = append(e.Evidence, evidence)
+				continue
+			}
+			b.edge(client, connectsTo, server, observed, evidence)
+		}
+	}
+}
+
+func (b *builder) addTriggers() {
+	for _, u := range b.units {
+		for _, t := range u.Triggers {
+			b.edge(b.unit(u.Name), triggers, b.unit(t), declared, Evidence{b.unitCollector, "Triggers"})
+		}
+	}
+}
+
+func edgeID(from *Node, kind string, to *Node) string { return from.ID + "|" + kind + "|" + to.ID }
+
+// edge adds evidence to an edge, creating it if needed. A node has no edge to
+// itself: it returns nil.
+func (b *builder) edge(from *Node, kind string, to *Node, confidence string, ev Evidence) *Edge {
+	if from == to {
+		return nil
+	}
+	id := edgeID(from, kind, to)
+	e := b.edges[id]
+	if e == nil {
+		e = &Edge{ID: id, From: from.ID, To: to.ID, Kind: kind, Confidence: confidence}
+		b.edges[id] = e
+	}
+	e.Evidence = append(e.Evidence, ev)
+	return e
+}
+
+// prune drops the units that neither listen nor have an edge. Triggering a unit
+// only counts if that unit stays, or every stock timer would be kept.
+func (b *builder) prune() int {
+	keep := map[string]bool{}
+	for _, e := range b.edges {
+		if e.Kind != triggers {
+			keep[e.From], keep[e.To] = true, true
+		}
+	}
+	for id, n := range b.nodes {
+		if n.Kind != "unit" || len(n.Listens) > 0 {
+			keep[id] = true
+		}
+	}
+	// Repeated, as a timer can trigger a unit that triggers another.
+	for changed := true; changed; {
+		changed = false
+		for _, e := range b.edges {
+			if e.Kind == triggers && keep[e.To] && !keep[e.From] {
+				keep[e.From], changed = true, true
+			}
+		}
+	}
+	before := len(b.nodes)
+	maps.DeleteFunc(b.nodes, func(id string, _ *Node) bool { return !keep[id] })
+	maps.DeleteFunc(b.edges, func(_ string, e *Edge) bool { return !keep[e.From] || !keep[e.To] })
+	return before - len(b.nodes)
+}
+
+// graph sorts everything, so that the same facts give the same output.
+func (b *builder) graph(pruned int) Graph {
+	g := Graph{Pruned: pruned, Diagnostics: slices.Collect(maps.Keys(b.diags))}
+	slices.SortFunc(g.Diagnostics, func(x, y Diagnostic) int {
+		return cmp.Or(cmp.Compare(x.Code, y.Code), cmp.Compare(x.Message, y.Message))
+	})
+	for _, id := range slices.Sorted(maps.Keys(b.nodes)) {
+		n := b.nodes[id]
+		slices.SortFunc(n.Listens, func(x, y Listen) int {
+			return cmp.Or(cmp.Compare(x.Port, y.Port), cmp.Compare(x.Protocol, y.Protocol), cmp.Compare(x.Address, y.Address))
+		})
+		n.Listens = slices.Compact(n.Listens)
+		g.Nodes = append(g.Nodes, *n)
+	}
+	for _, id := range slices.Sorted(maps.Keys(b.edges)) {
+		e := b.edges[id]
+		slices.Sort(e.Domains)
+		e.Domains = slices.Compact(e.Domains)
+		slices.SortFunc(e.Evidence, func(x, y Evidence) int {
+			return cmp.Or(cmp.Compare(x.Collector, y.Collector), cmp.Compare(x.Detail, y.Detail))
+		})
+		e.Evidence = slices.Compact(e.Evidence)
+		g.Edges = append(g.Edges, *e)
+	}
+	return g
+}

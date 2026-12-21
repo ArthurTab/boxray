@@ -1,0 +1,394 @@
+package graph
+
+import (
+	"cmp"
+	"fmt"
+	"maps"
+	"net/netip"
+	"slices"
+	"strings"
+
+	"github.com/ArthurTab/boxray/internal/fact"
+)
+
+// listener is a listening socket. namespace is the network namespace it is in:
+// "" for the machine, else the Vantage of its facts.
+type listener struct {
+	namespace string
+	host      string
+	addr      netip.Addr // invalid for "*"
+	port      uint16
+	protocol  string
+	pid       int
+	plumbing  bool // holds a published port on behalf of a container
+}
+
+// index gives access to the facts by the identifiers that others refer to.
+type index struct {
+	containers    map[string]fact.Container // by ID
+	processes     map[int]fact.Process      // ContainerID completed or cleared
+	undescribed   map[string]bool           // container IDs without a fact.Container
+	units         []fact.Unit
+	unitCollector string
+	listeners     []listener
+	connections   []sourced[fact.Connection]
+	routes        []sourced[fact.Route]
+	addresses     map[netip.Addr]bool // of the machine
+	namespaces    map[string]string   // container ID to the namespace it is in
+	proxies       map[int]bool        // PIDs of docker-proxy, or of dockerd in its place
+}
+
+func newIndex(sources []Source) index {
+	x := index{
+		containers: map[string]fact.Container{}, processes: map[int]fact.Process{}, undescribed: map[string]bool{},
+		addresses: map[netip.Addr]bool{}, namespaces: map[string]string{}, proxies: map[int]bool{},
+	}
+	// The order of facts must not matter, so they are put in one first.
+	type entry struct {
+		key string
+		sourced[fact.Fact]
+	}
+	var all []entry
+	for _, s := range sources {
+		for _, f := range s.Facts {
+			all = append(all, entry{fmt.Sprintf("%T%+v %s", f, f, s.Collector), sourced[fact.Fact]{f, s.Collector}})
+		}
+	}
+	slices.SortFunc(all, func(a, b entry) int { return cmp.Compare(a.key, b.key) })
+
+	var sockets []fact.Listener
+	mainPID := map[int]string{}
+	for _, e := range all {
+		switch f := e.fact.(type) {
+		case fact.Container:
+			x.containers[f.ID] = f
+			if f.PID != 0 {
+				mainPID[f.PID] = f.ID
+			}
+		case fact.Process:
+			x.processes[f.PID] = f
+		case fact.Unit:
+			x.units = append(x.units, f)
+			x.unitCollector = e.collector
+		case fact.Listener:
+			sockets = append(sockets, f)
+		case fact.Connection:
+			x.connections = append(x.connections, sourced[fact.Connection]{f, e.collector})
+		case fact.Route:
+			x.routes = append(x.routes, sourced[fact.Route]{f, e.collector})
+		case fact.HostAddress:
+			if a, err := netip.ParseAddr(f.IP); err == nil {
+				x.addresses[a.Unmap()] = true
+			}
+		}
+	}
+	x.assignContainers(mainPID)
+	x.assignNamespaces(sockets)
+	x.addListeners(sockets)
+	return x
+}
+
+// assignContainers completes the container of each process. Without cgroups, it
+// is that of the nearest ancestor which is the main process of a container.
+func (x *index) assignContainers(mainPID map[int]string) {
+	for pid, p := range x.processes {
+		if p.ContainerID == "" && p.Unit == "" {
+			ancestor := p
+			for range len(x.processes) { // a bound, in case PIDs were reused into a loop
+				if id := mainPID[ancestor.PID]; id != "" {
+					p.ContainerID = id
+					break
+				}
+				next, ok := x.processes[ancestor.PPID]
+				if !ok {
+					break
+				}
+				ancestor = next
+			}
+			x.processes[pid] = p
+		}
+		// Users can name their own cgroups like containers: believe only what a
+		// runtime reported.
+		if _, ok := x.containers[p.ContainerID]; !ok && p.ContainerID != "" {
+			x.undescribed[p.ContainerID] = true
+		}
+	}
+}
+
+// assignNamespaces finds which containers share a network namespace: the facts
+// name a namespace after one of them only, but the PIDs tell who is inside.
+func (x *index) assignNamespaces(sockets []fact.Listener) {
+	for id, c := range x.containers {
+		x.namespaces[id] = id
+		if c.HostNet {
+			x.namespaces[id] = ""
+		}
+	}
+	join := func(vantage string, pid int) {
+		if p, ok := x.processes[pid]; ok && vantage != "" && p.ContainerID != "" && p.Unit == "" {
+			x.namespaces[p.ContainerID] = vantage
+			x.namespaces[vantage] = vantage
+		}
+	}
+	for _, l := range sockets {
+		join(l.Endpoint.Vantage, l.PID)
+	}
+	for _, c := range x.connections {
+		join(c.fact.Local.Vantage, c.fact.PID)
+	}
+}
+
+func (x *index) namespace(vantage string) string {
+	if ns, ok := x.namespaces[vantage]; ok {
+		return ns
+	}
+	return vantage
+}
+
+func (x *index) addListeners(sockets []fact.Listener) {
+	for _, s := range sockets {
+		l := listener{
+			namespace: x.namespace(s.Endpoint.Vantage), host: s.Endpoint.Host, port: s.Endpoint.Port,
+			protocol: s.Protocol, pid: s.PID,
+		}
+		if a, err := netip.ParseAddr(l.host); err == nil {
+			l.addr = a.Unmap()
+		}
+		// The DNS server that Docker runs inside the namespace of containers.
+		if l.namespace != "" && (l.addr == netip.AddrFrom4([4]byte{127, 0, 0, 11}) || x.processes[l.pid].Unit != "") {
+			continue
+		}
+		if l.namespace == "" {
+			for _, c := range x.containers {
+				for _, p := range c.Ports {
+					hostIP, _ := netip.ParseAddr(p.HostIP)
+					same := hostIP.Unmap() == l.addr || isWildcard(hostIP) && isWildcard(l.addr)
+					// A process of that container would be the real listener.
+					if p.HostPort == l.port && p.Protocol == l.protocol && same && x.processes[l.pid].ContainerID != c.ID {
+						l.plumbing = true
+						x.proxies[l.pid] = l.pid != 0
+					}
+				}
+			}
+		}
+		x.listeners = append(x.listeners, l)
+	}
+}
+
+func isWildcard(a netip.Addr) bool { return !a.IsValid() || a.IsUnspecified() }
+
+// lowestPort identifies a standalone process: PIDs do not survive a restart. TCP
+// ports come first, as UDP ones are often temporary. Children of the same
+// program share the identity of their parent.
+func (x *index) lowestPort(p fact.Process) (uint16, bool) {
+	for range len(x.processes) {
+		best, tcp, found := uint16(0), false, false
+		for _, l := range x.listeners {
+			isTCP := l.protocol == "tcp"
+			if l.pid == p.PID && !l.plumbing && (!found || isTCP && !tcp || isTCP == tcp && l.port < best) {
+				best, tcp, found = l.port, isTCP, true
+			}
+		}
+		if found {
+			return best, true
+		}
+		parent, ok := x.processes[p.PPID]
+		if !ok || parent.Name != p.Name {
+			break
+		}
+		p = parent
+	}
+	return 0, false
+}
+
+// isServer tells whether something listens on the local end of a connection.
+func (x *index) isServer(c fact.Connection) bool {
+	ns := x.namespace(c.Local.Vantage)
+	return slices.ContainsFunc(x.listeners, func(l listener) bool {
+		return l.namespace == ns && l.port == c.Local.Port && l.protocol == c.Protocol
+	})
+}
+
+// endpointOwner is what answers at an endpoint: a container, or a process.
+type endpointOwner struct {
+	container string
+	pid       int
+}
+
+func (b *builder) ownerNode(o endpointOwner) *Node {
+	if o.container != "" {
+		return b.ref(fact.Ref{Kind: fact.RefContainer, ID: o.container})
+	}
+	return b.owner(o.pid, true)
+}
+
+func (b *builder) names(owners []endpointOwner) []string {
+	var names []string
+	for _, o := range owners {
+		names = append(names, b.ownerNode(o).Name)
+	}
+	slices.Sort(names)
+	return slices.Compact(names)
+}
+
+// resolution is the answer to "what is at this endpoint?". All its fields empty
+// means that it should be on the machine, but nothing known is there.
+type resolution struct {
+	owners    []endpointOwner
+	ambiguous bool // owners are candidates, not answers
+	external  bool
+}
+
+func (b *builder) resolve(e fact.Endpoint, protocol string) resolution {
+	ns := b.namespace(e.Vantage)
+	host := strings.TrimSuffix(strings.ToLower(e.Host), ".")
+	addr, err := netip.ParseAddr(host)
+	addr = addr.Unmap().WithZone("")
+	isIP := err == nil
+
+	if host == "" || host == "localhost" || host == "*" || isIP && addr.IsUnspecified() {
+		return b.at(ns, netip.Addr.IsLoopback, e.Port, protocol)
+	}
+	if isIP && addr.IsLoopback() {
+		return b.at(ns, func(a netip.Addr) bool { return a == addr }, e.Port, protocol)
+	}
+	if host == "host.docker.internal" || host == "host.containers.internal" {
+		return b.at("", func(a netip.Addr) bool { return !a.IsLoopback() }, e.Port, protocol)
+	}
+
+	if found := b.containersAt(ns, host, addr); len(found) > 0 {
+		var owners []endpointOwner
+		for _, c := range found {
+			owners = append(owners, b.inside(c, e.Port, protocol))
+		}
+		// Several containers with one name are replicas, and Docker answers with
+		// all of them. Several with one address are on unrelated networks.
+		return b.unique(owners, !isIP)
+	}
+	if isIP && b.addresses[addr] {
+		return b.at("", func(a netip.Addr) bool { return a == addr }, e.Port, protocol)
+	}
+	return resolution{external: true}
+}
+
+// containersAt finds containers by address, or by name from another container.
+// Names, and addresses if possible, are looked up on the networks that the
+// namespace ns is attached to.
+//
+// ponytail: only the IPv4 address of a container is known, so one reached over
+// IPv6 looks external.
+func (b *builder) containersAt(ns, host string, addr netip.Addr) []fact.Container {
+	networks := map[string]bool{}
+	for id, c := range b.containers {
+		if ns != "" && b.namespaces[id] == ns {
+			for _, n := range c.Networks {
+				networks[n.Name] = true
+			}
+		}
+	}
+	var shared, elsewhere []fact.Container
+	for _, id := range slices.Sorted(maps.Keys(b.containers)) {
+		c := b.containers[id]
+		if c.PID == 0 {
+			continue // stopped: Docker resolves neither its name nor its address
+		}
+		for _, n := range c.Networks {
+			ip, err := netip.ParseAddr(n.IP)
+			switch {
+			case addr.IsValid() && err == nil && ip == addr:
+				if networks[n.Name] {
+					shared = append(shared, c)
+				} else {
+					elsewhere = append(elsewhere, c)
+				}
+			case !addr.IsValid() && networks[n.Name] && (slices.Contains(n.Aliases, host) || c.Name == host || c.Service == host):
+				shared = append(shared, c)
+			}
+		}
+	}
+	if len(shared) > 0 {
+		return shared
+	}
+	return elsewhere
+}
+
+// at finds what listens on a port of a namespace. exact tells which addresses
+// the endpoint means; listeners on all addresses come after those.
+func (b *builder) at(ns string, exact func(netip.Addr) bool, port uint16, protocol string) resolution {
+	// Published ports first: this is what replaces docker-proxy by the container.
+	if ns == "" {
+		var owners []endpointOwner
+		for _, id := range slices.Sorted(maps.Keys(b.containers)) {
+			for _, p := range b.containers[id].Ports {
+				hostIP, _ := netip.ParseAddr(p.HostIP)
+				if p.HostPort == port && p.Protocol == protocol && (isWildcard(hostIP) || exact(hostIP.Unmap())) {
+					owners = append(owners, b.inside(b.containers[id], p.ContainerPort, protocol))
+				}
+			}
+		}
+		if len(owners) > 0 {
+			return b.unique(owners, false)
+		}
+	}
+	for _, match := range []func(netip.Addr) bool{
+		func(a netip.Addr) bool { return !isWildcard(a) && exact(a) },
+		isWildcard,
+	} {
+		var owners []endpointOwner
+		for _, l := range b.listeners {
+			if l.namespace != ns || l.port != port || l.protocol != protocol || l.plumbing || !match(l.addr) {
+				continue
+			}
+			if p, ok := b.processes[l.pid]; ok {
+				if _, described := b.containers[p.ContainerID]; described {
+					owners = append(owners, endpointOwner{container: p.ContainerID})
+				} else {
+					owners = append(owners, endpointOwner{pid: l.pid})
+				}
+			}
+		}
+		if len(owners) > 0 {
+			return b.unique(owners, false)
+		}
+	}
+	return resolution{}
+}
+
+// inside finds which container answers on a port of c: another one may share its
+// network, as behind a VPN container. It is c itself when nothing says otherwise.
+func (b *builder) inside(c fact.Container, port uint16, protocol string) endpointOwner {
+	other := ""
+	for _, l := range b.listeners {
+		if l.namespace != b.namespaces[c.ID] || l.namespace == "" || l.port != port || l.protocol != protocol {
+			continue
+		}
+		id := b.processes[l.pid].ContainerID
+		if _, described := b.containers[id]; !described {
+			continue
+		}
+		if id == c.ID {
+			return endpointOwner{container: c.ID}
+		}
+		if other == "" {
+			other = id
+		}
+	}
+	if other != "" {
+		return endpointOwner{container: other}
+	}
+	return endpointOwner{container: c.ID}
+}
+
+// unique merges owners that are the same node.
+func (b *builder) unique(owners []endpointOwner, severalAllowed bool) resolution {
+	seen := map[*Node]bool{}
+	owners = slices.DeleteFunc(owners, func(o endpointOwner) bool {
+		n := b.ownerNode(o)
+		if seen[n] {
+			return true
+		}
+		seen[n] = true
+		return false
+	})
+	return resolution{owners: owners, ambiguous: len(owners) > 1 && !severalAllowed}
+}
