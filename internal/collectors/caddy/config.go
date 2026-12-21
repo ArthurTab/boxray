@@ -18,6 +18,19 @@ type config struct {
 	routes     []fact.Route // without By and Vantage
 	unresolved int          // values with placeholders, dynamic upstreams...
 	sockets    int          // Unix sockets
+	size       int          // of routes, see maxSize
+}
+
+// maxSize limits the hosts and upstreams of all routes together. Nested routes
+// repeat the hosts of their parents: without a limit, 100 KB of configuration
+// written by a local user could exhaust the memory of the machine.
+const maxSize = 20_000
+
+func (c *config) add(r fact.Route) {
+	c.size += 1 + len(r.Hosts) + len(r.Upstreams)
+	if c.size <= maxSize {
+		c.routes = append(c.routes, r)
+	}
 }
 
 type route struct {
@@ -32,6 +45,9 @@ type route struct {
 		} `json:"upstreams"`
 		DynamicUpstreams *struct{} `json:"dynamic_upstreams"`
 		Routes           []route   `json:"routes"`
+		HandleResponse   []struct {
+			Routes []route `json:"routes"`
+		} `json:"handle_response"`
 	} `json:"handle"`
 }
 
@@ -42,6 +58,9 @@ func parse(data []byte) (config, error) {
 			HTTP struct {
 				Servers map[string]struct {
 					Routes []route `json:"routes"`
+					Errors struct {
+						Routes []route `json:"routes"`
+					} `json:"errors"`
 				} `json:"servers"`
 			} `json:"http"`
 		} `json:"apps"`
@@ -50,16 +69,21 @@ func parse(data []byte) (config, error) {
 	err := json.Unmarshal(data, &doc)
 	var c config
 	for _, name := range slices.Sorted(maps.Keys(doc.Apps.HTTP.Servers)) {
-		c.walk(doc.Apps.HTTP.Servers[name].Routes, nil, "")
+		server := doc.Apps.HTTP.Servers[name]
+		c.walk(server.Routes, nil, "")
+		c.walk(server.Errors.Routes, nil, "")
 	}
 	return c, err
 }
 
 // walk adds a fact.Route per reverse_proxy, with the hosts and path that lead to
-// it. A route with hosts and no proxy, such as a static site, gets a fact
-// without upstreams, so that the domain is still known.
+// it. Hosts that lead to no proxy, such as a static site, get a fact without
+// upstreams, so that the domain is still known.
 func (c *config) walk(routes []route, hosts []string, path string) {
 	for _, r := range routes {
+		if c.size > maxSize {
+			return
+		}
 		hosts, path := hosts, path
 		own := false // has hosts of its own
 		if len(r.Match) > 0 {
@@ -84,13 +108,26 @@ func (c *config) walk(routes []route, hosts []string, path string) {
 				if h.DynamicUpstreams != nil {
 					c.unresolved++
 				}
-				c.routes = append(c.routes, fact.Route{Hosts: hosts, Path: path, Upstreams: upstreams})
+				c.add(fact.Route{Hosts: hosts, Path: path, Upstreams: upstreams})
 			case "invoke": // a named route, defined elsewhere
 				c.unresolved++
 			}
+			for _, response := range h.HandleResponse {
+				c.walk(response.Routes, hosts, path)
+			}
 		}
-		if own && len(c.routes) == before {
-			c.routes = append(c.routes, fact.Route{Hosts: hosts, Path: path})
+		if !own {
+			continue
+		}
+		covered := map[string]bool{}
+		for _, r := range c.routes[before:] {
+			for _, h := range r.Hosts {
+				covered[h] = true
+			}
+		}
+		rest := slices.DeleteFunc(slices.Clone(hosts), func(h string) bool { return covered[h] })
+		if len(rest) > 0 {
+			c.add(fact.Route{Hosts: rest, Path: path})
 		}
 	}
 }
@@ -103,11 +140,9 @@ var hostPattern = regexp.MustCompile(`^[\p{L}\p{N}._*:-]+$`)
 // a set without hosts accepts those of the parent. Hosts do not add up: inside
 // *.example.com, a.example.com stands alone. None means any host.
 func (c *config) hosts(r route, parent []string) (hosts []string, own bool) {
+	inherits := false
 	for _, m := range r.Match {
-		if len(m.Host) == 0 {
-			hosts = append(hosts, parent...)
-			continue
-		}
+		inherits = inherits || len(m.Host) == 0
 		for _, h := range m.Host {
 			if !hostPattern.MatchString(h) {
 				c.unresolved++
@@ -116,6 +151,9 @@ func (c *config) hosts(r route, parent []string) (hosts []string, own bool) {
 			own = true
 			hosts = append(hosts, strings.ToLower(h))
 		}
+	}
+	if inherits {
+		hosts = append(hosts, parent...)
 	}
 	slices.Sort(hosts)
 	return slices.Compact(hosts), own

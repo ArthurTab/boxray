@@ -127,6 +127,51 @@
         "Path": "",
         "Upstreams": null
       }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "caddy.service"
+        },
+        "Hosts": [
+          "www.main.example.com"
+        ],
+        "Path": "",
+        "Upstreams": null
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "caddy.service"
+        },
+        "Hosts": [
+          "main.example.com"
+        ],
+        "Path": "",
+        "Upstreams": null
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "caddy.service"
+        },
+        "Hosts": [
+          "files.example.com"
+        ],
+        "Path": "",
+        "Upstreams": [
+          {
+            "Host": "err",
+            "Port": 80,
+            "Vantage": ""
+          }
+        ]
+      }
     }
   ],
   "diagnostics": [

@@ -1,0 +1,27 @@
+[
+  {
+    "Process": {
+      "PID": 10,
+      "PPID": 1,
+      "User": "caddy",
+      "Name": "caddy",
+      "Unit": "caddy.service"
+    }
+  },
+  {
+    "Container": {
+      "ID": "0101010101010101010101010101010101010101010101010101010101010101",
+      "Name": "edge",
+      "Runtime": "docker",
+      "PID": 20,
+      "Ports": [
+        {
+          "HostIP": "127.0.0.1",
+          "HostPort": 2019,
+          "ContainerPort": 2019,
+          "Protocol": "tcp"
+        }
+      ]
+    }
+  }
+]

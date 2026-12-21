@@ -9,7 +9,9 @@ import (
 	"io/fs"
 	"net"
 	"net/http"
+	"net/netip"
 	"path"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -36,10 +38,7 @@ func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Res
 		return res, collector.ErrAbsent
 	}
 	for _, inst := range instances {
-		where := inst.Ref.ID
-		if inst.Ref.Kind != fact.RefUnit {
-			where = "a " + string(inst.Ref.Kind) // IDs would differ at each scan
-		}
+		where := name(in.Known, inst.Ref)
 		diagnose := func(level collector.Level, code, format string, args ...any) {
 			res.Diagnostics = append(res.Diagnostics, collector.Diagnostic{
 				Level: level, Code: code, Message: "caddy in " + where + ": " + fmt.Sprintf(format, args...),
@@ -52,6 +51,10 @@ func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Res
 		}
 		if errors.Is(err, fs.ErrPermission) {
 			diagnose(collector.LevelWarning, "permission_denied", "its configuration is not readable")
+			continue
+		}
+		if errors.Is(err, errors.ErrUnsupported) {
+			diagnose(collector.LevelWarning, "unresolved_value", "the files of this container cannot be read")
 			continue
 		}
 		if err != nil {
@@ -71,6 +74,9 @@ func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Res
 			}
 			res.Facts = append(res.Facts, r)
 		}
+		if c.size > maxSize {
+			diagnose(collector.LevelWarning, "parse_error", "its configuration is too large, some routes are missing")
+		}
 		if c.unresolved > 0 {
 			diagnose(collector.LevelWarning, "unresolved_value", "%d hosts or upstreams depend on values known only at run time", c.unresolved)
 		}
@@ -81,14 +87,28 @@ func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Res
 	return res, nil
 }
 
+// name describes an instance in a diagnostic. PIDs and container IDs would differ
+// at each scan.
+func name(known []fact.Fact, ref fact.Ref) string {
+	if ref.Kind == fact.RefUnit {
+		return ref.ID
+	}
+	for _, f := range known {
+		if c, ok := f.(fact.Container); ok && ref.Kind == fact.RefContainer && c.ID == ref.ID {
+			return "container " + c.Name
+		}
+	}
+	return "a " + string(ref.Kind)
+}
+
 // read returns the running configuration, as JSON, from the admin API or from
 // the copy that Caddy saves each time it changes.
 //
 // `caddy adapt` is not used: it would run a program of the target on its
 // configuration, with the environment of boxray instead of that of Caddy.
 func read(ctx context.Context, in collector.Input, inst collector.Instance, all []collector.Instance) ([]byte, error) {
-	if ownsAdminAPI(in.Known, inst, all) {
-		if data, err := readAPI(ctx, in.Host); err == nil {
+	if address := adminAddress(in.Known, inst, all); address != "" {
+		if data, err := readAPI(ctx, in.Host, address); err == nil {
 			return data, nil
 		}
 	}
@@ -113,16 +133,35 @@ func read(ctx context.Context, in collector.Input, inst collector.Instance, all 
 	return nil, failure
 }
 
-// ownsAdminAPI avoids giving the routes of one Caddy to another: only one can
-// have the port on the machine. The API inside a container is out of reach.
-func ownsAdminAPI(known []fact.Fact, inst collector.Instance, all []collector.Instance) bool {
+// adminAddress returns where to ask for the configuration of an instance, or "".
+// It avoids giving the routes of one Caddy to another, and asking a stranger that
+// listens on the same port of another address, such as [::1]. The API inside a
+// container is out of reach.
+func adminAddress(known []fact.Fact, inst collector.Instance, all []collector.Instance) string {
 	if inst.Vantage != "" {
-		return false
+		return ""
 	}
+	const loopback = "127.0.0.1"
+	others := false
 	for _, f := range known {
-		l, ok := f.(fact.Listener)
-		if ok && l.Endpoint.Port == adminPort && l.Endpoint.Vantage == "" && l.Protocol == "tcp" && l.PID != 0 {
-			return l.PID == inst.PID
+		switch f := f.(type) {
+		case fact.Listener:
+			if f.Endpoint.Port != adminPort || f.Endpoint.Vantage != "" || f.Protocol != "tcp" || f.PID == 0 {
+				continue
+			}
+			if f.PID != inst.PID {
+				others = true
+				continue
+			}
+			host := f.Endpoint.Host
+			if ip, err := netip.ParseAddr(host); err != nil || ip.IsUnspecified() {
+				host = loopback
+			}
+			return net.JoinHostPort(host, strconv.Itoa(adminPort))
+		case fact.Container: // docker-proxy may be hidden, or not used
+			if slices.ContainsFunc(f.Ports, func(p fact.PortMapping) bool { return p.HostPort == adminPort && p.Protocol == "tcp" }) {
+				others = true
+			}
 		}
 	}
 	// The owner is hidden: only trust it when there is no choice.
@@ -132,10 +171,13 @@ func ownsAdminAPI(known []fact.Fact, inst collector.Instance, all []collector.In
 			onMachine++
 		}
 	}
-	return onMachine == 1
+	if others || onMachine != 1 {
+		return ""
+	}
+	return net.JoinHostPort(loopback, strconv.Itoa(adminPort))
 }
 
-func readAPI(ctx context.Context, h host.Host) ([]byte, error) {
+func readAPI(ctx context.Context, h host.Host, address string) ([]byte, error) {
 	dial := func(ctx context.Context, _, address string) (net.Conn, error) { return h.Dial(ctx, address) }
 	client := http.Client{
 		Timeout:       5 * time.Second,
@@ -143,10 +185,11 @@ func readAPI(ctx context.Context, h host.Host) ([]byte, error) {
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}
 	// GET only: this API can also reconfigure the server.
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://localhost:"+strconv.Itoa(adminPort)+"/config/", nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+address+"/config/", nil)
 	if err != nil {
 		return nil, err
 	}
+	req.Host = "localhost:" + strconv.Itoa(adminPort) // Caddy refuses unexpected names
 	resp, err := client.Do(req)
 	if err != nil {
 		return nil, err

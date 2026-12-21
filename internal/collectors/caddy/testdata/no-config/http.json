@@ -1,6 +1,6 @@
 [
   {
-    "address": "localhost:2019",
+    "address": "127.0.0.1:2019",
     "path": "/config/",
     "status": 200,
     "body": "null\n"

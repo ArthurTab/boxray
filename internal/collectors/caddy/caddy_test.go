@@ -1,6 +1,8 @@
 package caddy
 
 import (
+	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/ArthurTab/boxray/internal/collector/collectortest"
@@ -13,4 +15,20 @@ func TestCollect(t *testing.T) { collectortest.Run(t, New()) }
 func FuzzParse(f *testing.F) {
 	f.Add([]byte(`{"apps":{"http":{"servers":{"s":{"routes":[{"match":[{"host":["a"]}],"handle":[{"handler":"subroute","routes":[{"handle":[{"handler":"reverse_proxy","upstreams":[{"dial":"b:1"}]}]}]}]}]}}}}}`))
 	f.Fuzz(func(_ *testing.T, data []byte) { _, _ = parse(data) })
+}
+
+func TestParseLimit(t *testing.T) {
+	hosts := ""
+	for i := range 2000 {
+		hosts += fmt.Sprintf("\"h%d\",", i)
+	}
+	inner := strings.Repeat(`{"handle":[{"handler":"reverse_proxy"}]},`, 2000)
+	c, err := parse([]byte(`{"apps":{"http":{"servers":{"s":{"routes":[{"match":[{"host":[` + strings.TrimSuffix(hosts, ",") +
+		`]}],"handle":[{"handler":"subroute","routes":[` + strings.TrimSuffix(inner, ",") + `]}]}]}}}}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.size <= maxSize || len(c.routes) == 0 || len(c.routes) > 10 {
+		t.Errorf("%d routes, size %d", len(c.routes), c.size)
+	}
 }

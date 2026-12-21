@@ -5,7 +5,7 @@
     {
       "Level": "warning",
       "Code": "unresolved_value",
-      "Message": "caddy in a container: neither its admin API nor its saved configuration is available"
+      "Message": "caddy in a container: the files of this container cannot be read"
     }
   ]
 }
