@@ -24,7 +24,7 @@ boxray version
 
 An unknown collector name is a usage error that lists the valid names.
 
-A flag is added in the roadmap step that implements it. Until then it is a usage error: never accept a flag and ignore it. The exception is `--host`, which exits with code 1 and says that SSH is not available yet.
+A flag is added in the roadmap step that implements it. Until then it is a usage error: never accept a flag and ignore it.
 
 ## Output file
 

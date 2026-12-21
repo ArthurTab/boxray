@@ -20,7 +20,8 @@ type Host interface {
 	FS
 	Info() Info
 	Run(ctx context.Context, cmd Command) (Output, error)
-	// Dial opens a TCP connection as if made from the target.
+	// Dial opens a TCP connection as if made from the target. Over SSH, a
+	// refused connection may only show as an error of the first Read.
 	Dial(ctx context.Context, address string) (net.Conn, error)
 	// ContainerFS reads files inside a container without running anything in it.
 	ContainerFS(runtime, id string) FS
@@ -47,7 +48,7 @@ type Output struct {
 }
 ```
 
-Errors wrap `fs.ErrNotExist` and `fs.ErrPermission` where they apply, in both implementations. Collectors rely on `errors.Is`. A command that runs and exits non-zero is an `Output`, not an error. A command that is not installed wraps `fs.ErrNotExist`.
+Errors wrap `fs.ErrNotExist` and `fs.ErrPermission` where they apply, in both implementations. Collectors rely on `errors.Is`. A command that runs and exits non-zero is an `Output`, not an error. A command that is not installed wraps `fs.ErrNotExist`, and one that is not executable `fs.ErrPermission`. Exit code 255 is an error too, because `ssh` uses it when the connection is lost. Paths are absolute.
 
 `host.MatchGlob` gives every implementation the same `Glob` rules: a leading wildcard skips dotfiles, as in a shell; no match is an empty list; a missing or unreadable directory is an error.
 
@@ -56,7 +57,7 @@ A file, or one output stream of a command, is limited to 16 MiB (`host.MaxRead`)
 ## Local
 
 - Linux only. On macOS and Windows, `boxray scan` without `--host` stops with a message pointing to `--host`.
-- Files are read directly, commands run through `os/exec`.
+- Files are read directly, commands run through `os/exec` with a minimal environment: an inherited `DOCKER_HOST` would describe another machine.
 
 ## SSH
 
@@ -65,7 +66,11 @@ A file, or one output stream of a command, is limited to 16 MiB (`host.MaxRead`)
 - Host key checking is never relaxed.
 - `ssh` joins its arguments into a string for the remote shell. The SSH implementation must therefore quote every argument for POSIX `sh`. This happens in one function, tested with spaces, quotes, `$`, backticks and newlines.
 - A `--host` value beginning with `-` is rejected, otherwise it would be read as an `ssh` option.
-- `Dial` uses `ssh -W`. If the server forbids forwarding, it returns an error and the collector falls back to files.
+- That string contains no shell syntax, only quoted words starting with `env`: the login shell may be `fish`. Backslashes are escaped outside the quotes for the same reason.
+- Files are read with `head` and directories listed with `ls`. Errors are recognised by their text, which is stable because the locale is always C.
+- At most 8 commands run at once. `sshd` refuses more than 10 sessions per connection by default.
+- Options that would disturb a scan (`RemoteCommand`, terminal, forwardings, agent) are overridden. Commands use `BatchMode`: only the initial connection can prompt.
+- `Dial` uses `ssh -W`. If the server forbids forwarding, reading from the connection returns an error and the collector falls back to files.
 - The client can be Linux or macOS. The target is always Linux.
 
 ## Round trips
@@ -80,8 +85,9 @@ A process list read file by file from `/proc` is thousands of SSH commands. Rule
 
 - By default nothing is elevated.
 - `--sudo` runs commands marked `Privileged` through `sudo -n`, which fails rather than prompting.
-- `--ask-sudo-password` prompts on the local terminal and sends the password on the standard input of `sudo -S`. It is never an argument, never logged and never stored. Commands run by boxray never read standard input.
-- `ReadFile` first tries as the normal user, and retries elevated only after a permission error.
+- Elevation is tested once, with `sudo true`, before any collector runs. If it does not work, the scan stops: the user asked for it. A sudoers file that only allows some programs must therefore allow `true`.
+- `--ask-sudo-password` prompts on the local terminal and sends the password on the standard input of `sudo -S`. It is never an argument, never logged and never stored. `sudo -k` ignores cached credentials, so that sudo always consumes the password instead of leaving it to the command. There is no prompt when sudo needs no password. Commands run by boxray never read standard input.
+- `ReadFile` and `Glob` first try as the normal user, and retry elevated only after a permission error.
 - Already running as root counts as elevated; `sudo` is not called.
 
 ## Container files
@@ -92,4 +98,4 @@ It is built in step 4 of the [roadmap](roadmap.md). Until then its methods retur
 
 ## Command policy
 
-`internal/host/policy.go` lists every program and subcommand boxray may run. `Run` rejects anything else, in both modes. Adding an entry is a security-relevant change and goes through the `security-reviewer` agent.
+`internal/host/policy.go` lists every program and subcommand boxray may run. `Run` rejects anything else, in both modes. The few commands the transport needs for itself are constants in the same file. Adding an entry is a security-relevant change and goes through the `security-reviewer` agent.

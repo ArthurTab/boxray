@@ -32,7 +32,6 @@ Secrets are dropped where they are read, not filtered at the end. Fact types hav
 A container name, label, unit description or config file may be written by an attacker hoping to be scanned by an administrator.
 
 - Pass arguments as argv. Values taken from the target are never put into a shell string, and the SSH quoting function is the only place that builds one.
-- Run commands with a minimal environment once the policy allows one: an inherited `DOCKER_HOST` would describe another machine.
 - Put `--` before values taken from the target when the program supports it, and reject names that begin with `-` otherwise.
 - Before reading a path found in a config file, such as an `include`, resolve links and refuse `/proc`, `/sys` and `/dev`. Some files there look regular, but reading them blocks or consumes data (`/proc/kmsg`).
 - Limit sizes: files read, command output, tar entries from `docker cp`, include depth. Detect include cycles.

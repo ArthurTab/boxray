@@ -47,6 +47,7 @@ Golden files, validated against `schema/boxray.v1.schema.json`.
 ## Transport
 
 - Run the same contract test suite against the local and SSH implementations: missing file, permission denied, non-zero exit, large output, cancelled context.
+- The SSH side runs against a real `sshd`, started by the test as the current user on the loopback interface. It is skipped when `sshd` is not installed, except in CI.
 - Fuzz the shell quoting function by round-tripping through `sh`.
 
 ## End to end
