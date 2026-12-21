@@ -1,0 +1,16 @@
+{
+  "status": "partial",
+  "facts": null,
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "unresolved_value",
+      "Message": "caddy in caddy.service: neither its admin API nor its saved configuration is available"
+    },
+    {
+      "Level": "warning",
+      "Code": "unresolved_value",
+      "Message": "caddy in other.service: neither its admin API nor its saved configuration is available"
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Route": {
+        "By": {
+          "Kind": "container",
+          "ID": "0101010101010101010101010101010101010101010101010101010101010101"
+        },
+        "Hosts": [
+          "app.example.com"
+        ],
+        "Path": "",
+        "Upstreams": [
+          {
+            "Host": "localhost",
+            "Port": 3000,
+            "Vantage": ""
+          }
+        ]
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "container",
+          "ID": "0101010101010101010101010101010101010101010101010101010101010101"
+        },
+        "Hosts": [
+          "api.example.com"
+        ],
+        "Path": "/v1/*",
+        "Upstreams": [
+          {
+            "Host": "127.0.0.1",
+            "Port": 6379,
+            "Vantage": ""
+          }
+        ]
+      }
+    }
+  ],
+  "diagnostics": null
+}

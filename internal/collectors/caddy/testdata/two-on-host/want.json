@@ -1,0 +1,50 @@
+{
+  "status": "partial",
+  "facts": [
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "caddy.service"
+        },
+        "Hosts": [
+          "app.example.com"
+        ],
+        "Path": "",
+        "Upstreams": [
+          {
+            "Host": "localhost",
+            "Port": 3000,
+            "Vantage": ""
+          }
+        ]
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "caddy.service"
+        },
+        "Hosts": [
+          "api.example.com"
+        ],
+        "Path": "/v1/*",
+        "Upstreams": [
+          {
+            "Host": "127.0.0.1",
+            "Port": 6379,
+            "Vantage": ""
+          }
+        ]
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "unresolved_value",
+      "Message": "caddy in other.service: neither its admin API nor its saved configuration is available"
+    }
+  ]
+}

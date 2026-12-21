@@ -1,0 +1,30 @@
+[
+  {
+    "Process": {
+      "PID": 10,
+      "PPID": 1,
+      "User": "caddy",
+      "Name": "caddy",
+      "Unit": "caddy.service"
+    }
+  },
+  {
+    "Process": {
+      "PID": 30,
+      "PPID": 1,
+      "User": "root",
+      "Name": "caddy",
+      "Unit": "other.service"
+    }
+  },
+  {
+    "Listener": {
+      "Endpoint": {
+        "Host": "127.0.0.1",
+        "Port": 2019
+      },
+      "Protocol": "tcp",
+      "PID": 10
+    }
+  }
+]

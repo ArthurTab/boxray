@@ -1,0 +1,11 @@
+{
+  "status": "partial",
+  "facts": null,
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "unresolved_value",
+      "Message": "caddy in a container: neither its admin API nor its saved configuration is available"
+    }
+  ]
+}

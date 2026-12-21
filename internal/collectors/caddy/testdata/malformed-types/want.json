@@ -1,0 +1,48 @@
+{
+  "status": "partial",
+  "facts": [
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "caddy.service"
+        },
+        "Hosts": null,
+        "Path": "",
+        "Upstreams": [
+          {
+            "Host": "web",
+            "Port": 80,
+            "Vantage": ""
+          }
+        ]
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "caddy.service"
+        },
+        "Hosts": [
+          "ok.example.com"
+        ],
+        "Path": "",
+        "Upstreams": [
+          {
+            "Host": "localhost",
+            "Port": 1,
+            "Vantage": ""
+          }
+        ]
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "parse_error",
+      "Message": "caddy in caddy.service: its configuration was not fully understood"
+    }
+  ]
+}

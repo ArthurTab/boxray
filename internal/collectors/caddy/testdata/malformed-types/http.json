@@ -1,0 +1,8 @@
+[
+  {
+    "address": "localhost:2019",
+    "path": "/config/",
+    "status": 200,
+    "body": "{\"apps\": {\"http\": {\"servers\": {\"s\": {\"routes\": [{\"match\": \"BOXRAY_TEST_SECRET\", \"handle\": [{\"handler\": \"reverse_proxy\", \"upstreams\": [{\"dial\": \"web:80\"}]}]}, {\"match\": [{\"host\": [\"ok.example.com\"]}], \"handle\": [{\"handler\": \"reverse_proxy\", \"upstreams\": [{\"dial\": \"localhost:1\"}]}]}]}}}}}"
+  }
+]

@@ -1,0 +1,8 @@
+[
+  {
+    "address": "localhost:2019",
+    "path": "/config/",
+    "status": 200,
+    "body": "{\"apps\": {\"http\": {\"servers\": {\"s\": {\"routes\": [{\"match\": [{\"host\": [\"*.Example.com\"]}], \"handle\": [{\"handler\": \"subroute\", \"routes\": [{\"match\": [{\"host\": [\"a.example.com\"]}], \"handle\": [{\"handler\": \"reverse_proxy\", \"upstreams\": [{\"dial\": \"web:80\"}]}]}, {\"match\": [{\"path\": [\"/x\"]}], \"handle\": [{\"handler\": \"reverse_proxy\", \"upstreams\": [{\"dial\": \":3000\"}]}]}, {\"match\": [{\"host\": [\"static.example.com\"]}], \"handle\": [{\"handler\": \"file_server\", \"root\": \"BOXRAY_TEST_SECRET\"}]}]}]}, {\"match\": [{\"host\": [\"either.example.com\"]}, {\"path\": [\"/any\"]}], \"handle\": [{\"handler\": \"reverse_proxy\", \"upstreams\": [{\"dial\": \"tcp/[::1]:3001\"}, {\"dial\": \"10.0.0.5:3002\"}]}]}, {\"match\": [{\"host\": [\"{env.DOMAIN}\", \"known.example.com\"]}], \"handle\": [{\"handler\": \"reverse_proxy\", \"upstreams\": [{\"dial\": \"{env.BOXRAY_TEST_SECRET}:80\"}, {\"dial\": \"user:BOXRAY_TEST_SECRET@db:80\"}, {\"dial\": \"db:99999\"}]}]}, {\"match\": [{\"host\": [\"php.example.com\"]}], \"handle\": [{\"handler\": \"reverse_proxy\", \"upstreams\": [{\"dial\": \"unix//run/php/fpm.sock\"}]}]}, {\"match\": [{\"host\": [\"dynamic.example.com\"]}], \"handle\": [{\"handler\": \"reverse_proxy\", \"upstreams\": [], \"dynamic_upstreams\": {\"source\": \"srv\", \"name\": \"BOXRAY_TEST_SECRET\"}}]}, {\"match\": [{\"host\": [\"www.example.com\"]}], \"handle\": [{\"handler\": \"static_response\", \"headers\": {\"Location\": [\"https://example.com\"]}}]}, {\"handle\": [{\"handler\": \"invoke\", \"name\": \"x\"}]}]}}}}}"
+  }
+]

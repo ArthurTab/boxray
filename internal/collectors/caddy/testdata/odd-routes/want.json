@@ -1,0 +1,144 @@
+{
+  "status": "partial",
+  "facts": [
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "caddy.service"
+        },
+        "Hosts": [
+          "a.example.com"
+        ],
+        "Path": "",
+        "Upstreams": [
+          {
+            "Host": "web",
+            "Port": 80,
+            "Vantage": ""
+          }
+        ]
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "caddy.service"
+        },
+        "Hosts": [
+          "*.example.com"
+        ],
+        "Path": "/x",
+        "Upstreams": [
+          {
+            "Host": "localhost",
+            "Port": 3000,
+            "Vantage": ""
+          }
+        ]
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "caddy.service"
+        },
+        "Hosts": [
+          "static.example.com"
+        ],
+        "Path": "",
+        "Upstreams": null
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "caddy.service"
+        },
+        "Hosts": [
+          "either.example.com"
+        ],
+        "Path": "",
+        "Upstreams": [
+          {
+            "Host": "::1",
+            "Port": 3001,
+            "Vantage": ""
+          },
+          {
+            "Host": "10.0.0.5",
+            "Port": 3002,
+            "Vantage": ""
+          }
+        ]
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "caddy.service"
+        },
+        "Hosts": [
+          "known.example.com"
+        ],
+        "Path": "",
+        "Upstreams": []
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "caddy.service"
+        },
+        "Hosts": [
+          "php.example.com"
+        ],
+        "Path": "",
+        "Upstreams": []
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "caddy.service"
+        },
+        "Hosts": [
+          "dynamic.example.com"
+        ],
+        "Path": "",
+        "Upstreams": []
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "caddy.service"
+        },
+        "Hosts": [
+          "www.example.com"
+        ],
+        "Path": "",
+        "Upstreams": null
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "unresolved_value",
+      "Message": "caddy in caddy.service: 6 hosts or upstreams depend on values known only at run time"
+    },
+    {
+      "Level": "info",
+      "Code": "unresolved_value",
+      "Message": "caddy in caddy.service: 1 upstreams are Unix sockets, which are not followed"
+    }
+  ]
+}
