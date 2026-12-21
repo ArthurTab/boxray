@@ -68,11 +68,17 @@
           "Port": 50000,
           "Vantage": ""
         },
+        "Protocol": "tcp",
         "PID": 800
       }
     }
   ],
   "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "unsupported_output",
+      "Message": "ip failed: the addresses of the machine are unknown"
+    },
     {
       "Level": "warning",
       "Code": "command_missing",

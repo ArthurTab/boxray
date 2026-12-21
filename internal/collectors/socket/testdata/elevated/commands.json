@@ -18,5 +18,14 @@
       "command -v nsenter >/dev/null || exit 127\nfor d in /proc/[0-9]*; do\n\t[ \"$d/ns/net\" -ef /proc/self/ns/net ] && continue\n\tns=$(readlink \"$d/ns/net\") || continue\n\tcase $seen in *\" $ns \"*) continue ;; esac\n\tgrep -qE '[0-9a-f]{64}' \"$d/cgroup\" || continue\n\tcgroup=$(tr '\\n' ',' < \"$d/cgroup\") &&\n\t\tsockets=$(nsenter --net=\"$d/ns/net\" ss -H -a -n -t -u -p) || { echo '!'; continue; }\n\tseen=\"$seen $ns \"; count=$((count + 1))\n\t[ \"$count\" -gt 500 ] && { echo '!limit'; break; }\n\tprintf '@ %s\\n%s\\n' \"$cgroup\" \"$sockets\"\ndone 2>/dev/null\n:"
     ],
     "stdout": "@ 0::/system.slice/docker-0303030303030303030303030303030303030303030303030303030303030303.scope,\nudp UNCONN 0  0  127.0.0.11:46893  0.0.0.0:*  users:((\"dockerd\",pid=230,fd=32))  \ntcp LISTEN 0  4096  127.0.0.11:37585  0.0.0.0:*  users:((\"dockerd\",pid=230,fd=33))  \ntcp LISTEN 0  1  *:5432  *:*  users:((\"nc\",pid=1331,fd=3))  \ntcp ESTAB  0  0  [::ffff:172.19.0.2]:5432  [::ffff:172.19.0.3]:33541 users:((\"cat\",pid=1467,fd=1),(\"cat\",pid=1467,fd=0))\n@ 0::/system.slice/docker-0202020202020202020202020202020202020202020202020202020202020202.scope,\nudp UNCONN 0  0  127.0.0.11:38680  0.0.0.0:*  users:((\"dockerd\",pid=230,fd=49))\ntcp LISTEN 0  4096  127.0.0.11:39469  0.0.0.0:*  users:((\"dockerd\",pid=230,fd=50))\ntcp ESTAB  0  0  172.19.0.3:33541 172.19.0.2:5432 users:((\"nc\",pid=1466,fd=3))  \ntcp LISTEN 0  1  *:8080  *:*  users:((\"nc\",pid=1432,fd=3))  \ntcp LISTEN 0  1  *:9090  *:*  users:((\"nc\",pid=1506,fd=3))  \n"
+  },
+  {
+    "args": [
+      "ip",
+      "-o",
+      "addr",
+      "show"
+    ],
+    "stdout": "1: lo    inet 127.0.0.1/8 scope host lo\\       valid_lft forever preferred_lft forever\n11: eth0    inet 172.17.0.2/16 brd 172.17.255.255 scope global eth0\\       valid_lft forever preferred_lft forever\n13: br-196684a9fa3f    inet 172.19.0.1/16 brd 172.19.255.255 scope global br-196684a9fa3f\\       valid_lft forever preferred_lft forever\n13: br-196684a9fa3f    inet6 fe80::42:fff:fe2f:f769/64 scope link proto kernel_ll \\       valid_lft forever preferred_lft forever\n"
   }
 ]

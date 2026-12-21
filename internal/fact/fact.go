@@ -1,6 +1,8 @@
 // Package fact holds the observations that collectors emit.
 package fact
 
+import "strconv"
+
 // Fact is sealed: only this package defines fact types.
 type Fact interface{ isFact() }
 
@@ -17,6 +19,9 @@ const (
 	RefUnit      RefKind = "unit"
 	RefContainer RefKind = "container"
 )
+
+// ProcessRef points at a process.
+func ProcessRef(pid int) Ref { return Ref{Kind: RefProcess, ID: strconv.Itoa(pid)} }
 
 // Endpoint is an address as written or observed. It only has a meaning from
 // somewhere: "localhost:3000" inside a container is that container.
@@ -42,9 +47,16 @@ type Listener struct {
 }
 
 type Connection struct {
-	Local  Endpoint
-	Remote Endpoint
-	PID    int // 0 when permissions hide it
+	Local    Endpoint
+	Remote   Endpoint
+	Protocol string // "tcp" or "udp"
+	PID      int    // 0 when permissions hide it
+}
+
+// HostAddress is an address of the machine itself, on any interface. The
+// gateways of container networks are among them.
+type HostAddress struct {
+	IP string
 }
 
 type Unit struct {
@@ -113,12 +125,13 @@ type Job struct {
 	Source   string // file it was declared in
 }
 
-func (Process) isFact()    {}
-func (Listener) isFact()   {}
-func (Connection) isFact() {}
-func (Unit) isFact()       {}
-func (Container) isFact()  {}
-func (Route) isFact()      {}
-func (Dependency) isFact() {}
-func (Datastore) isFact()  {}
-func (Job) isFact()        {}
+func (Process) isFact()     {}
+func (Listener) isFact()    {}
+func (Connection) isFact()  {}
+func (HostAddress) isFact() {}
+func (Unit) isFact()        {}
+func (Container) isFact()   {}
+func (Route) isFact()       {}
+func (Dependency) isFact()  {}
+func (Datastore) isFact()   {}
+func (Job) isFact()         {}

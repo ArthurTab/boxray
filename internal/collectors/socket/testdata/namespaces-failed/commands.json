@@ -19,5 +19,14 @@
     ],
     "stderr": "sudo: a password is required\n",
     "exit_code": 1
+  },
+  {
+    "args": [
+      "ip",
+      "-o",
+      "addr",
+      "show"
+    ],
+    "stdout": ""
   }
 ]

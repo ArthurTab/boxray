@@ -143,6 +143,26 @@
         "Protocol": "tcp",
         "PID": 0
       }
+    },
+    {
+      "HostAddress": {
+        "IP": "127.0.0.1"
+      }
+    },
+    {
+      "HostAddress": {
+        "IP": "172.17.0.2"
+      }
+    },
+    {
+      "HostAddress": {
+        "IP": "172.19.0.1"
+      }
+    },
+    {
+      "HostAddress": {
+        "IP": "fe80::42:fff:fe2f:f769"
+      }
     }
   ],
   "diagnostics": [

@@ -43,6 +43,13 @@ func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Res
 	facts, bad, _ := parse(out.Stdout)
 	res.Facts = facts
 
+	out, err = in.Host.Run(ctx, host.Command{Args: []string{"ip", "-o", "addr", "show"}})
+	if err != nil || out.ExitCode != 0 {
+		diagnose(collector.LevelWarning, "unsupported_output", "ip failed: the addresses of the machine are unknown")
+	} else {
+		res.Facts = append(res.Facts, parseAddresses(out.Stdout)...)
+	}
+
 	if in.Host.Info().Elevated {
 		out, err = in.Host.Run(ctx, host.Command{Args: []string{"sh", "-c", host.NamespaceSocketsScript}, Privileged: true})
 		switch {
@@ -140,11 +147,24 @@ func parse(data []byte) (facts []fact.Fact, bad, unknown int) {
 				bad++
 				continue
 			}
-			facts = append(facts, fact.Connection{Local: local, Remote: remote, PID: pid})
+			facts = append(facts, fact.Connection{Local: local, Remote: remote, Protocol: protocol, PID: pid})
 		}
 		// Other states are connections being opened or closed.
 	}
 	return facts, bad, unknown
+}
+
+// parseAddresses reads lines such as "2: eth0    inet 192.0.2.4/24 brd ...".
+func parseAddresses(data []byte) (facts []fact.Fact) {
+	for line := range strings.Lines(string(data)) {
+		fields := strings.Fields(line)
+		if len(fields) < 4 || fields[2] != "inet" && fields[2] != "inet6" {
+			continue
+		}
+		ip, _, _ := strings.Cut(fields[3], "/")
+		facts = append(facts, fact.HostAddress{IP: ip})
+	}
+	return facts
 }
 
 // endpoint parses "0.0.0.0:80", "[::1]:80", "*:80" and "127.0.0.53%lo:53".

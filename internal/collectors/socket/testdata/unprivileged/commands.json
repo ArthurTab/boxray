@@ -10,5 +10,14 @@
       "-p"
     ],
     "stdout": "udp UNCONN 0  0  127.0.0.1:5353  0.0.0.0:*\ntcp LISTEN 0  20  127.0.0.1:25  0.0.0.0:*\ntcp LISTEN 0  4096  127.0.0.1:46657 0.0.0.0:*\ntcp LISTEN 0  4096  0.0.0.0:3000  0.0.0.0:*\ntcp LISTEN 0  511  127.0.0.1:6379  0.0.0.0:*\ntcp LISTEN 0  511  0.0.0.0:80  0.0.0.0:*\ntcp LISTEN 0  128  0.0.0.0:22  0.0.0.0:*\ntcp LISTEN 0  511  [::1]:6379  [::]:*\ntcp LISTEN 0  1  *:7000  *:*\ntcp LISTEN 0  4096  [::]:3000  [::]:*\ntcp LISTEN 0  20  [::1]:25  [::]:*\ntcp LISTEN 0  511  [::]:80  [::]:*\ntcp LISTEN 0  128  [::]:22  [::]:*\n"
+  },
+  {
+    "args": [
+      "ip",
+      "-o",
+      "addr",
+      "show"
+    ],
+    "stdout": "1: lo    inet 127.0.0.1/8 scope host lo\\       valid_lft forever preferred_lft forever\n11: eth0    inet 172.17.0.2/16 brd 172.17.255.255 scope global eth0\\       valid_lft forever preferred_lft forever\n13: br-196684a9fa3f    inet 172.19.0.1/16 brd 172.19.255.255 scope global br-196684a9fa3f\\       valid_lft forever preferred_lft forever\n13: br-196684a9fa3f    inet6 fe80::42:fff:fe2f:f769/64 scope link proto kernel_ll \\       valid_lft forever preferred_lft forever\n"
   }
 ]
