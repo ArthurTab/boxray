@@ -42,13 +42,19 @@ Independent of each other, and good first contributions: `nginx`, `traefik`, `ap
 
 **Check:** an application configured with `DATABASE_URL` is linked to its database, and the secret scan finds nothing.
 
-## 7. Release
+## 7. Viewer
+
+`boxray ui`: sites, ports, map and problems of one result.
+
+**Check:** the result of a real machine shows each site with its way to its database, without any request to another machine.
+
+## 8. Release
 
 End-to-end tests, JSON Schema published, binaries for Linux and macOS on amd64 and arm64, README with a sample result.
 
 ## Not in V1
 
-- Drawing: boxray produces the graph, other tools display it
+- Comparing two results
 - Scanning a network or several machines in one run
 - A daemon, a scheduler or history
 - Kubernetes

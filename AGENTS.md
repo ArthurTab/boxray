@@ -1,13 +1,14 @@
 # AGENTS.md
 
-boxray: a Go CLI that scans one Linux machine, discovers what runs on it (services, containers, ports, reverse-proxy routes, jobs) and how it is connected, and writes the result as a JSON graph.
+boxray: a Go CLI that scans one Linux machine, discovers what runs on it (services, containers, ports, reverse-proxy routes, jobs) and how it is connected, and writes the result as a JSON graph. It can also show that result in the browser.
 
 ```bash
 boxray scan -o /path/result.json               # run on the target machine
 boxray scan --host user@pi -o /path/result.json # run from your own machine, over SSH
+boxray ui /path/result.json                     # look at it in the browser
 ```
 
-Status: steps 1 to 6 of the roadmap are built: skeleton, SSH, correlation, all V1 collectors, declared dependencies and sampling. `.agents/docs/` is the contract the code must follow. If a package named there does not exist yet, create it as described; do not invent a different layout.
+Status: steps 1 to 7 of the roadmap are built: skeleton, SSH, correlation, all V1 collectors, declared dependencies, sampling and the viewer. `.agents/docs/` is the contract the code must follow. If a package named there does not exist yet, create it as described; do not invent a different layout.
 
 ## Commands
 
@@ -17,6 +18,7 @@ go test ./...
 go test ./internal/collectors/caddy -run TestCollect
 go test -race ./...
 golangci-lint run
+(cd web && bun install && bun test && bun run build) # after a change in web/, commit internal/ui/dist too
 ```
 
 ## Always

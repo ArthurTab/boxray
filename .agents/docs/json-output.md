@@ -100,4 +100,4 @@ JSON is the only output format. Other tools will parse it, so it is a public API
 - **Minor:** a new optional field, node kind, edge kind or attribute.
 - **Major:** a removed or renamed field, a changed type or meaning, a changed ID format.
 
-The formal schema lives in `schema/boxray.v1.schema.json`. Tests validate every golden file against it. It rejects unknown fields and enum values, so that an undocumented one fails the tests. Decide whether to relax that before publishing it in step 7: a consumer validating with the 1.0 schema would reject 1.1 output.
+The formal schema lives in `schema/boxray.v1.schema.json`. Tests validate every golden file against it. It rejects unknown fields and enum values, so that an undocumented one fails the tests. Decide whether to relax that before publishing it in step 8: a consumer validating with the 1.0 schema would reject 1.1 output.

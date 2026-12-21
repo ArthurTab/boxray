@@ -2,6 +2,7 @@
 
 ```
 boxray scan [flags]
+boxray ui [flags] [result.json]
 boxray collectors      list collectors, their phase and summary
 boxray version
 ```
@@ -35,6 +36,19 @@ The file is always written **on the machine where boxray runs**, including with 
 - An existing file is replaced. Anything else at that path (directory, device, symbolic link) is an error. A missing parent directory is an error; do not create it.
 - As root, write to a directory that only root can modify. In a directory shared without the sticky bit, another user can replace the result.
 - Check that the destination is writable before scanning, not after.
+
+## `boxray ui`
+
+Shows a result in the browser. Without a file, the page asks for one.
+
+| Flag | Effect |
+|---|---|
+| `--no-open` | Only print the address. |
+| `--port <n>` | Listen on this port of `127.0.0.1` instead of a free one. |
+
+- It runs until Ctrl-C, which exits with 0.
+- As root it opens no browser, and failing to open one is not an error: the address is printed on stderr.
+- On a machine without a screen, forward the port: `ssh -L 8080:127.0.0.1:8080 server boxray ui --no-open --port 8080 result.json`.
 
 ## Exit codes
 

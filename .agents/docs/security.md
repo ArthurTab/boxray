@@ -48,3 +48,13 @@ A container name, label, unit description or config file may be written by an at
 - Elevation is opt-in and applied per command, only where `Privileged` is set.
 - Access to the Docker socket is equivalent to root on the machine. Do not advise adding a user to the `docker` group as if it were harmless.
 - A scan without privileges must still succeed and say what is missing.
+
+## The viewer
+
+`boxray ui` shows a description of a whole machine, with text that others chose, such as container names.
+
+- It listens on `127.0.0.1` only. Other users of the machine can reach that port, so the page is under a random token, and everything else answers 404. The address is briefly visible in the process list when a browser is opened: use `--no-open` on a shared machine.
+- It refuses a `Host` other than `127.0.0.1` or `localhost`, so that a website cannot make its own domain lead there.
+- The `Content-Security-Policy` only allows the script and style of the page, by hash, and requests to boxray itself. Never add `unsafe-inline`, `unsafe-eval` or another origin.
+- In `web/`, never use `v-html`, nor a value of the scan as an address without checking it.
+- It has no endpoint that writes or scans.

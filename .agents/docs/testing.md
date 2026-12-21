@@ -68,3 +68,7 @@ Behind the `e2e` build tag, on Linux in CI: start a small Compose stack behind C
 ## Parsers
 
 Every hand-written parser has a fuzz test. The property is: no panic, and it terminates.
+
+## The page
+
+`web/src/scan.ts` holds all the logic and is tested with `bun test`; components only display. Use made-up scans, never a real one. After a change in `web/`, run `bun run build` and commit `internal/ui/dist/index.html` with it.
