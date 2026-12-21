@@ -23,7 +23,7 @@ The output must link Caddy to the container directly. `docker-proxy` is plumbing
 4. **Create nodes** for containers, Compose projects, units, standalone processes that listen or proxy, domains, jobs, and external endpoints. `listens` holds what the machine exposes: its own sockets and published ports, not ports inside a container's namespace.
 5. **Resolve endpoints** (next section) for routes, dependencies and connections.
 6. **Create edges**, merging duplicates and keeping the evidence of each. A node has no edge to itself.
-7. **Prune** units with no listener and no edge, such as stock system units. An edge `triggers` only counts if the unit it points to is kept, otherwise every stock timer would stay. Containers and jobs are always kept, and so are databases, which may only have a Unix socket, units whose file is in `/etc/systemd/system`, as someone wrote them for this machine unless they are masked, and a few that matter without a port: fail2ban and WireGuard. Pruned items are counted in the output, and `--all` keeps them.
+7. **Prune** units with no listener and no edge, such as stock system units. An edge `triggers` only counts if the unit it points to is kept, otherwise every stock timer would stay. Containers and jobs are always kept, and so are databases, which may only have a Unix socket, units whose file is in `/etc/systemd/system`, as someone wrote them for this machine unless they are masked, and a few that matter without a port: CrowdSec, fail2ban and WireGuard. Pruned items are counted in the output, and `--all` keeps them.
 
 ## Resolving an endpoint
 

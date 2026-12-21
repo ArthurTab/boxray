@@ -418,9 +418,10 @@ func TestKeptUnits(t *testing.T) {
 		fact.Unit{Name: "bot.service", State: "failed", Path: "/etc/systemd/system/bot.service"},
 		fact.Unit{Name: "wg-quick@wg0.service", State: "exited", Path: "/usr/lib/systemd/system/wg-quick@.service"},
 		fact.Unit{Name: "fail2ban.service", State: "dead"},
+		fact.Unit{Name: "crowdsec-firewall-bouncer.service", State: "running", Path: "/usr/lib/systemd/system/crowdsec-firewall-bouncer.service"},
 		fact.Unit{Name: "dbus.service", State: "running", Path: "/usr/lib/systemd/system/dbus.service"},
 	})
-	if len(g.Nodes) != 2 || g.Pruned != 2 {
+	if len(g.Nodes) != 3 || g.Pruned != 2 {
 		t.Errorf("got %+v", g.Nodes)
 	}
 }

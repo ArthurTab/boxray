@@ -482,7 +482,7 @@ func (b *builder) edge(from *Node, kind string, to *Node, confidence string, ev 
 }
 
 // background matches the units of packages that matter without any port or edge.
-var background = regexp.MustCompile(`^(fail2ban|wg-quick@.+)\.service$`)
+var background = regexp.MustCompile(`^(crowdsec|crowdsec-firewall-bouncer|fail2ban|wg-quick@.+)\.service$`)
 
 // prune drops the units that neither listen nor have an edge, except databases,
 // which may only have a Unix socket, and those that someone wrote for this

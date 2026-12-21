@@ -174,7 +174,7 @@
     {
       "Level": "warning",
       "Code": "permission_denied",
-      "Message": "13 listeners have no known process; run with --sudo for a complete result"
+      "Message": "13 listeners have no known process; run with --sudo for a complete result: 22/tcp, 25/tcp, 80/tcp, 3000/tcp, 5353/udp, 6379/tcp, 7000/tcp, 46657/tcp"
     }
   ]
 }

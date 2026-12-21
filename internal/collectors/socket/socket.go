@@ -3,11 +3,13 @@
 package socket
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"io/fs"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -90,10 +92,10 @@ func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Res
 	if bad > 0 {
 		diagnose(collector.LevelWarning, "parse_error", fmt.Sprintf("ss: %d lines were not understood", bad))
 	}
-	if n := ownerless(res.Facts); n > 0 && in.Host.Info().Elevated {
-		diagnose(collector.LevelInfo, "unresolved_value", fmt.Sprintf("%d listeners belong to no process, such as those of the kernel", n))
+	if n, ports := ownerless(res.Facts); n > 0 && in.Host.Info().Elevated {
+		diagnose(collector.LevelInfo, "unresolved_value", fmt.Sprintf("%d listeners belong to no process, such as those of the kernel: %s", n, ports))
 	} else if n > 0 {
-		diagnose(collector.LevelWarning, "permission_denied", fmt.Sprintf("%d listeners have no known process; run with --sudo for a complete result", n))
+		diagnose(collector.LevelWarning, "permission_denied", fmt.Sprintf("%d listeners have no known process; run with --sudo for a complete result: %s", n, ports))
 	}
 	return res, nil
 }
@@ -179,14 +181,29 @@ func (s *sample) watch(ctx context.Context, in collector.Input) bool {
 	return true
 }
 
-func ownerless(facts []fact.Fact) int {
-	n := 0
+// ownerless counts the listeners without a process and names their ports: no node
+// shows them. WireGuard is one, as it runs in the kernel.
+func ownerless(facts []fact.Fact) (n int, ports string) {
+	const most = 30
+	var found []fact.Listener
 	for _, f := range facts {
 		if l, ok := f.(fact.Listener); ok && l.PID == 0 {
 			n++
+			found = append(found, fact.Listener{Endpoint: fact.Endpoint{Port: l.Endpoint.Port}, Protocol: l.Protocol})
 		}
 	}
-	return n
+	slices.SortFunc(found, func(a, b fact.Listener) int {
+		return cmp.Or(cmp.Compare(a.Endpoint.Port, b.Endpoint.Port), cmp.Compare(a.Protocol, b.Protocol))
+	})
+	found = slices.Compact(found)
+	var names []string
+	for _, l := range found[:min(len(found), most)] {
+		names = append(names, fmt.Sprintf("%d/%s", l.Endpoint.Port, l.Protocol))
+	}
+	if len(found) > most {
+		names = append(names, "...")
+	}
+	return n, strings.Join(names, ", ")
 }
 
 // parse reads the output of ss, or of host.NamespaceSocketsScript, where a line
