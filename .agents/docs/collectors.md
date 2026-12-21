@@ -291,12 +291,12 @@ Order has no effect on the result.
 | `systemd` | Base | `systemctl show` in one call for all units | Covers services, sockets and timers. `Environment` holds secrets, and `Description` is the full command line of units made by `systemd-run`: only the needed properties are requested. |
 | `docker` | Base | `docker inspect` in one call for all containers | `Config.Env` and labels hold secrets. `--format` selects the fields, so that they never leave the machine. `Labels` stays empty until the `traefik` collector needs some: extend the format with those labels only. If systemd listens for Docker while the daemon is stopped, `docker` is not run: it would start the daemon. Only the system daemon, at `/var/run/docker.sock`, is read: containers of a rootless daemon are missing. Where `docker` is really Podman (`podman-docker`), containers are labelled `docker` until the `podman` collector settles it. |
 | `podman` | Base | `podman inspect` | Rootless containers are visible only to their owner. |
-| `cron` | Base | `/etc/crontab`, `/etc/cron.d`, user crontabs | Command lines hold secrets: keep the program name. |
 | `caddy` | Service | Admin API, then `autosave.json` | The admin API of a container is not reachable from the host. With several Caddys, only the one that listens on port 2019 is asked. `caddy adapt` is not used: it runs a program of the target, with another environment than that of the server. A custom `XDG_CONFIG_HOME` or admin address is missed. |
 | `nginx` | Service | Config files, following `include` | Do not run `nginx -T`: it runs the config test, which can touch log files. Resolve `upstream` blocks. |
 | `traefik` | Service | Container labels, file provider, API when reachable | The default port comes from the container when no label sets it. |
 | `apache` | Service | Vhosts, `ProxyPass`, `ProxyPassMatch` | Debian and RHEL layouts differ. |
 | `haproxy` | Service | `haproxy.cfg` | Resolve `use_backend` and `default_backend`; ACLs on `hdr(host)` give the hosts. |
+| `cron` | Service | `/etc/crontab`, `/etc/cron.d`, user crontabs, names of the files in `/etc/cron.daily` and the like | Only read where cron runs: Debian ships `/etc/cron.daily` without it. Command lines hold secrets: only the name of the program is kept, and never what follows a wrapper with options such as `sudo -u`. The second job of a file with the same program is called `name#2`. |
 | `datastore` | Service | Program names from base facts | Identify only. Never connect to a database. |
 
 When a value cannot be resolved statically (an nginx variable, a regex host), emit what is certain and add an `unresolved_value` diagnostic. Never guess.

@@ -1,0 +1,30 @@
+{
+  "status": "partial",
+  "facts": [
+    {
+      "Job": {
+        "Name": "unknown",
+        "Schedule": "@daily",
+        "User": "root",
+        "Program": "unknown",
+        "Source": "/etc/crontab"
+      }
+    },
+    {
+      "Job": {
+        "Name": "ok",
+        "Schedule": "* * * * *",
+        "User": "root",
+        "Program": "ok",
+        "Source": "/etc/crontab"
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "parse_error",
+      "Message": "6 lines of crontabs were not understood"
+    }
+  ]
+}

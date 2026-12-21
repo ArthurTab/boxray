@@ -1,0 +1,15 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Job": {
+        "Name": "backup",
+        "Schedule": "0 1 * * *",
+        "User": "alice",
+        "Program": "backup",
+        "Source": "/var/spool/cron/alice"
+      }
+    }
+  ],
+  "diagnostics": null
+}

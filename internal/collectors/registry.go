@@ -5,6 +5,8 @@ import (
 	"github.com/ArthurTab/boxray/internal/collector"
 	"github.com/ArthurTab/boxray/internal/collectors/apache"
 	"github.com/ArthurTab/boxray/internal/collectors/caddy"
+	"github.com/ArthurTab/boxray/internal/collectors/cron"
+	"github.com/ArthurTab/boxray/internal/collectors/datastore"
 	"github.com/ArthurTab/boxray/internal/collectors/docker"
 	"github.com/ArthurTab/boxray/internal/collectors/haproxy"
 	"github.com/ArthurTab/boxray/internal/collectors/nginx"
@@ -24,5 +26,7 @@ func All() []collector.Collector {
 		nginx.New(),
 		apache.New(),
 		haproxy.New(),
+		cron.New(),
+		datastore.New(),
 	}
 }

@@ -1,0 +1,21 @@
+{
+  "status": "partial",
+  "facts": [
+    {
+      "Job": {
+        "Name": "true",
+        "Schedule": "* * * * *",
+        "User": "root",
+        "Program": "true",
+        "Source": "/etc/crontab"
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "permission_denied",
+      "Message": "1 files or directories of cron are not readable"
+    }
+  ]
+}

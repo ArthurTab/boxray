@@ -5,9 +5,9 @@
 ```
         host.Host (local | ssh)
                  |
-   base collectors (parallel)      process, socket, systemd, docker, podman, cron
+   base collectors (parallel)      process, socket, systemd, docker, podman
                  |  facts
-   service collectors (parallel)   caddy, nginx, traefik, apache, haproxy, datastore
+   service collectors (parallel)   caddy, nginx, traefik, apache, haproxy, cron, datastore
                  |  facts
         graph builder (correlation)
                  |  nodes + edges

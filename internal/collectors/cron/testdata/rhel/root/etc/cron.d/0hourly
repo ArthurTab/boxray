@@ -1,0 +1,2 @@
+SHELL=/bin/bash
+01 * * * * root run-parts /etc/cron.hourly

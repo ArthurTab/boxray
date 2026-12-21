@@ -1,0 +1,87 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Job": {
+        "Name": "invoke-rc.d",
+        "Schedule": "30 7-23 * * *",
+        "User": "root",
+        "Program": "invoke-rc.d",
+        "Source": "/etc/cron.d/anacron"
+      }
+    },
+    {
+      "Job": {
+        "Name": "pg_dump",
+        "Schedule": "0 3 * * *",
+        "User": "alice",
+        "Program": "pg_dump",
+        "Source": "/var/spool/cron/crontabs/alice"
+      }
+    },
+    {
+      "Job": {
+        "Name": "sync",
+        "Schedule": "*/5 * * * *",
+        "User": "alice",
+        "Program": "sync",
+        "Source": "/var/spool/cron/crontabs/alice"
+      }
+    },
+    {
+      "Job": {
+        "Name": "sudo",
+        "Schedule": "@reboot",
+        "User": "alice",
+        "Program": "sudo",
+        "Source": "/var/spool/cron/crontabs/alice"
+      }
+    },
+    {
+      "Job": {
+        "Name": "sync#2",
+        "Schedule": "15,45 1-5 * jan mon-fri",
+        "User": "alice",
+        "Program": "sync",
+        "Source": "/var/spool/cron/crontabs/alice"
+      }
+    },
+    {
+      "Job": {
+        "Name": "curl",
+        "Schedule": "@daily",
+        "User": "alice",
+        "Program": "curl",
+        "Source": "/var/spool/cron/crontabs/alice"
+      }
+    },
+    {
+      "Job": {
+        "Name": "mail",
+        "Schedule": "0 4 * * *",
+        "User": "alice",
+        "Program": "mail",
+        "Source": "/var/spool/cron/crontabs/alice"
+      }
+    },
+    {
+      "Job": {
+        "Name": "apt-compat",
+        "Schedule": "@daily",
+        "User": "root",
+        "Program": "apt-compat",
+        "Source": "/etc/cron.daily"
+      }
+    },
+    {
+      "Job": {
+        "Name": "dpkg",
+        "Schedule": "@daily",
+        "User": "root",
+        "Program": "dpkg",
+        "Source": "/etc/cron.daily"
+      }
+    }
+  ],
+  "diagnostics": null
+}

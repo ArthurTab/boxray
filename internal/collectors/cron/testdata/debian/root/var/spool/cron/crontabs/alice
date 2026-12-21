@@ -1,0 +1,9 @@
+# m h  dom mon dow   command
+MAILTO=alice@example.com
+DB_PASSWORD="BOXRAY_TEST_SECRET"
+0 3 * * * PGPASSWORD="a BOXRAY_TEST_SECRET b" /usr/bin/pg_dump -U app app | gzip > /backup/app.gz
+*/5 * * * * cd /srv/app && /srv/app/bin/sync --token BOXRAY_TEST_SECRET >/dev/null 2>&1
+@reboot sudo -u bob BOXRAY_TEST_SECRET
+15,45 1-5 * jan mon-fri /srv/app/bin/sync --all
+@daily curl -fsS "https://user:BOXRAY_TEST_SECRET@example.com/ping;x"
+0 4 * * * mail%BOXRAY_TEST_SECRET

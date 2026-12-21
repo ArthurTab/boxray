@@ -1,0 +1,8 @@
+BOXRAY_TEST_SECRET
+* * * *
+* * * * * root
+* * * * BOXRAY_TEST_SECRET=1 root x
+* * * * * bad;user x
+@daily root "unfinished BOXRAY_TEST_SECRET
+@
+* * * * * root ok

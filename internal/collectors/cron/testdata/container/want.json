@@ -1,0 +1,11 @@
+{
+  "status": "ok",
+  "facts": null,
+  "diagnostics": [
+    {
+      "Level": "info",
+      "Code": "unresolved_value",
+      "Message": "cron runs in 1 containers, whose jobs are not read"
+    }
+  ]
+}

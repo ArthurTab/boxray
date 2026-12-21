@@ -1,0 +1,10 @@
+{
+  "/etc/crontabs": "not_exist",
+  "/etc/cron.d": "not_exist",
+  "/etc/cron.hourly": "not_exist",
+  "/etc/cron.daily": "not_exist",
+  "/etc/cron.weekly": "not_exist",
+  "/etc/cron.monthly": "not_exist",
+  "/etc/cron.yearly": "not_exist",
+  "/var/spool/cron/crontabs": "permission"
+}
