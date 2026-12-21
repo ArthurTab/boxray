@@ -48,11 +48,10 @@ type Connection struct {
 }
 
 type Unit struct {
-	Name        string
-	Description string
-	State       string
-	MainPID     int
-	Triggers    []string // units activated by this timer or socket
+	Name     string // no description: that of a transient unit is its command line
+	State    string
+	MainPID  int
+	Triggers []string // units activated by this timer or socket
 }
 
 type Container struct {

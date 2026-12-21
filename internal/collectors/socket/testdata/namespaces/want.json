@@ -1,0 +1,55 @@
+{
+  "status": "partial",
+  "facts": [
+    {
+      "Listener": {
+        "Endpoint": {
+          "Host": "0.0.0.0",
+          "Port": 22,
+          "Vantage": ""
+        },
+        "Protocol": "tcp",
+        "PID": 4
+      }
+    },
+    {
+      "Listener": {
+        "Endpoint": {
+          "Host": "192.0.2.9",
+          "Port": 81,
+          "Vantage": "8888888888888888888888888888888888888888888888888888888888888888"
+        },
+        "Protocol": "tcp",
+        "PID": 0
+      }
+    },
+    {
+      "Listener": {
+        "Endpoint": {
+          "Host": "127.0.0.3",
+          "Port": 80,
+          "Vantage": "8888888888888888888888888888888888888888888888888888888888888888"
+        },
+        "Protocol": "tcp",
+        "PID": 5
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "unresolved_value",
+      "Message": "the sockets of 1 network namespaces were ignored: their container is unknown"
+    },
+    {
+      "Level": "warning",
+      "Code": "parse_error",
+      "Message": "ss: 1 lines were not understood"
+    },
+    {
+      "Level": "info",
+      "Code": "unresolved_value",
+      "Message": "1 listeners belong to no process, such as those of the kernel"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+[
+  {
+    "args": [
+      "ss",
+      "-H",
+      "-a",
+      "-n",
+      "-t",
+      "-u",
+      "-p"
+    ],
+    "stdout": "tcp LISTEN 0 1 192.0.2.1:80 *:* users:((\"a\",pid=5,fd=3))\n"
+  },
+  {
+    "args": [
+      "sh",
+      "-c",
+      "command -v nsenter >/dev/null || exit 127\nfor d in /proc/[0-9]*; do\n\t[ \"$d/ns/net\" -ef /proc/self/ns/net ] && continue\n\tns=$(readlink \"$d/ns/net\") || continue\n\tcase $seen in *\" $ns \"*) continue ;; esac\n\tgrep -qE '[0-9a-f]{64}' \"$d/cgroup\" || continue\n\tcgroup=$(tr '\\n' ',' < \"$d/cgroup\") &&\n\t\tsockets=$(nsenter --net=\"$d/ns/net\" ss -H -a -n -t -u -p) || { echo '!'; continue; }\n\tseen=\"$seen $ns \"; count=$((count + 1))\n\t[ \"$count\" -gt 500 ] && { echo '!limit'; break; }\n\tprintf '@ %s\\n%s\\n' \"$cgroup\" \"$sockets\"\ndone 2>/dev/null\n:"
+    ],
+    "stderr": "sudo: a password is required\n",
+    "exit_code": 1
+  }
+]

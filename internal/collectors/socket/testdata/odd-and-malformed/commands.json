@@ -9,13 +9,13 @@
       "-u",
       "-p"
     ],
-    "stdout": "udp   UNCONN 0      0       127.0.0.53%lo:53         0.0.0.0:*    users:((\"systemd-resolve\",pid=300,fd=14))\nudp   UNCONN 0      0      [fe80::1]%eth0:546           [::]:*\ntcp   LISTEN 0      4096                *:631              *:*    users:((\"cupsd\",pid=700,fd=7),(\"systemd\",pid=1,fd=90))\ntcp   LISTEN 0      4096                *:111              *:*    users:((\"systemd\",pid=1,fd=91))\ntcp   ESTAB  0      0      [::ffff:10.0.0.2]:443 [::ffff:192.0.2.7]:50000 users:((\"caddy\",pid=800,fd=9))\ntcp   TIME-WAIT 0   0             10.0.0.2:22        10.0.0.9:50001\nBOXRAY_TEST_SECRET\ntcp   LISTEN 0      1    BOXRAY_TEST_SECRET          *:*\ntcp   LISTEN 0      1      1.2.3.4:99999          *:*\n"
+    "stdout": "tcp   LISTEN 0      1    192.0.2.5:82  *:* users:((\"\",pid=12,fd=3)\",pid=9000,fd=3),(\",pid=13,\",pid=9001,fd=3))\nudp   UNCONN 0      0       127.0.0.53%lo:53         0.0.0.0:*    users:((\"systemd-resolve\",pid=300,fd=14))\nudp   UNCONN 0      0      [fe80::1]%eth0:546           [::]:*\ntcp   LISTEN 0      4096                *:631              *:*    users:((\"cupsd\",pid=700,fd=7),(\"systemd\",pid=1,fd=90))\ntcp   LISTEN 0      4096                *:111              *:*    users:((\"systemd\",pid=1,fd=91))\ntcp   ESTAB  0      0      [::ffff:10.0.0.2]:443 [::ffff:192.0.2.7]:50000 users:((\"caddy\",pid=800,fd=9))\ntcp   TIME-WAIT 0   0             10.0.0.2:22        10.0.0.9:50001\nBOXRAY_TEST_SECRET\ntcp   LISTEN 0      1    BOXRAY_TEST_SECRET          *:*\ntcp   LISTEN 0      1      192.0.2.4:99999          *:*\n"
   },
   {
     "args": [
       "sh",
       "-c",
-      "command -v nsenter >/dev/null || exit 127\nfor d in /proc/[0-9]*; do\n\t[ \"$d/ns/net\" -ef /proc/self/ns/net ] && continue\n\tns=$(readlink \"$d/ns/net\") || continue\n\tcase $seen in *\" $ns \"*) continue ;; esac\n\tgrep -qE '[0-9a-f]{64}' \"$d/cgroup\" || continue\n\tseen=\"$seen $ns \"\n\tprintf '@ '; tr '\\n' ',' < \"$d/cgroup\"; echo\n\tnsenter --net=\"$d/ns/net\" ss -H -a -n -t -u -p\ndone 2>/dev/null\n:"
+      "command -v nsenter >/dev/null || exit 127\nfor d in /proc/[0-9]*; do\n\t[ \"$d/ns/net\" -ef /proc/self/ns/net ] && continue\n\tns=$(readlink \"$d/ns/net\") || continue\n\tcase $seen in *\" $ns \"*) continue ;; esac\n\tgrep -qE '[0-9a-f]{64}' \"$d/cgroup\" || continue\n\tcgroup=$(tr '\\n' ',' < \"$d/cgroup\") &&\n\t\tsockets=$(nsenter --net=\"$d/ns/net\" ss -H -a -n -t -u -p) || { echo '!'; continue; }\n\tseen=\"$seen $ns \"; count=$((count + 1))\n\t[ \"$count\" -gt 500 ] && { echo '!limit'; break; }\n\tprintf '@ %s\\n%s\\n' \"$cgroup\" \"$sockets\"\ndone 2>/dev/null\n:"
     ],
     "error": "not_exist"
   }

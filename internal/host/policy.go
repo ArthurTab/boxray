@@ -22,10 +22,13 @@ var policy = map[string]func(args []string) bool{
 		"-e -o pid=,ppid=,user:64=,cgroup:512=,comm=",
 		"-o pid=,ppid=,user=,comm=", // BusyBox
 	),
-	"ss":        exactly("-H -a -n -t -u -p"),
-	"systemctl": exactly("show --no-pager -p Id,LoadState,SubState,MainPID,Description,Triggers -- *.service *.socket *.timer"),
+	"ss": exactly("-H -a -n -t -u -p"),
+	"systemctl": exactly(
+		"show --no-pager -p Id,LoadState,SubState,MainPID,Triggers -- *.service *.socket *.timer",
+		"show --no-pager -p Id,ActiveState -- docker.service docker.socket",
+	),
 	"docker": func(args []string) bool {
-		return exactly("ps -aq --no-trunc")(args) || isContainerInspect(args)
+		return exactly("--host unix:///var/run/docker.sock ps -aq --no-trunc")(args) || isContainerInspect(args)
 	},
 	"sh": func(args []string) bool {
 		return slices.Equal(args, []string{"-c", NamespaceSocketsScript})
@@ -44,6 +47,11 @@ func exactly(allowed ...string) func([]string) bool {
 // over SSH. It prints "@ " and the cgroup of one process of the namespace, then
 // the output of ss. It needs root to look at the processes of other users.
 //
+// It prints "!" when it cannot enter a namespace, then tries again with the next
+// process of that namespace: the first one may just have exited. It prints
+// "!limit" when it stops early: each ss reads all of /proc, and a user could
+// create namespaces until the collector runs out of time.
+//
 // `[ -ef ]` skips the processes of the machine's own namespace, usually most of
 // them, without starting a program for each.
 const NamespaceSocketsScript = `command -v nsenter >/dev/null || exit 127
@@ -52,9 +60,11 @@ for d in /proc/[0-9]*; do
 	ns=$(readlink "$d/ns/net") || continue
 	case $seen in *" $ns "*) continue ;; esac
 	grep -qE '[0-9a-f]{64}' "$d/cgroup" || continue
-	seen="$seen $ns "
-	printf '@ '; tr '\n' ',' < "$d/cgroup"; echo
-	nsenter --net="$d/ns/net" ss -H -a -n -t -u -p
+	cgroup=$(tr '\n' ',' < "$d/cgroup") &&
+		sockets=$(nsenter --net="$d/ns/net" ss -H -a -n -t -u -p) || { echo '!'; continue; }
+	seen="$seen $ns "; count=$((count + 1))
+	[ "$count" -gt 500 ] && { echo '!limit'; break; }
+	printf '@ %s\n%s\n' "$cgroup" "$sockets"
 done 2>/dev/null
 :`
 
@@ -70,7 +80,7 @@ const ContainerInspectFormat = `{"id":{{json .Id}},"name":{{json .Name}},"image"
 var containerID = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
 func isContainerInspect(args []string) bool {
-	want := []string{"inspect", "--type", "container", "--format", ContainerInspectFormat, "--"}
+	want := []string{"--host", "unix:///var/run/docker.sock", "inspect", "--type", "container", "--format", ContainerInspectFormat, "--"}
 	if len(args) <= len(want) || !slices.Equal(args[:len(want)], want) {
 		return false
 	}

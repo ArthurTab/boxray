@@ -22,7 +22,7 @@
     {
       "Level": "warning",
       "Code": "parse_error",
-      "Message": "docker inspect: 2 containers were not understood"
+      "Message": "docker inspect: 3 containers were not fully understood"
     }
   ]
 }

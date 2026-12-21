@@ -52,7 +52,7 @@ func TestWithContextDoesNotWait(t *testing.T) {
 func TestPolicyRejects(t *testing.T) {
 	l := newLocal(Options{})
 	id := strings.Repeat("a", 64)
-	inspect := []string{"docker", "inspect", "--type", "container", "--format", ContainerInspectFormat, "--"}
+	inspect := []string{"docker", "--host", "unix:///var/run/docker.sock", "inspect", "--type", "container", "--format", ContainerInspectFormat, "--"}
 	if err := CheckPolicy(append(slices.Clone(inspect), id)); err != nil {
 		t.Error(err)
 	}
@@ -64,6 +64,7 @@ func TestPolicyRejects(t *testing.T) {
 		{"docker", "exec", id, "sh"},
 		{"docker", "inspect", id}, // would print the environment
 		inspect,
+		{"docker", "--host", "tcp://192.0.2.1:2375", "ps", "-aq", "--no-trunc"},
 		append(slices.Clone(inspect), id, "--size"),
 		append(slices.Clone(inspect), "-f", id),
 	} {

@@ -5,10 +5,10 @@ import (
 	"strings"
 )
 
-// containerCgroup finds the ID in "docker-<id>.scope", "/docker/<id>" or
-// "libpod-<id>.scope", but not in "libpod-conmon-<id>.scope", which holds the
+// containerCgroup finds the ID in "docker-<id>.scope", "/docker/<id>",
+// "libpod-<id>.scope" or "slice:cri-containerd:<id>", but not in "libpod-conmon-<id>.scope", which holds the
 // monitor that Podman runs outside the container.
-var containerCgroup = regexp.MustCompile(`(?:^|[^n]-|/)([0-9a-f]{64})(?:$|[./,])`)
+var containerCgroup = regexp.MustCompile(`(?:^|[^n]-|[/:])([0-9a-f]{64})(?:$|[./,])`)
 
 // CgroupOwner returns the container or, failing that, the systemd unit that a
 // process belongs to. cgroup is the content of /proc/<pid>/cgroup with its lines

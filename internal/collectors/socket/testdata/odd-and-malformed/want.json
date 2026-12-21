@@ -4,6 +4,17 @@
     {
       "Listener": {
         "Endpoint": {
+          "Host": "192.0.2.5",
+          "Port": 82,
+          "Vantage": ""
+        },
+        "Protocol": "tcp",
+        "PID": 9000
+      }
+    },
+    {
+      "Listener": {
+        "Endpoint": {
           "Host": "127.0.0.53",
           "Port": 53,
           "Vantage": ""

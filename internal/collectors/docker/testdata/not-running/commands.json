@@ -1,7 +1,24 @@
 [
   {
     "args": [
+      "systemctl",
+      "show",
+      "--no-pager",
+      "-p",
+      "Id,ActiveState",
+      "--",
+      "docker.service",
+      "docker.socket"
+    ],
+    "stdout": "",
+    "stderr": "System has not been booted with systemd as init system (PID 1). Can't operate.\nFailed to connect to system scope bus via local transport: Host is down\n",
+    "exit_code": 1
+  },
+  {
+    "args": [
       "docker",
+      "--host",
+      "unix:///var/run/docker.sock",
       "ps",
       "-aq",
       "--no-trunc"

@@ -1,0 +1,11 @@
+{
+  "status": "partial",
+  "facts": null,
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "not_running",
+      "Message": "the Docker daemon is stopped, and asking it for its containers would start it"
+    }
+  ]
+}

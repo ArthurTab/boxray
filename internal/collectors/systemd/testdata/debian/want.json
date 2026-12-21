@@ -4,7 +4,6 @@
     {
       "Unit": {
         "Name": "dpkg-db-backup.timer",
-        "Description": "Daily dpkg database backup timer",
         "State": "waiting",
         "MainPID": 0,
         "Triggers": [
@@ -15,7 +14,6 @@
     {
       "Unit": {
         "Name": "cron.service",
-        "Description": "Regular background program processing daemon",
         "State": "running",
         "MainPID": 79,
         "Triggers": []
@@ -24,7 +22,6 @@
     {
       "Unit": {
         "Name": "dbus.socket",
-        "Description": "D-Bus System Message Bus Socket",
         "State": "running",
         "MainPID": 0,
         "Triggers": [
@@ -35,7 +32,6 @@
     {
       "Unit": {
         "Name": "docker.service",
-        "Description": "Docker Application Container Engine",
         "State": "running",
         "MainPID": 230,
         "Triggers": []
@@ -44,7 +40,6 @@
     {
       "Unit": {
         "Name": "docker.socket",
-        "Description": "Docker Socket for the API",
         "State": "running",
         "MainPID": 0,
         "Triggers": [
@@ -55,7 +50,6 @@
     {
       "Unit": {
         "Name": "nginx.service",
-        "Description": "A high performance web server and a reverse proxy server",
         "State": "running",
         "MainPID": 123,
         "Triggers": []
@@ -64,7 +58,6 @@
     {
       "Unit": {
         "Name": "isolated.service",
-        "Description": "Isolated",
         "State": "running",
         "MainPID": 82,
         "Triggers": []

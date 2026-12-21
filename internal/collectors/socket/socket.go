@@ -40,7 +40,7 @@ func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Res
 	if out.ExitCode != 0 {
 		return res, fmt.Errorf("ss: exit code %d", out.ExitCode)
 	}
-	facts, bad := parse(out.Stdout)
+	facts, bad, _ := parse(out.Stdout)
 	res.Facts = facts
 
 	if in.Host.Info().Elevated {
@@ -51,9 +51,20 @@ func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Res
 		case err != nil:
 			return res, err
 		default:
-			facts, badInside := parse(out.Stdout)
+			facts, badInside, unknown := parse(out.Stdout)
 			res.Facts = append(res.Facts, facts...)
 			bad += badInside
+			entered := strings.HasPrefix(string(out.Stdout), "@ ") || strings.Contains(string(out.Stdout), "\n@ ")
+			if strings.Contains(string(out.Stdout), "\n!limit\n") {
+				diagnose(collector.LevelWarning, "timeout", "too many network namespaces: the sockets of some containers are unknown")
+			}
+			// One failure is normal, when a process exits meanwhile.
+			if out.ExitCode != 0 || !entered && len(out.Stdout) > 0 {
+				diagnose(collector.LevelWarning, "permission_denied", "cannot enter the network namespaces of containers: their sockets are unknown")
+			}
+			if unknown > 0 {
+				diagnose(collector.LevelWarning, "unresolved_value", fmt.Sprintf("the sockets of %d network namespaces were ignored: their container is unknown", unknown))
+			}
 		}
 	} else {
 		// Not a warning: there may be no container at all.
@@ -82,23 +93,34 @@ func ownerless(facts []fact.Fact) int {
 }
 
 // parse reads the output of ss, or of host.NamespaceSocketsScript, where a line
-// starting with "@" announces the container of the lines that follow.
+// starting with "@" announces the container of the lines that follow. When it
+// names none, they are skipped: without a Vantage they would look like sockets of
+// the machine. unknown counts these sections.
 //
 // ponytail: containers that share a namespace all get the ID of one of them as
 // Vantage. The PID still tells them apart.
-func parse(data []byte) (facts []fact.Fact, bad int) {
-	vantage := ""
+func parse(data []byte) (facts []fact.Fact, bad, unknown int) {
+	vantage, skip := "", false
 	for line := range strings.Lines(string(data)) {
-		if cgroup, ok := strings.CutPrefix(line, "@ "); ok {
+		// ss prints the names of processes raw, newlines included, so a name can
+		// start a line. With 15 bytes it cannot hold the ID that every real
+		// header has.
+		if cgroup, ok := strings.CutPrefix(line, "@ "); ok && hasID.MatchString(cgroup) {
 			_, vantage = collector.CgroupOwner(strings.TrimSpace(cgroup))
+			skip = vantage == ""
+			if skip {
+				unknown++
+			}
 			continue
 		}
 		// Netid State Recv-Q Send-Q Local:Port Peer:Port [users:(...)]
+		// Some versions leave no space before the last column.
+		line, users, _ := strings.Cut(line, "users:(")
 		fields := strings.Fields(line)
-		if len(fields) == 0 {
+		if len(fields) == 0 || skip || strings.HasPrefix(fields[0], "!") {
 			continue
 		}
-		if len(fields) < 6 {
+		if len(fields) < 6 || strings.Contains(line, `"`) {
 			bad++
 			continue
 		}
@@ -108,7 +130,7 @@ func parse(data []byte) (facts []fact.Fact, bad int) {
 			bad++
 			continue
 		}
-		pid := owner(strings.Join(fields[6:], " "))
+		pid := owner(users)
 		switch state {
 		case "LISTEN", "UNCONN": // a UDP socket never listens, it is unconnected
 			facts = append(facts, fact.Listener{Endpoint: local, Protocol: protocol, PID: pid})
@@ -122,7 +144,7 @@ func parse(data []byte) (facts []fact.Fact, bad int) {
 		}
 		// Other states are connections being opened or closed.
 	}
-	return facts, bad
+	return facts, bad, unknown
 }
 
 // endpoint parses "0.0.0.0:80", "[::1]:80", "*:80" and "127.0.0.53%lo:53".
@@ -139,7 +161,12 @@ func endpoint(s, vantage string) (fact.Endpoint, bool) {
 	return fact.Endpoint{Host: strings.Trim(address, "[]"), Port: uint16(port), Vantage: vantage}, true
 }
 
-var pidField = regexp.MustCompile(`,pid=(\d+),`)
+var (
+	hasID = regexp.MustCompile(`[0-9a-f]{64}`)
+	// A name may imitate an entry, such as `",pid=1,fd=3)`. Taking the longest
+	// one of at most 15 bytes always ends at the real PID.
+	user = regexp.MustCompile(`\("(?s:.{0,15})",pid=(\d+),fd=\d+\)`)
+)
 
 // owner picks one of the processes that share a socket: the oldest, usually the
 // parent of the workers. systemd also holds the sockets it opened for a service,
@@ -149,7 +176,7 @@ var pidField = regexp.MustCompile(`,pid=(\d+),`)
 // parent would be exact, but only the process collector knows it.
 func owner(users string) int {
 	best := 0
-	for _, m := range pidField.FindAllStringSubmatch(users, -1) {
+	for _, m := range user.FindAllStringSubmatch(users, -1) {
 		pid, err := strconv.Atoi(m[1])
 		if err == nil && (best == 0 || best == 1 || pid != 1 && pid < best) {
 			best = pid

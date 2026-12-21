@@ -5,12 +5,12 @@
       "show",
       "--no-pager",
       "-p",
-      "Id,LoadState,SubState,MainPID,Description,Triggers",
+      "Id,LoadState,SubState,MainPID,Triggers",
       "--",
       "*.service",
       "*.socket",
       "*.timer"
     ],
-    "stdout": "Description=BOXRAY_TEST_SECRET\n\nId=a.service\nMainPID=BOXRAY_TEST_SECRET\n\nBOXRAY_TEST_SECRET\n\nId=ok.service\nDescription=a=b\nMainPID=5\nSubState=running\nTriggers=\nEnvironment=BOXRAY_TEST_SECRET\n"
+    "stdout": "Triggers=BOXRAY_TEST_SECRET\n\nId=a.service\nMainPID=BOXRAY_TEST_SECRET\n\nBOXRAY_TEST_SECRET\n\nId=ok.service\nMainPID=5\nSubState=running\nTriggers=\nEnvironment=BOXRAY_TEST_SECRET\n"
   }
 ]

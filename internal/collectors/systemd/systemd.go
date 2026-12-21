@@ -15,9 +15,9 @@ import (
 )
 
 // Only the listed properties are requested: Environment and ExecStart hold
-// secrets.
+// secrets. So does Description, which systemd-run sets to the command line.
 var show = []string{
-	"systemctl", "show", "--no-pager", "-p", "Id,LoadState,SubState,MainPID,Description,Triggers",
+	"systemctl", "show", "--no-pager", "-p", "Id,LoadState,SubState,MainPID,Triggers",
 	"--", "*.service", "*.socket", "*.timer",
 }
 
@@ -84,11 +84,10 @@ func parse(data []byte) (facts []fact.Fact, bad int) {
 			continue // mentioned by another unit, but not installed
 		}
 		facts = append(facts, fact.Unit{
-			Name:        p["Id"],
-			Description: p["Description"],
-			State:       p["SubState"],
-			MainPID:     pid,
-			Triggers:    strings.Fields(p["Triggers"]),
+			Name:     p["Id"],
+			State:    p["SubState"],
+			MainPID:  pid,
+			Triggers: strings.Fields(p["Triggers"]),
 		})
 	}
 	return facts, bad

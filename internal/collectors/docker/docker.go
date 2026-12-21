@@ -18,6 +18,14 @@ import (
 	"github.com/ArthurTab/boxray/internal/host"
 )
 
+// The socket is explicit because docker would otherwise follow DOCKER_HOST or the
+// current context of the user, which may be another machine.
+var command = []string{"docker", "--host", "unix:///var/run/docker.sock"}
+
+// batch keeps the IDs of one command below the 128 KiB that Linux allows for an
+// argument: over SSH, the whole command line is one.
+const batch = 1000
+
 type Collector struct{}
 
 func New() Collector { return Collector{} }
@@ -28,7 +36,14 @@ func (Collector) Info() collector.Info {
 
 func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Result, error) {
 	var res collector.Result
-	list, err := in.Host.Run(ctx, host.Command{Args: []string{"docker", "ps", "-aq", "--no-trunc"}, Privileged: true})
+	if stopped(ctx, in.Host) {
+		res.Diagnostics = append(res.Diagnostics, collector.Diagnostic{
+			Level: collector.LevelWarning, Code: "not_running",
+			Message: "the Docker daemon is stopped, and asking it for its containers would start it",
+		})
+		return res, nil
+	}
+	list, err := in.Host.Run(ctx, host.Command{Args: slices.Concat(command, []string{"ps", "-aq", "--no-trunc"}), Privileged: true})
 	if errors.Is(err, fs.ErrNotExist) {
 		return res, collector.ErrAbsent
 	}
@@ -38,30 +53,54 @@ func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Res
 	if list.ExitCode != 0 {
 		return res, failure(list)
 	}
-	ids := strings.Fields(string(list.Stdout))
-	if len(ids) == 0 {
-		return res, nil
-	}
 
-	inspect := []string{"docker", "inspect", "--type", "container", "--format", host.ContainerInspectFormat, "--"}
-	out, err := in.Host.Run(ctx, host.Command{Args: append(inspect, ids...), Privileged: true})
-	if err != nil {
-		return res, err
-	}
-	facts, bad := parse(out.Stdout)
-	res.Facts = facts
-	// A container removed since the first command is an error to docker, which
-	// still describes the others.
-	if out.ExitCode != 0 && !strings.Contains(string(out.Stderr), "No such container") {
-		return res, failure(out)
+	inspect := []string{"inspect", "--type", "container", "--format", host.ContainerInspectFormat, "--"}
+	bad := 0
+	for ids := range slices.Chunk(strings.Fields(string(list.Stdout)), batch) {
+		out, err := in.Host.Run(ctx, host.Command{Args: slices.Concat(command, inspect, ids), Privileged: true})
+		if err != nil {
+			return res, err
+		}
+		facts, n := parse(out.Stdout)
+		res.Facts = append(res.Facts, facts...)
+		bad += n
+		// A container removed since the first command is an error to docker, which
+		// still describes the others.
+		if out.ExitCode != 0 && !strings.Contains(string(out.Stderr), "No such container") {
+			return res, failure(out)
+		}
 	}
 	if bad > 0 {
 		res.Diagnostics = append(res.Diagnostics, collector.Diagnostic{
 			Level: collector.LevelWarning, Code: "parse_error",
-			Message: fmt.Sprintf("docker inspect: %d containers were not understood", bad),
+			Message: fmt.Sprintf("docker inspect: %d containers were not fully understood", bad),
 		})
 	}
 	return res, nil
+}
+
+// stopped tells whether systemd holds the socket of a daemon that is not running.
+// Any connection to that socket would start the daemon, and with it containers.
+// Without systemd, or without that socket, connecting starts nothing.
+func stopped(ctx context.Context, h host.Host) bool {
+	out, err := h.Run(ctx, host.Command{Args: []string{
+		"systemctl", "show", "--no-pager", "-p", "Id,ActiveState", "--", "docker.service", "docker.socket",
+	}})
+	if err != nil || out.ExitCode != 0 {
+		return false
+	}
+	active := func(unit string) bool {
+		for block := range strings.SplitSeq(string(out.Stdout), "\n\n") {
+			lines := strings.Split(strings.TrimSpace(block), "\n")
+			if slices.Contains(lines, "Id="+unit) {
+				return slices.ContainsFunc(lines, func(l string) bool {
+					return l == "ActiveState=active" || l == "ActiveState=activating" || l == "ActiveState=reloading"
+				})
+			}
+		}
+		return false
+	}
+	return active("docker.socket") && !active("docker.service")
 }
 
 func failure(out host.Output) error {
@@ -113,18 +152,26 @@ func parse(data []byte) (facts []fact.Fact, bad int) {
 			Service: c.Service,
 			HostNet: c.NetworkMode == "host",
 		}
+		understood := true
 		for port, bindings := range c.Ports {
 			number, protocol, _ := strings.Cut(port, "/")
 			inside, err := strconv.ParseUint(number, 10, 16)
 			for _, b := range bindings {
+				if b.HostPort == "" {
+					continue // not bound yet
+				}
 				outside, err2 := strconv.ParseUint(b.HostPort, 10, 16)
 				if err != nil || err2 != nil {
-					continue // not bound yet
+					understood = false
+					continue
 				}
 				f.Ports = append(f.Ports, fact.PortMapping{
 					HostIP: b.HostIP, HostPort: uint16(outside), ContainerPort: uint16(inside), Protocol: protocol,
 				})
 			}
+		}
+		if !understood {
+			bad++
 		}
 		slices.SortFunc(f.Ports, func(a, b fact.PortMapping) int {
 			return cmp.Or(cmp.Compare(a.HostPort, b.HostPort), cmp.Compare(a.Protocol, b.Protocol), cmp.Compare(a.HostIP, b.HostIP))

@@ -1,0 +1,15 @@
+[
+  {
+    "args": [
+      "systemctl",
+      "show",
+      "--no-pager",
+      "-p",
+      "Id,ActiveState",
+      "--",
+      "docker.service",
+      "docker.socket"
+    ],
+    "stdout": "Id=docker.service\nActiveState=inactive\n\nId=docker.socket\nActiveState=active\n"
+  }
+]

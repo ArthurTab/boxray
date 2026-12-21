@@ -24,7 +24,7 @@ func fixture(t *testing.T) (*Host, *recorder) {
 	t.Helper()
 	dir := t.TempDir()
 	for name, content := range map[string]string{
-		"commands.json": `[{"args": ["docker", "ps", "-aq", "--no-trunc"], "stdout": "out", "stderr": "err", "exit_code": 2},
+		"commands.json": `[{"args": ["docker", "--host", "unix:///var/run/docker.sock", "ps", "-aq", "--no-trunc"], "stdout": "out", "stderr": "err", "exit_code": 2},
 			{"args": ["ss", "-H", "-a", "-n", "-t", "-u", "-p"], "error": "not_exist"}]`,
 		"errors.json":              `{"/etc/secret": "permission", "/etc/none.d": "not_exist", "c1:/x": "permission"}`,
 		"root/etc/app/a.conf":      "host",
@@ -54,7 +54,7 @@ func TestDeclared(t *testing.T) {
 	ctx := t.Context()
 	c1 := h.ContainerFS("docker", "c1")
 
-	out, err := h.Run(ctx, host.Command{Args: strings.Fields("docker ps -aq --no-trunc")})
+	out, err := h.Run(ctx, host.Command{Args: strings.Fields("docker --host unix:///var/run/docker.sock ps -aq --no-trunc")})
 	if err != nil || string(out.Stdout) != "out" || string(out.Stderr) != "err" || out.ExitCode != 2 {
 		t.Errorf("Run: %+v, %v", out, err)
 	}

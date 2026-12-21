@@ -60,6 +60,9 @@ func TestAttribution(t *testing.T) {
 		t.Error("no listener found")
 	}
 	for _, l := range listeners {
+		if v := l.Endpoint.Vantage; v != "" && containers[v] == "" {
+			t.Errorf("%s %+v is inside an unknown container", l.Protocol, l.Endpoint)
+		}
 		p, ok := processes[l.PID]
 		if !ok {
 			t.Errorf("%s %+v has no known owner (PID %d)", l.Protocol, l.Endpoint, l.PID)

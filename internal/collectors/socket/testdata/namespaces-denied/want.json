@@ -1,0 +1,23 @@
+{
+  "status": "partial",
+  "facts": [
+    {
+      "Listener": {
+        "Endpoint": {
+          "Host": "192.0.2.1",
+          "Port": 80,
+          "Vantage": ""
+        },
+        "Protocol": "tcp",
+        "PID": 5
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "permission_denied",
+      "Message": "cannot enter the network namespaces of containers: their sockets are unknown"
+    }
+  ]
+}

@@ -4,7 +4,6 @@
     {
       "Unit": {
         "Name": "ok.service",
-        "Description": "a=b",
         "State": "running",
         "MainPID": 5,
         "Triggers": []
