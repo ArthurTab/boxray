@@ -1,0 +1,36 @@
+{
+  "status": "partial",
+  "facts": [
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "apache2.service"
+        },
+        "Hosts": [
+          "ok.example.com"
+        ],
+        "Path": "/",
+        "Upstreams": [
+          {
+            "Host": "localhost",
+            "Port": 1,
+            "Vantage": ""
+          }
+        ]
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "parse_error",
+      "Message": "apache2 in apache2.service: its configuration was not fully understood"
+    },
+    {
+      "Level": "warning",
+      "Code": "unresolved_value",
+      "Message": "apache2 in apache2.service: 1 of its configuration files could not be found or included"
+    }
+  ]
+}

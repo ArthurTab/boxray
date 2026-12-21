@@ -1,0 +1,11 @@
+{
+  "status": "partial",
+  "facts": null,
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "permission_denied",
+      "Message": "apache2 in apache2.service: its configuration is not readable"
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "/etc/apache2/apache2.conf": "not_exist",
+  "/etc/httpd/conf/httpd.conf": "not_exist",
+  "/usr/local/apache2/conf/httpd.conf": "not_exist",
+  "/etc/apache2/httpd.conf": "not_exist"
+}
