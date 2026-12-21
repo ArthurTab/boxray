@@ -1,0 +1,165 @@
+[
+  {
+    "Process": {
+      "PID": 68740,
+      "PPID": 1,
+      "Name": "traefik",
+      "ContainerID": "1111111111111111111111111111111111111111111111111111111111111111"
+    }
+  },
+  {
+    "Process": {
+      "PID": 9,
+      "PPID": 1,
+      "Name": "traefik",
+      "Unit": "traefik.service"
+    }
+  },
+  {
+    "Container": {
+      "ID": "1111111111111111111111111111111111111111111111111111111111111111",
+      "Name": "traefik",
+      "Image": "traefik:v3.6",
+      "Runtime": "docker",
+      "State": "running",
+      "PID": 68740,
+      "Project": "",
+      "Service": "",
+      "Ports": [
+        {
+          "HostIP": "0.0.0.0",
+          "HostPort": 8090,
+          "ContainerPort": 80,
+          "Protocol": "tcp"
+        },
+        {
+          "HostIP": "::",
+          "HostPort": 8090,
+          "ContainerPort": 80,
+          "Protocol": "tcp"
+        }
+      ],
+      "Networks": [
+        {
+          "Name": "front",
+          "IP": "172.20.0.2",
+          "Aliases": [
+            "111111111111",
+            "traefik"
+          ]
+        }
+      ],
+      "HostNet": false,
+      "Exposed": [
+        80
+      ],
+      "Labels": null
+    }
+  },
+  {
+    "Container": {
+      "ID": "1414141414141414141414141414141414141414141414141414141414141414",
+      "Name": "whoami",
+      "Image": "traefik/whoami",
+      "Runtime": "docker",
+      "State": "running",
+      "PID": 68841,
+      "Project": "",
+      "Service": "",
+      "Ports": null,
+      "Networks": [
+        {
+          "Name": "back",
+          "IP": "172.21.0.2",
+          "Aliases": [
+            "141414141414",
+            "whoami"
+          ]
+        },
+        {
+          "Name": "front",
+          "IP": "172.20.0.3",
+          "Aliases": [
+            "141414141414",
+            "whoami"
+          ]
+        }
+      ],
+      "HostNet": false,
+      "Exposed": [
+        80
+      ],
+      "Labels": {
+        "traefik.docker.network": "front",
+        "traefik.enable": "true",
+        "traefik.http.routers.who.rule": "(Host(`who.example.com`) || Host(`www.who.example.com`)) && PathPrefix(`/api`)"
+      }
+    }
+  },
+  {
+    "Container": {
+      "ID": "1818181818181818181818181818181818181818181818181818181818181818",
+      "Name": "multi",
+      "Image": "traefik/whoami",
+      "Runtime": "docker",
+      "State": "running",
+      "PID": 68923,
+      "Project": "",
+      "Service": "",
+      "Ports": null,
+      "Networks": [
+        {
+          "Name": "front",
+          "IP": "172.20.0.4",
+          "Aliases": [
+            "181818181818",
+            "multi"
+          ]
+        }
+      ],
+      "HostNet": false,
+      "Exposed": [
+        80
+      ],
+      "Labels": {
+        "traefik.http.routers.a.rule": "Host(`a.example.com`)",
+        "traefik.http.routers.a.service": "sa",
+        "traefik.http.routers.h.rule": "Host(`h.example.com`) && Header()",
+        "traefik.http.routers.h.service": "sb",
+        "traefik.http.services.sa.loadbalancer.server.port": "8080",
+        "traefik.http.services.sb.loadbalancer.server.port": "8081"
+      }
+    }
+  },
+  {
+    "Container": {
+      "ID": "1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a",
+      "Name": "off",
+      "Image": "traefik/whoami",
+      "Runtime": "docker",
+      "State": "running",
+      "PID": 68994,
+      "Project": "",
+      "Service": "",
+      "Ports": null,
+      "Networks": [
+        {
+          "Name": "front",
+          "IP": "172.20.0.5",
+          "Aliases": [
+            "1a1a1a1a1a1a",
+            "off"
+          ]
+        }
+      ],
+      "HostNet": false,
+      "Exposed": [
+        80
+      ],
+      "Labels": {
+        "traefik.enable": "false",
+        "traefik.http.routers.off.rule": "Host(`off.example.com`)"
+      }
+    }
+  }
+]

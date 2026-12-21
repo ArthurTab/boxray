@@ -1,0 +1,8 @@
+[
+  {
+    "address": "127.0.0.1:8080",
+    "path": "/api/http/routers",
+    "status": 200,
+    "body": "[{\"name\": BOXRAY_TEST_SECRET"
+  }
+]

@@ -1,0 +1,16 @@
+{
+  "status": "partial",
+  "facts": null,
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "unresolved_value",
+      "Message": "traefik in traefik.service: several Traefik run without an available API: which one uses the labels of containers is not known"
+    },
+    {
+      "Level": "warning",
+      "Code": "unresolved_value",
+      "Message": "traefik in container traefik: several Traefik run without an available API: which one uses the labels of containers is not known"
+    }
+  ]
+}

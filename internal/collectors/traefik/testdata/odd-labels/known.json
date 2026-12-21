@@ -1,0 +1,271 @@
+[
+  {
+    "Process": {
+      "PID": 7,
+      "PPID": 1,
+      "Name": "traefik",
+      "Unit": "traefik.service"
+    }
+  },
+  {
+    "Listener": {
+      "Endpoint": {
+        "Host": "127.0.0.1",
+        "Port": 8080
+      },
+      "Protocol": "tcp",
+      "PID": 66
+    }
+  },
+  {
+    "Listener": {
+      "Endpoint": {
+        "Host": "*",
+        "Port": 80
+      },
+      "Protocol": "tcp",
+      "PID": 7
+    }
+  },
+  {
+    "Container": {
+      "ID": "0101010101010101010101010101010101010101010101010101010101010101",
+      "Name": "c1",
+      "Runtime": "docker",
+      "PID": 101,
+      "Networks": [],
+      "Labels": {
+        "traefik.http.routers.hostnet.rule": "Host(`hostnet.example.com`)"
+      },
+      "HostNet": true,
+      "Exposed": [
+        9000,
+        8000
+      ]
+    }
+  },
+  {
+    "Container": {
+      "ID": "0202020202020202020202020202020202020202020202020202020202020202",
+      "Name": "c2",
+      "Runtime": "docker",
+      "PID": 102,
+      "Networks": [
+        {
+          "Name": "n",
+          "IP": "172.18.0.2"
+        }
+      ],
+      "Labels": {
+        "traefik.http.routers.replica.rule": "Host(`r.example.com`)"
+      },
+      "Exposed": [
+        80
+      ]
+    }
+  },
+  {
+    "Container": {
+      "ID": "0303030303030303030303030303030303030303030303030303030303030303",
+      "Name": "c3",
+      "Runtime": "docker",
+      "PID": 103,
+      "Networks": [
+        {
+          "Name": "n",
+          "IP": "172.18.0.3"
+        }
+      ],
+      "Labels": {
+        "traefik.http.routers.replica.rule": "Host(`r.example.com`)"
+      },
+      "Exposed": [
+        80
+      ]
+    }
+  },
+  {
+    "Container": {
+      "ID": "0404040404040404040404040404040404040404040404040404040404040404",
+      "Name": "c4",
+      "Runtime": "docker",
+      "PID": 104,
+      "Networks": [
+        {
+          "Name": "n",
+          "IP": "172.18.0.4"
+        }
+      ],
+      "Labels": {
+        "traefik.http.routers.two.rule": "Host(`two.example.com`)",
+        "traefik.http.services.a.loadbalancer.server.port": "1",
+        "traefik.http.services.b.loadbalancer.server.port": "2"
+      }
+    }
+  },
+  {
+    "Container": {
+      "ID": "0505050505050505050505050505050505050505050505050505050505050505",
+      "Name": "c5",
+      "Runtime": "docker",
+      "PID": 105,
+      "Networks": [
+        {
+          "Name": "n",
+          "IP": "172.18.0.5"
+        }
+      ],
+      "Labels": {
+        "traefik.http.routers.file.rule": "Host(`file.example.com`)",
+        "traefik.http.routers.file.service": "app@file",
+        "traefik.http.routers.dash.rule": "Host(`dash.example.com`)",
+        "traefik.http.routers.dash.service": "api@internal"
+      }
+    }
+  },
+  {
+    "Container": {
+      "ID": "0606060606060606060606060606060606060606060606060606060606060606",
+      "Name": "c6",
+      "Runtime": "docker",
+      "PID": 106,
+      "Networks": [
+        {
+          "Name": "n",
+          "IP": "172.18.0.6"
+        }
+      ],
+      "Labels": {
+        "traefik.enable": "true"
+      }
+    }
+  },
+  {
+    "Container": {
+      "ID": "0707070707070707070707070707070707070707070707070707070707070707",
+      "Name": "c7",
+      "Runtime": "docker",
+      "PID": 107,
+      "Networks": [
+        {
+          "Name": "n",
+          "IP": "172.18.0.7"
+        }
+      ],
+      "Labels": {
+        "traefik.http.routers.noport.rule": "Host(`noport.example.com`)"
+      }
+    }
+  },
+  {
+    "Container": {
+      "ID": "0808080808080808080808080808080808080808080808080808080808080808",
+      "Name": "c8",
+      "Runtime": "docker",
+      "PID": 108,
+      "Networks": [
+        {
+          "Name": "n",
+          "IP": "172.18.0.8"
+        }
+      ],
+      "Labels": {
+        "traefik.http.routers.url.rule": "Host(`url.example.com`)",
+        "traefik.http.routers.url.service": "u",
+        "traefik.http.services.u.loadbalancer.server.url": ""
+      }
+    }
+  },
+  {
+    "Container": {
+      "ID": "0909090909090909090909090909090909090909090909090909090909090909",
+      "Name": "c9",
+      "Runtime": "docker",
+      "PID": 109,
+      "Networks": [
+        {
+          "Name": "n",
+          "IP": "172.18.0.9"
+        }
+      ],
+      "Labels": {
+        "traefik.http.routers.regex.rule": "HostRegexp(`^.+\\.example\\.com$`) || !Host(`not.example.com`)"
+      },
+      "Exposed": [
+        80
+      ]
+    }
+  },
+  {
+    "Container": {
+      "ID": "0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+      "Name": "c10",
+      "Runtime": "docker",
+      "PID": 110,
+      "Networks": [
+        {
+          "Name": "n",
+          "IP": "172.18.0.10"
+        }
+      ],
+      "Labels": {
+        "traefik.http.routers.broken.rule": "Host(`BOXRAY_TEST_SECRET`"
+      },
+      "Exposed": [
+        80
+      ]
+    }
+  },
+  {
+    "Container": {
+      "ID": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+      "Name": "c11",
+      "Runtime": "docker",
+      "PID": 0,
+      "Networks": [
+        {
+          "Name": "n",
+          "IP": "172.18.0.11"
+        }
+      ],
+      "Labels": {
+        "traefik.http.routers.stopped.rule": "Host(`stopped.example.com`)"
+      }
+    }
+  },
+  {
+    "Container": {
+      "ID": "0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c",
+      "Name": "c12",
+      "Runtime": "docker",
+      "PID": 112,
+      "Networks": [],
+      "Labels": {
+        "traefik.http.routers.shared.rule": "Host(`shared.example.com`)"
+      },
+      "Exposed": [
+        80
+      ]
+    }
+  },
+  {
+    "Container": {
+      "ID": "0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d",
+      "Name": "c13",
+      "Runtime": "docker",
+      "PID": 113,
+      "Networks": [
+        {
+          "Name": "n",
+          "IP": "172.18.0.13"
+        }
+      ],
+      "Labels": {
+        "traefik.http.routers.both.rule": "Host(`x.example.com`,`y.example.com`) && Host(`y.example.com`) && (Path(`/a`))"
+      },
+      "Exposed": [
+        80
+      ]
+    }
+  }
+]

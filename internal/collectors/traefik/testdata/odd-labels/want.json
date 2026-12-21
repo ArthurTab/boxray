@@ -1,0 +1,174 @@
+{
+  "status": "partial",
+  "facts": [
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "traefik.service"
+        },
+        "Hosts": [
+          "y.example.com"
+        ],
+        "Path": "/a",
+        "Upstreams": [
+          {
+            "Host": "172.18.0.13",
+            "Port": 80,
+            "Vantage": ""
+          }
+        ]
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "traefik.service"
+        },
+        "Hosts": [
+          "dash.example.com"
+        ],
+        "Path": "",
+        "Upstreams": null
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "traefik.service"
+        },
+        "Hosts": [
+          "file.example.com"
+        ],
+        "Path": "",
+        "Upstreams": []
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "traefik.service"
+        },
+        "Hosts": [
+          "hostnet.example.com"
+        ],
+        "Path": "",
+        "Upstreams": [
+          {
+            "Host": "localhost",
+            "Port": 8000,
+            "Vantage": ""
+          }
+        ]
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "traefik.service"
+        },
+        "Hosts": [
+          "noport.example.com"
+        ],
+        "Path": "",
+        "Upstreams": []
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "traefik.service"
+        },
+        "Hosts": null,
+        "Path": "",
+        "Upstreams": [
+          {
+            "Host": "172.18.0.9",
+            "Port": 80,
+            "Vantage": ""
+          }
+        ]
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "traefik.service"
+        },
+        "Hosts": [
+          "r.example.com"
+        ],
+        "Path": "",
+        "Upstreams": [
+          {
+            "Host": "172.18.0.2",
+            "Port": 80,
+            "Vantage": ""
+          },
+          {
+            "Host": "172.18.0.3",
+            "Port": 80,
+            "Vantage": ""
+          }
+        ]
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "traefik.service"
+        },
+        "Hosts": [
+          "shared.example.com"
+        ],
+        "Path": "",
+        "Upstreams": []
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "traefik.service"
+        },
+        "Hosts": [
+          "two.example.com"
+        ],
+        "Path": "",
+        "Upstreams": []
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "traefik.service"
+        },
+        "Hosts": [
+          "url.example.com"
+        ],
+        "Path": "",
+        "Upstreams": []
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "unresolved_value",
+      "Message": "traefik in traefik.service: its API is not available, so routes defined in files are not known"
+    },
+    {
+      "Level": "warning",
+      "Code": "unresolved_value",
+      "Message": "traefik in traefik.service: 9 hosts or upstreams depend on values known only at run time"
+    }
+  ]
+}

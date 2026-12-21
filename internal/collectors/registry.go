@@ -14,6 +14,7 @@ import (
 	"github.com/ArthurTab/boxray/internal/collectors/process"
 	"github.com/ArthurTab/boxray/internal/collectors/socket"
 	"github.com/ArthurTab/boxray/internal/collectors/systemd"
+	"github.com/ArthurTab/boxray/internal/collectors/traefik"
 )
 
 // All returns every collector. Order has no effect on the result.
@@ -26,6 +27,7 @@ func All() []collector.Collector {
 		podman.New(),
 		caddy.New(),
 		nginx.New(),
+		traefik.New(),
 		apache.New(),
 		haproxy.New(),
 		cron.New(),
