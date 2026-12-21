@@ -1,0 +1,33 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Datastore": {
+        "At": {
+          "Kind": "process",
+          "ID": "30"
+        },
+        "Engine": "clickhouse"
+      }
+    },
+    {
+      "Datastore": {
+        "At": {
+          "Kind": "container",
+          "ID": "0101010101010101010101010101010101010101010101010101010101010101"
+        },
+        "Engine": "mariadb"
+      }
+    },
+    {
+      "Datastore": {
+        "At": {
+          "Kind": "unit",
+          "ID": "postgresql@17-main.service"
+        },
+        "Engine": "postgres"
+      }
+    }
+  ],
+  "diagnostics": null
+}
