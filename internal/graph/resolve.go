@@ -23,6 +23,17 @@ type listener struct {
 	plumbing  bool // holds a published port on behalf of a container
 }
 
+// holders are programs that open ports on behalf of others: a unit that systemd
+// starts on demand, or a container. They are never the target of a route.
+var holders = []string{"systemd", "init", "docker-proxy", "dockerd", "conmon", "rootlessport", "rootlesskit", "pasta", "slirp4netns"}
+
+// holds tells whether pid may hold a port for something else. A hidden process
+// may.
+func (x *index) holds(pid int) bool {
+	p, ok := x.processes[pid]
+	return !ok || slices.Contains(holders, p.Name)
+}
+
 // index gives access to the facts by the identifiers that others refer to.
 type index struct {
 	containers    map[string]fact.Container // by ID
@@ -88,25 +99,10 @@ func newIndex(sources []Source) index {
 	return x
 }
 
-// assignContainers completes the container of each process. Without cgroups, it
-// is that of the nearest ancestor which is the main process of a container.
+// assignContainers completes the container of each process.
 func (x *index) assignContainers(mainPID map[int]string) {
-	for pid, p := range x.processes {
-		if p.ContainerID == "" && p.Unit == "" {
-			ancestor := p
-			for range len(x.processes) { // a bound, in case PIDs were reused into a loop
-				if id := mainPID[ancestor.PID]; id != "" {
-					p.ContainerID = id
-					break
-				}
-				next, ok := x.processes[ancestor.PPID]
-				if !ok {
-					break
-				}
-				ancestor = next
-			}
-			x.processes[pid] = p
-		}
+	fact.AssignContainers(x.processes, mainPID)
+	for _, p := range x.processes {
 		// Users can name their own cgroups like containers: believe only what a
 		// runtime reported.
 		if _, ok := x.containers[p.ContainerID]; !ok && p.ContainerID != "" {
@@ -163,8 +159,7 @@ func (x *index) addListeners(sockets []fact.Listener) {
 				for _, p := range c.Ports {
 					hostIP, _ := netip.ParseAddr(p.HostIP)
 					same := hostIP.Unmap() == l.addr || isWildcard(hostIP) && isWildcard(l.addr)
-					// A process of that container would be the real listener.
-					if p.HostPort == l.port && p.Protocol == l.protocol && same && x.processes[l.pid].ContainerID != c.ID {
+					if p.HostPort == l.port && p.Protocol == l.protocol && same && x.holds(l.pid) {
 						l.plumbing = true
 						x.proxies[l.pid] = l.pid != 0
 					}
@@ -177,6 +172,10 @@ func (x *index) addListeners(sockets []fact.Listener) {
 
 func isWildcard(a netip.Addr) bool { return !a.IsValid() || a.IsUnspecified() }
 
+// firstEphemeral is where Linux starts to pick temporary ports, by default. A UDP
+// client looks like a listener on one of them.
+const firstEphemeral = 32768
+
 // lowestPort identifies a standalone process: PIDs do not survive a restart. TCP
 // ports come first, as UDP ones are often temporary. Children of the same
 // program share the identity of their parent.
@@ -185,6 +184,9 @@ func (x *index) lowestPort(p fact.Process) (uint16, bool) {
 		best, tcp, found := uint16(0), false, false
 		for _, l := range x.listeners {
 			isTCP := l.protocol == "tcp"
+			if !isTCP && l.port >= firstEphemeral {
+				continue
+			}
 			if l.pid == p.PID && !l.plumbing && (!found || isTCP && !tcp || isTCP == tcp && l.port < best) {
 				best, tcp, found = l.port, isTCP, true
 			}
@@ -213,6 +215,7 @@ func (x *index) isServer(c fact.Connection) bool {
 type endpointOwner struct {
 	container string
 	pid       int
+	silent    bool // its listeners are known, and none is on that port
 }
 
 func (b *builder) ownerNode(o endpointOwner) *Node {
@@ -268,6 +271,11 @@ func (b *builder) resolve(e fact.Endpoint, protocol string) resolution {
 	if isIP && b.addresses[addr] {
 		return b.at("", func(a netip.Addr) bool { return a == addr }, e.Port, protocol)
 	}
+	if ns != "" && !isIP && !strings.Contains(host, ".") {
+		// The name of a container that is stopped, or on networks that are not
+		// known. It is not a site.
+		return resolution{}
+	}
 	return resolution{external: true}
 }
 
@@ -301,7 +309,7 @@ func (b *builder) containersAt(ns, host string, addr netip.Addr) []fact.Containe
 				} else {
 					elsewhere = append(elsewhere, c)
 				}
-			case !addr.IsValid() && networks[n.Name] && (slices.Contains(n.Aliases, host) || c.Name == host || c.Service == host):
+			case !addr.IsValid() && networks[n.Name] && answers(c, n, host):
 				shared = append(shared, c)
 			}
 		}
@@ -310,6 +318,15 @@ func (b *builder) containersAt(ns, host string, addr netip.Addr) []fact.Containe
 		return shared
 	}
 	return elsewhere
+}
+
+// answers tells whether Docker resolves host to c on network n. Case does not
+// matter, and "web.myapp_default" works like "web".
+func answers(c fact.Container, n fact.Network, host string) bool {
+	short := strings.TrimSuffix(host, "."+strings.ToLower(n.Name))
+	return slices.ContainsFunc(append([]string{c.Name}, n.Aliases...), func(name string) bool {
+		return strings.EqualFold(name, host) || strings.EqualFold(name, short)
+	})
 }
 
 // at finds what listens on a port of a namespace. exact tells which addresses
@@ -336,15 +353,14 @@ func (b *builder) at(ns string, exact func(netip.Addr) bool, port uint16, protoc
 	} {
 		var owners []endpointOwner
 		for _, l := range b.listeners {
-			if l.namespace != ns || l.port != port || l.protocol != protocol || l.plumbing || !match(l.addr) {
+			if l.namespace != ns || l.port != port || l.protocol != protocol || l.plumbing || b.holds(l.pid) || !match(l.addr) {
 				continue
 			}
-			if p, ok := b.processes[l.pid]; ok {
-				if _, described := b.containers[p.ContainerID]; described {
-					owners = append(owners, endpointOwner{container: p.ContainerID})
-				} else {
-					owners = append(owners, endpointOwner{pid: l.pid})
-				}
+			id := b.processes[l.pid].ContainerID
+			if _, described := b.containers[id]; described {
+				owners = append(owners, endpointOwner{container: id})
+			} else {
+				owners = append(owners, endpointOwner{pid: l.pid})
 			}
 		}
 		if len(owners) > 0 {
@@ -358,10 +374,16 @@ func (b *builder) at(ns string, exact func(netip.Addr) bool, port uint16, protoc
 // network, as behind a VPN container. It is c itself when nothing says otherwise.
 func (b *builder) inside(c fact.Container, port uint16, protocol string) endpointOwner {
 	other := ""
+	seen, answered := false, false
 	for _, l := range b.listeners {
-		if l.namespace != b.namespaces[c.ID] || l.namespace == "" || l.port != port || l.protocol != protocol {
+		if l.namespace != b.namespaces[c.ID] || l.namespace == "" || l.protocol != protocol {
 			continue
 		}
+		seen = true
+		if l.port != port {
+			continue
+		}
+		answered = true
 		id := b.processes[l.pid].ContainerID
 		if _, described := b.containers[id]; !described {
 			continue
@@ -376,7 +398,7 @@ func (b *builder) inside(c fact.Container, port uint16, protocol string) endpoin
 	if other != "" {
 		return endpointOwner{container: other}
 	}
-	return endpointOwner{container: c.ID}
+	return endpointOwner{container: c.ID, silent: seen && !answered}
 }
 
 // unique merges owners that are the same node.

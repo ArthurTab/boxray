@@ -47,7 +47,7 @@ func route(by fact.Ref, host string, to ...fact.Endpoint) fact.Fact {
 var (
 	caddy    = fact.Ref{Kind: fact.RefUnit, ID: "caddy.service"}
 	hostname = fact.HostAddress{IP: "192.168.1.10"}
-	dockerd  = service(5, "docker")
+	dockerd  = fact.Process{PID: 5, PPID: 1, Name: "dockerd", Unit: "docker.service"}
 )
 
 func inside(id string) fact.Ref { return fact.Ref{Kind: fact.RefContainer, ID: id} }
@@ -177,6 +177,54 @@ func TestLinks(t *testing.T) {
 			fact.Container{ID: "app", Name: "app", Runtime: "docker", PID: 20, HostNet: true},
 			listen("*", 3000, "", 21), route(caddy, "", at("localhost", 3000, "")),
 		}, []string{"unit:caddy.service|routes_to|container:docker/app declared"}, ""},
+		{"names ignore case, and accept the network", []fact.Fact{
+			container("proxy", 10, nil, network("app_default", "172.18.0.2")),
+			container("Jellyfin", 20, nil, network("app_default", "172.18.0.3", "Jellyfin")), container("web", 30, nil, network("app_default", "172.18.0.4")),
+			route(inside("proxy"), "", at("jellyfin", 80, "proxy"), at("web.app_default", 80, "proxy")),
+		}, []string{"container:docker/proxy|routes_to|container:docker/Jellyfin declared", "container:docker/proxy|routes_to|container:docker/web declared"}, ""},
+
+		{"stopped upstream is not a site", []fact.Fact{
+			container("proxy", 10, nil, network("a", "172.18.0.2")), container("web", 0, nil, network("a", "", "web")),
+			route(inside("proxy"), "", at("web", 80, "proxy")),
+		}, nil, "unresolved_value"},
+
+		{"docker compose run has no alias", []fact.Fact{
+			container("proxy", 10, nil, network("a", "172.18.0.2")), container("web-1", 20, nil, network("a", "172.18.0.3", "web")),
+			fact.Container{ID: "run", Name: "web-run-1", Service: "web", Runtime: "docker", PID: 30, Networks: []fact.Network{network("a", "172.18.0.4")}},
+			route(inside("proxy"), "", at("web", 80, "proxy")),
+		}, []string{"container:docker/proxy|routes_to|container:docker/web-1 declared"}, ""},
+
+		{"port held by systemd for a unit not started yet", []fact.Fact{
+			fact.Process{PID: 1, Name: "systemd", Unit: "init.scope"}, listen("*", 9090, "", 1), route(caddy, "", at("localhost", 9090, "")),
+		}, nil, "unresolved_value"},
+
+		{"port held by dockerd for something unknown", []fact.Fact{
+			dockerd, listen("*", 8080, "", 5), route(caddy, "", at("localhost", 8080, "")),
+		}, nil, "unresolved_value"},
+
+		{"container that listens on another port", []fact.Fact{
+			container("proxy", 10, nil, network("a", "172.18.0.2")), container("web", 20, nil, network("a", "172.18.0.3", "web")), inContainer(20, "node", "web"),
+			listen("*", 8080, "web", 20), route(inside("proxy"), "", at("web", 8081, "proxy")),
+		}, []string{"container:docker/proxy|routes_to|container:docker/web declared"}, "unresolved_value"},
+
+		{"connection to another port than the route", []fact.Fact{
+			service(1, "caddy"), container("web", 20, nil, network("a", "172.18.0.3")), route(caddy, "", at("172.18.0.3", 80, "")),
+			connect(at("172.18.0.1", 50000, ""), at("172.18.0.3", 9100, ""), 1),
+		}, []string{"unit:caddy.service|connects_to|container:docker/web observed", "unit:caddy.service|routes_to|container:docker/web declared"}, ""},
+
+		{"processes of undescribed containers are not merged", []fact.Fact{
+			inContainer(20, "postgres", "x"), inContainer(30, "postgres", "y"), listen("*", 5432, "x", 20), listen("*", 5432, "y", 30),
+			connect(at("10.0.0.1", 50000, "x"), at("1.1.1.1", 443, "x"), 20), connect(at("10.0.0.1", 50000, "y"), at("9.9.9.9", 443, "y"), 30),
+		}, nil, "unresolved_value"},
+
+		{"service on the port of a container keeps its connections", []fact.Fact{
+			service(1, "app"), service(2, "db"), container("web", 20, publish("0.0.0.0", 3000, 80)),
+			listen("0.0.0.0", 3000, "", 1), listen("127.0.0.1", 5432, "", 2), connect(at("127.0.0.1", 50000, ""), at("127.0.0.1", 5432, ""), 1),
+		}, []string{"unit:app.service|connects_to|unit:db.service observed"}, ""},
+
+		{"client on a temporary UDP port", []fact.Fact{
+			fact.Process{PID: 9, PPID: 1, Name: "app"}, fact.Listener{Endpoint: at("0.0.0.0", 51234, ""), Protocol: "udp", PID: 9},
+		}, nil, ""},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			g := build(t, tt.facts)
@@ -199,7 +247,7 @@ func TestLinks(t *testing.T) {
 				t.Errorf("diagnostics %+v, want %q", g.Diagnostics, tt.diag)
 			}
 			for _, n := range g.Nodes {
-				if strings.Contains(n.ID, "203.0.113.9") || strings.Contains(n.ID, "feed") || n.ID == "unit:docker.service" {
+				if strings.Contains(n.ID, "203.0.113.9") || strings.Contains(n.ID, "feed") || strings.HasPrefix(n.ID, "process:app") {
 					t.Errorf("unexpected node %s", n.ID)
 				}
 			}

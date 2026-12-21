@@ -89,6 +89,7 @@ type builder struct {
 	index
 	nodes map[string]*Node
 	edges map[string]*Edge
+	ports map[string]map[uint16]bool // by edge ID: those of the declared upstreams
 	diags map[Diagnostic]bool
 }
 
@@ -98,6 +99,7 @@ func Build(sources []Source, keepAll bool) Graph {
 		index: newIndex(sources),
 		nodes: map[string]*Node{},
 		edges: map[string]*Edge{},
+		ports: map[string]map[uint16]bool{},
 		diags: map[Diagnostic]bool{},
 	}
 	b.addContainers()
@@ -162,6 +164,11 @@ func (b *builder) owner(pid int, evenIdle bool) *Node {
 	if p.Unit != "" {
 		return b.unit(p.Unit)
 	}
+	// All that is known of an undescribed container is counted in one diagnostic.
+	// Its processes have the same names and ports as those of others.
+	if p.ContainerID != "" && !evenIdle && !slices.ContainsFunc(b.listeners, func(l listener) bool { return l.pid == pid && l.namespace == "" }) {
+		return nil
+	}
 	port, ok := b.lowestPort(p)
 	if ok {
 		return b.node("process", p.Name+"@"+strconv.Itoa(int(port)), p.Name)
@@ -205,7 +212,11 @@ func (b *builder) addRoutes() {
 				b.warn("unresolved_value", fmt.Sprintf("%s routes to %s, where nothing known listens", proxy.Name, target))
 			}
 			for _, o := range found.owners {
-				b.route(proxy, b.ownerNode(o), r, target)
+				n := b.ownerNode(o)
+				b.route(proxy, n, r, target)
+				if o.silent {
+					b.warn("unresolved_value", fmt.Sprintf("%s routes to %s, but %s does not listen on that port", proxy.Name, target, n.Name))
+				}
 			}
 		}
 	}
@@ -214,6 +225,13 @@ func (b *builder) addRoutes() {
 func (b *builder) route(proxy, target *Node, r sourced[fact.Route], detail string) {
 	if e := b.edge(proxy, routesTo, target, declared, Evidence{r.collector, detail}); e != nil {
 		e.Domains = append(e.Domains, r.fact.Hosts...)
+		if _, port, err := net.SplitHostPort(detail); err == nil {
+			if b.ports[e.ID] == nil {
+				b.ports[e.ID] = map[uint16]bool{}
+			}
+			n, _ := strconv.ParseUint(port, 10, 16)
+			b.ports[e.ID][uint16(n)] = true
+		}
 	}
 }
 
@@ -273,7 +291,7 @@ func (b *builder) addConnections() {
 		for _, server := range servers {
 			evidence := Evidence{c.collector, "connection to " + detail}
 			// A connection that confirms a declared route is not another link.
-			if e := b.edges[edgeID(client, routesTo, server)]; e != nil {
+			if e := b.edges[edgeID(client, routesTo, server)]; e != nil && b.ports[e.ID][c.fact.Remote.Port] {
 				e.Confidence = observed
 				e.Evidence = append(e.Evidence, evidence)
 				continue
