@@ -1,0 +1,33 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Job": {
+        "Name": "run-parts",
+        "Schedule": "*/5 * * * *",
+        "User": "root",
+        "Program": "run-parts",
+        "Source": "/etc/crontabs/root"
+      }
+    },
+    {
+      "Job": {
+        "Name": "poll",
+        "Schedule": "*/15 * * * *",
+        "User": "root",
+        "Program": "poll",
+        "Source": "/etc/periodic/15min"
+      }
+    },
+    {
+      "Job": {
+        "Name": "backup",
+        "Schedule": "@daily",
+        "User": "root",
+        "Program": "backup",
+        "Source": "/etc/periodic/daily"
+      }
+    }
+  ],
+  "diagnostics": null
+}

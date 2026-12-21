@@ -12,6 +12,24 @@
     },
     {
       "Job": {
+        "Name": "certbot",
+        "Schedule": "0 */12 * * *",
+        "User": "root",
+        "Program": "certbot",
+        "Source": "/etc/cron.d/certbot"
+      }
+    },
+    {
+      "Job": {
+        "Name": "pg_dump",
+        "Schedule": "1 1 * * *",
+        "User": "root",
+        "Program": "pg_dump",
+        "Source": "/etc/cron.d/certbot"
+      }
+    },
+    {
+      "Job": {
         "Name": "pg_dump",
         "Schedule": "0 3 * * *",
         "User": "alice",

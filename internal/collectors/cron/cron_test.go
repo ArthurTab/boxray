@@ -24,7 +24,28 @@ func TestProgram(t *testing.T) {
 		"$SECRET x":           "unknown",
 		"echo 'secret":        "unknown",
 		"cd /":                "cd",
-		"":                    "unknown",
+		// Parts of values are not commands.
+		"PW=x{secret mysqldump db":                      "mysqldump",
+		"PW=p{secret}x cmd":                             "cmd",
+		"PW=${PW:-abc/secret} backup":                   "backup",
+		"PW=${PW:-a secret b} backup":                   "backup",
+		`PW="${PW:-"a secret b"}" backup`:               "unknown",
+		"env API-KEY=ab/secret cmd":                     "cmd",
+		`K="$(curl -H "X-Key: secret " https://x)" cmd`: "unknown",
+		"export TOKEN=ab}secret && run":                 "run",
+		"A=(secret b) cmd":                              "unknown",
+		"X=$(true)secret cmd":                           "true",
+		": # a; secret":                                 "unknown",
+		"cd /x 2>&1 && backup":                          "backup",
+		"> /tmp/secret backup>/dev/null":                "backup",
+		"cd ${DIR} && php artisan x":                    "php",
+		"sleep $((60 + $RANDOM % 230)); /app/renew.sh":  "renew.sh",
+		`sleep $((RANDOM \% 60)) && /opt/x`:             "x",
+		"sleep $((RANDOM / 60)) && /opt/x":              "x",
+		"command -v sa1 > /dev/null && sa1 1 1":         "sa1",
+		"test -x /x && perl -e 'sleep 1' && certbot -q": "certbot",
+		"perl -e 'x'":                                   "perl",
+		"":                                              "unknown",
 	} {
 		if got := program(command); got != want {
 			t.Errorf("%s: got %q, want %q", command, got, want)
@@ -35,7 +56,7 @@ func TestProgram(t *testing.T) {
 func FuzzParse(f *testing.F) {
 	f.Add([]byte("A=b\n*/5 1-2 * * mon root X='a b' cd / && x \"y\" | z % in\n@daily root a"))
 	f.Fuzz(func(_ *testing.T, data []byte) {
-		parse(data, "/etc/crontab", "")
-		parse(data, "/var/spool/cron/alice", "alice")
+		parse(data, "/etc/crontab", "", 100)
+		parse(data, "/var/spool/cron/alice", "alice", 100)
 	})
 }
