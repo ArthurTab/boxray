@@ -2,6 +2,7 @@
   {
     "args": [
       "podman",
+      "--remote=false",
       "ps",
       "-aq",
       "--no-trunc"

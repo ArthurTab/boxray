@@ -28,12 +28,13 @@ var policy = map[string]func(args []string) bool{
 		"show --no-pager -p Id,LoadState,SubState,MainPID,Triggers -- *.service *.socket *.timer",
 		"show --no-pager -p Id,ActiveState -- docker.service docker.socket",
 	),
+	"readlink": exactly("-f /var/run/docker.sock"),
 	"docker": func(args []string) bool {
 		return exactly("--host unix:///var/run/docker.sock ps -aq --no-trunc")(args) || len(args) > 2 && isContainerInspect(args[2:]) && args[1] == "unix:///var/run/docker.sock" && args[0] == "--host" ||
 			isContainerRead(append([]string{"docker"}, args...))
 	},
 	"podman": func(args []string) bool {
-		return exactly("ps -aq --no-trunc")(args) || isContainerInspect(args) || isContainerRead(append([]string{"podman"}, args...))
+		return exactly("--remote=false ps -aq --no-trunc")(args) || len(args) > 1 && args[0] == "--remote=false" && isContainerInspect(args[1:]) || isContainerRead(append([]string{"podman"}, args...))
 	},
 	"sh": func(args []string) bool {
 		return slices.Equal(args, []string{"-c", NamespaceSocketsScript}) || isContainerList(args)
@@ -100,7 +101,7 @@ const traefikLabels = `{"_":""{{range $k, $v := .Config.Labels}}{{$p := split (l
 // podman follows links without an option for it.
 var containerCopy = map[string][]string{
 	"docker": {"docker", "--host", "unix:///var/run/docker.sock", "cp", "-L"},
-	"podman": {"podman", "cp"},
+	"podman": {"podman", "--remote=false", "cp"},
 }
 
 // ContainerListScript prints the names in the archive of a directory of a

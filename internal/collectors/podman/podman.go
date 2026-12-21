@@ -32,5 +32,6 @@ func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Res
 	if err != nil {
 		return collector.Result{}, err
 	}
-	return collector.InspectContainers(ctx, in.Host, "podman")
+	// CONTAINER_HOST or containers.conf can point to another machine.
+	return collector.InspectContainers(ctx, in.Host, "podman", "--remote=false")
 }

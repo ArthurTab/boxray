@@ -1,0 +1,10 @@
+[
+  {
+    "args": [
+      "readlink",
+      "-f",
+      "/var/run/docker.sock"
+    ],
+    "stdout": "/run/podman/podman.sock\n"
+  }
+]

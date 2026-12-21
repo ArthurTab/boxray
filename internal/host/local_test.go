@@ -64,8 +64,8 @@ func TestPolicyRejects(t *testing.T) {
 	}
 	for _, argv := range [][]string{
 		nil,
-		{"podman", "cp", id + ":/x", "/tmp/y"},
-		{"podman", "cp", "-", id + ":/x"},
+		{"podman", "--remote=false", "cp", id + ":/x", "/tmp/y"},
+		{"podman", "--remote=false", "cp", "-", id + ":/x"},
 		{"sh", "-c", ContainerListScript("docker"), "sh", "x:/etc"},
 		{"sh", "-c", ContainerListScript("other"), "sh", id + ":/etc"},
 		{"docker", "--host", "unix:///var/run/docker.sock", "cp", "-L", "-", id + ":/x"},

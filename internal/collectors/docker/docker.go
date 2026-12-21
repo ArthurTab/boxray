@@ -3,6 +3,7 @@ package docker
 
 import (
 	"context"
+	"path"
 	"slices"
 	"strings"
 
@@ -23,6 +24,11 @@ func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Res
 	// The package podman-docker provides a docker that is Podman, and makes its
 	// socket that of Podman: asking would start it.
 	if _, err := in.Host.ReadFile(ctx, "/usr/lib/tmpfiles.d/podman-docker.conf"); err == nil {
+		return res, collector.ErrAbsent
+	}
+	// So does an administrator who links one socket to the other.
+	link, err := in.Host.Run(ctx, host.Command{Args: []string{"readlink", "-f", "/var/run/docker.sock"}})
+	if err == nil && path.Base(strings.TrimSpace(string(link.Stdout))) == "podman.sock" {
 		return res, collector.ErrAbsent
 	}
 	if stopped(ctx, in.Host) {

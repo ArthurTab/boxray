@@ -1,6 +1,14 @@
 [
   {
     "args": [
+      "readlink",
+      "-f",
+      "/var/run/docker.sock"
+    ],
+    "stdout": "/run/docker.sock\n"
+  },
+  {
+    "args": [
       "systemctl",
       "show",
       "--no-pager",

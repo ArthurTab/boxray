@@ -2,6 +2,7 @@
   {
     "args": [
       "podman",
+      "--remote=false",
       "ps",
       "-aq",
       "--no-trunc"
@@ -11,6 +12,7 @@
   {
     "args": [
       "podman",
+      "--remote=false",
       "inspect",
       "--type",
       "container",
