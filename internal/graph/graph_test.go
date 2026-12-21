@@ -44,7 +44,12 @@ func route(by fact.Ref, host string, to ...fact.Endpoint) fact.Fact {
 	return r
 }
 
+func depends(from fact.Ref, protocol string, to fact.Endpoint) fact.Fact {
+	return fact.Dependency{From: from, To: to, Protocol: protocol, Via: "URL"}
+}
+
 var (
+	app      = fact.Ref{Kind: fact.RefUnit, ID: "app.service"}
 	caddy    = fact.Ref{Kind: fact.RefUnit, ID: "caddy.service"}
 	hostname = fact.HostAddress{IP: "192.168.1.10"}
 	dockerd  = fact.Process{PID: 5, PPID: 1, Name: "dockerd", Unit: "docker.service"}
@@ -73,6 +78,33 @@ func TestLinks(t *testing.T) {
 		edges []string // without served_by
 		diag  string   // code of the only diagnostic
 	}{
+		{"variables, on the host network and in a bridge", []fact.Fact{
+			inContainer(20, "node", "app"), fact.Container{ID: "app", Name: "app", Runtime: "docker", PID: 20, HostNet: true},
+			inContainer(30, "postgres", "db"), fact.Container{ID: "db", Name: "db", Runtime: "docker", PID: 30, HostNet: true}, listen("127.0.0.1", 5432, "", 30),
+			container("api", 40, nil, network("n", "172.18.0.2")), container("cache", 50, nil, network("n", "172.18.0.3")),
+			depends(inside("app"), "postgres", at("127.0.0.1", 5432, "")), connect(at("127.0.0.1", 50000, ""), at("127.0.0.1", 5432, ""), 20),
+			depends(inside("api"), "redis", at("cache", 6379, "api")), depends(inside("api"), "smtp", at("mail.example.net", 25, "api")),
+		}, []string{
+			"container:docker/api|depends_on|container:docker/cache inferred",
+			"container:docker/api|depends_on|external:mail.example.net:25 inferred",
+			"container:docker/app|depends_on|container:docker/db observed",
+		}, ""},
+
+		{"variables that only name the program itself or a site", []fact.Fact{
+			service(1, "caddy"), listen("*", 80, "", 1), service(2, "app"), listen("*", 3000, "", 2), service(3, "api"), listen("*", 4000, "", 3),
+			route(caddy, "app.example.com", at("localhost", 3000, "")),
+			depends(app, "http", at("app.example.com", 443, "")), depends(app, "http", at("localhost", 80, "")),
+			depends(app, "http", at("localhost", 3000, "")), depends(app, "", at("localhost", 9999, "")),
+			depends(app, "http", at("localhost", 4000, "")),
+		}, []string{"unit:app.service|depends_on|unit:api.service inferred", "unit:caddy.service|routes_to|unit:app.service declared"}, ""},
+
+		{"connection of a process that is not known", []fact.Fact{
+			container("a", 20, nil, network("n", "172.18.0.2")), container("b", 30, nil, network("n", "172.18.0.3")),
+			connect(at("172.18.0.2", 50000, "a"), at("172.18.0.3", 9090, "a"), 99), connect(at("127.0.0.1", 50000, ""), at("172.18.0.3", 9090, ""), 98),
+		}, []string{"container:docker/a|connects_to|container:docker/b observed"}, ""},
+
+		{"variable that leads nowhere", []fact.Fact{service(2, "app"), listen("*", 3000, "", 2), depends(app, "redis", at("localhost", 6379, ""))}, nil, "unresolved_value"},
+
 		{"published port, through docker-proxy", []fact.Fact{
 			service(1, "caddy"), dockerd, fact.Process{PID: 6, PPID: 5, Name: "docker-proxy", Unit: "docker.service"},
 			listen("0.0.0.0", 3000, "", 6), listen("*", 8080, "web", 20), inContainer(20, "node", "web"),
@@ -360,5 +392,24 @@ func TestManyListeners(t *testing.T) {
 	facts = append(facts, fact.Route{By: fact.Ref{Kind: fact.RefProcess, ID: "1"}, Upstreams: upstreams})
 	if g := Build([]Source{{Collector: "x", Facts: facts}}, false); len(g.Nodes) != 2 { // PID 1, and the others together
 		t.Errorf("got %d nodes", len(g.Nodes))
+	}
+}
+
+func TestKeptUnits(t *testing.T) {
+	g := build(t, []fact.Fact{
+		fact.Unit{Name: "bot.service", State: "failed", Path: "/etc/systemd/system/bot.service"},
+		fact.Unit{Name: "wg-quick@wg0.service", State: "exited", Path: "/usr/lib/systemd/system/wg-quick@.service"},
+		fact.Unit{Name: "fail2ban.service", State: "dead"},
+		fact.Unit{Name: "dbus.service", State: "running", Path: "/usr/lib/systemd/system/dbus.service"},
+	})
+	if len(g.Nodes) != 2 || g.Pruned != 2 {
+		t.Errorf("got %+v", g.Nodes)
+	}
+}
+
+func TestHiddenListener(t *testing.T) {
+	g := build(t, []fact.Fact{service(1, "caddy"), listen("*", 3000, "", 0), route(caddy, "", at("localhost", 3000, ""))})
+	if len(g.Diagnostics) != 1 || !strings.Contains(g.Diagnostics[0].Message, "--sudo") {
+		t.Errorf("got %+v", g.Diagnostics)
 	}
 }

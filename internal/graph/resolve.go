@@ -59,6 +59,7 @@ type index struct {
 	onMachine     map[int]bool         // PIDs that listen outside containers
 	connections   []sourced[fact.Connection]
 	routes        []sourced[fact.Route]
+	dependencies  []sourced[fact.Dependency]
 	datastores    []fact.Datastore
 	jobs          []fact.Job
 	addresses     map[netip.Addr]bool // of the machine
@@ -105,6 +106,8 @@ func newIndex(sources []Source) index {
 			x.connections = append(x.connections, sourced[fact.Connection]{f, e.collector})
 		case fact.Route:
 			x.routes = append(x.routes, sourced[fact.Route]{f, e.collector})
+		case fact.Dependency:
+			x.dependencies = append(x.dependencies, sourced[fact.Dependency]{f, e.collector})
 		case fact.Datastore:
 			x.datastores = append(x.datastores, f)
 		case fact.Job:

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"maps"
 	"net"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -73,11 +74,13 @@ const (
 	servedBy   = "served_by"
 	routesTo   = "routes_to"
 	connectsTo = "connects_to"
+	dependsOn  = "depends_on"
 	triggers   = "triggers"
 
 	datastore = "datastore" // an attribute
 
 	declared = "declared"
+	inferred = "inferred"
 	observed = "observed"
 )
 
@@ -114,6 +117,7 @@ func Build(sources []Source, keepAll bool) Graph {
 	}
 	b.addListeners()
 	b.addRoutes()
+	b.addDependencies()
 	b.addConnections()
 	b.addTriggers()
 	b.addDatastores()
@@ -217,7 +221,7 @@ func (b *builder) addRoutes() {
 			case found.external:
 				b.route(proxy, b.node("external", target, target), r, target)
 			case len(found.owners) == 0:
-				b.warn("unresolved_value", fmt.Sprintf("%s routes to %s, where nothing known listens", proxy.Name, target))
+				b.warn("unresolved_value", fmt.Sprintf("%s routes to %s, %s", proxy.Name, target, b.nothing(u)))
 			}
 			for _, o := range found.owners {
 				n := b.ownerNode(o)
@@ -234,13 +238,68 @@ func (b *builder) route(proxy, target *Node, r sourced[fact.Route], detail strin
 	if e := b.edge(proxy, routesTo, target, declared, Evidence{r.collector, detail}); e != nil {
 		e.Domains = append(e.Domains, r.fact.Hosts...)
 		if _, port, err := net.SplitHostPort(detail); err == nil {
-			if b.ports[e.ID] == nil {
-				b.ports[e.ID] = map[uint16]bool{}
-			}
 			n, _ := strconv.ParseUint(port, 10, 16)
-			b.ports[e.ID][uint16(n)] = true
+			b.expect(e, uint16(n))
 		}
 	}
+}
+
+// expect records the port of a declared edge, for connections to confirm it.
+func (b *builder) expect(e *Edge, port uint16) {
+	if b.ports[e.ID] == nil {
+		b.ports[e.ID] = map[uint16]bool{}
+	}
+	b.ports[e.ID][port] = true
+}
+
+// addDependencies links programs to the databases and the like that their
+// environment names. Any other address there can be the public URL of the program
+// itself, or a site mentioned by an image: it only counts if it leads to
+// something on the machine other than a proxy.
+func (b *builder) addDependencies() {
+	proxies := map[*Node]bool{}
+	for _, r := range b.routes {
+		proxies[b.ref(r.fact.By)] = true
+	}
+	for _, d := range b.dependencies {
+		client := b.ref(d.fact.From)
+		if client == nil {
+			continue
+		}
+		sure := d.fact.Protocol != "" && d.fact.Protocol != "http"
+		found := b.resolve(d.fact.To, "tcp")
+		var servers []*Node
+		switch {
+		case found.ambiguous:
+			b.warn("ambiguous_endpoint", fmt.Sprintf("%s of %s could be %s", d.fact.Via, client.Name, strings.Join(b.names(found.owners), " or ")))
+			continue
+		case found.external && sure:
+			target := net.JoinHostPort(d.fact.To.Host, strconv.Itoa(int(d.fact.To.Port)))
+			servers = append(servers, b.node("external", target, target))
+		case len(found.owners) == 0 && !found.external && sure:
+			b.warn("unresolved_value", fmt.Sprintf("%s of %s leads to port %d, %s", d.fact.Via, client.Name, d.fact.To.Port, b.nothing(d.fact.To)))
+		}
+		for _, o := range found.owners {
+			if n := b.ownerNode(o); sure || !o.silent && !proxies[n] {
+				servers = append(servers, n)
+			}
+		}
+		for _, server := range servers {
+			if e := b.edge(client, dependsOn, server, inferred, Evidence{d.collector, d.fact.Via}); e != nil {
+				b.expect(e, d.fact.To.Port)
+			}
+		}
+	}
+}
+
+// nothing explains why no owner was found at an endpoint of the machine.
+func (b *builder) nothing(e fact.Endpoint) string {
+	for _, l := range b.index.at[place{b.namespace(e.Vantage), "tcp", e.Port}] {
+		if l.pid == 0 {
+			return "where the program that listens is hidden; run with --sudo"
+		}
+	}
+	return "where nothing known listens"
 }
 
 // ref returns the node a fact is about. A proxy deserves one even if it was not
@@ -280,6 +339,9 @@ func (b *builder) addConnections() {
 			continue
 		}
 		client := b.owner(c.fact.PID, false)
+		if _, known := b.processes[c.fact.PID]; !known {
+			client = b.onlyContainer(c.fact.Local.Vantage)
+		}
 		if client == nil {
 			continue
 		}
@@ -298,15 +360,41 @@ func (b *builder) addConnections() {
 		}
 		for _, server := range servers {
 			evidence := Evidence{c.collector, "connection to " + detail}
-			// A connection that confirms a declared route is not another link.
-			if e := b.edges[edgeID(client, routesTo, server)]; e != nil && b.ports[e.ID][c.fact.Remote.Port] {
-				e.Confidence = observed
-				e.Evidence = append(e.Evidence, evidence)
+			// A connection that confirms a declared link is not another one.
+			confirmed := false
+			for _, kind := range []string{routesTo, dependsOn} {
+				if e := b.edges[edgeID(client, kind, server)]; e != nil && b.ports[e.ID][c.fact.Remote.Port] {
+					e.Confidence = observed
+					e.Evidence = append(e.Evidence, evidence)
+					confirmed = true
+				}
+			}
+			if confirmed {
 				continue
 			}
 			b.edge(client, connectsTo, server, observed, evidence)
 		}
 	}
+}
+
+// onlyContainer returns the container that has a namespace for itself, or nil. It
+// tells who opened a connection when the process started after the others were
+// listed.
+func (b *builder) onlyContainer(vantage string) (only *Node) {
+	ns := b.namespace(vantage)
+	if ns == "" {
+		return nil
+	}
+	for id, c := range b.containers {
+		if c.PID == 0 || b.namespaces[id] != ns {
+			continue
+		}
+		if only != nil {
+			return nil
+		}
+		only = b.ref(fact.Ref{Kind: fact.RefContainer, ID: id})
+	}
+	return only
 }
 
 func (b *builder) addTriggers() {
@@ -364,9 +452,13 @@ func (b *builder) edge(from *Node, kind string, to *Node, confidence string, ev 
 	return e
 }
 
+// background matches the units of packages that matter without any port or edge.
+var background = regexp.MustCompile(`^(fail2ban|wg-quick@.+)\.service$`)
+
 // prune drops the units that neither listen nor have an edge, except databases,
-// which may only have a Unix socket. Triggering a unit
-// only counts if that unit stays, or every stock timer would be kept.
+// which may only have a Unix socket, and those that someone wrote for this
+// machine. Triggering a unit only counts if that unit stays, or every stock timer
+// would be kept.
 func (b *builder) prune() int {
 	keep := map[string]bool{}
 	for _, e := range b.edges {
@@ -377,6 +469,11 @@ func (b *builder) prune() int {
 	for id, n := range b.nodes {
 		if n.Kind != "unit" || len(n.Listens) > 0 || n.Attributes[datastore] != "" {
 			keep[id] = true
+		}
+	}
+	for _, u := range b.units {
+		if strings.HasPrefix(u.Path, "/etc/systemd/system/") || u.State != "dead" && background.MatchString(u.Name) {
+			keep[b.unit(u.Name).ID] = true
 		}
 	}
 	// Repeated, as a timer can trigger a unit that triggers another.
