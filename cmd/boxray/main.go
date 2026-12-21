@@ -3,6 +3,8 @@ package main
 
 import (
 	"context"
+	"io"
+	"log"
 	"os"
 	"os/signal"
 	"syscall"
@@ -11,6 +13,10 @@ import (
 )
 
 func main() {
+	// net/http logs there what a server sent out of turn. Nothing from the target
+	// may reach the terminal unchecked.
+	log.SetOutput(io.Discard)
+
 	signals := []os.Signal{os.Interrupt, syscall.SIGTERM}
 	if !signal.Ignored(syscall.SIGHUP) { // catching it would defeat nohup
 		signals = append(signals, syscall.SIGHUP)

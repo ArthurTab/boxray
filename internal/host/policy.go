@@ -108,9 +108,17 @@ const (
 	probeScript = `uname -s; uname -n; uname -r; uname -m; id -u
 cat /etc/os-release 2>/dev/null || cat /usr/lib/os-release 2>/dev/null || :`
 
-	// readScript prints at most $2 bytes of the regular file $1. See checkPath.
+	// readScript prints at most $2 bytes of the regular file $1. It refuses
+	// kernel file systems by path, then by type: see checkPath and kernelFS.
+	// Only stat of GNU and BusyBox know the type.
+	//
+	// Someone who replaces the file between the checks and head can still have
+	// another one read. The shell cannot prevent it; timeout limits the harm, as
+	// killing sudo from here would leave head behind.
 	readScript = `case $(readlink -f -- "$1") in /proc/*|/sys/*|/dev/*) exit 3 ;; esac
+case $(stat -L -f -c %t -- "$1" 2>/dev/null) in 9fa0|62656572|74726163|64626720) exit 3 ;; esac
 if [ -e "$1" ] && [ ! -f "$1" ]; then exit 3; fi
+command -v timeout >/dev/null && exec timeout 30 head -c "$2" -- "$1"
 exec head -c "$2" -- "$1"`
 )
 

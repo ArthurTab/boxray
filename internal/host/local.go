@@ -13,7 +13,6 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
-	"syscall"
 )
 
 // Local is the machine boxray runs on.
@@ -116,16 +115,7 @@ func readFile(path string) ([]byte, error) {
 	if err := checkPath(path); err != nil {
 		return nil, err
 	}
-	// Checked before opening: merely opening some devices has side effects.
-	st, err := os.Stat(path)
-	if err != nil {
-		return nil, err
-	}
-	if !st.Mode().IsRegular() {
-		return nil, errNotRegular
-	}
-	// O_NONBLOCK: opening a FIFO swapped in after the check must not block.
-	f, err := os.OpenFile(path, os.O_RDONLY|syscall.O_NONBLOCK, 0)
+	f, err := openRegular(path)
 	if err != nil {
 		return nil, err
 	}
@@ -136,6 +126,8 @@ func readFile(path string) ([]byte, error) {
 // checkPath refuses what leads to /proc, /sys or /dev. Some files there look
 // regular, but reading them blocks or consumes data, as with /proc/kmsg. The
 // owner of a configuration file can turn it into a link to one.
+//
+// It only sees names: openRegular checks the file that is really opened.
 func checkPath(name string) error {
 	real, err := filepath.EvalSymlinks(name)
 	if err != nil {
@@ -149,8 +141,7 @@ func checkPath(name string) error {
 	return nil
 }
 
-// readRegular checks the type again, on the open file: the owner of the path
-// may have replaced it since the first check, and reading a FIFO can block.
+// readRegular checks the type on the open file, whatever its path has become.
 func readRegular(f *os.File) ([]byte, error) {
 	st, err := f.Stat()
 	if err != nil {
