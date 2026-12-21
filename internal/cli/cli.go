@@ -22,10 +22,11 @@ const (
 
 const usage = `Usage:
   boxray scan [flags]    scan a machine and write the result as JSON
+  boxray ui [file]       show a result in the browser
   boxray collectors      list collectors, their phase and summary
   boxray version
 
-Run "boxray scan -h" for the flags.
+Run "boxray scan -h" or "boxray ui -h" for the flags.
 `
 
 // Run executes boxray and returns its exit code. args excludes the program name.
@@ -38,6 +39,8 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	switch command {
 	case "scan":
 		return runScan(ctx, rest, stdout, stderr)
+	case "ui":
+		return runUI(ctx, rest, stderr)
 	case "help", "-h", "--help":
 		_, _ = fmt.Fprint(stdout, usage)
 		return exitOK

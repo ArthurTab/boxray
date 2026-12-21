@@ -1,0 +1,53 @@
+package ui
+
+import (
+	"net/http/httptest"
+	"strings"
+	"testing"
+)
+
+func TestHandler(t *testing.T) {
+	h := Handler("token", []byte(`{"a":1}`))
+	for _, tt := range []struct {
+		method, host, path string
+		status             int
+		body               string
+	}{
+		{"GET", "127.0.0.1:4000", "/token/", 200, `<div id="app">`},
+		{"GET", "localhost:8080", "/token/scan.json", 200, `{"a":1}`},
+		{"GET", "localhost", "/token/scan.json", 200, `{"a":1}`},
+		{"GET", "127.0.0.1:4000", "/", 404, ""},
+		{"GET", "127.0.0.1:4000", "/scan.json", 404, ""},
+		{"GET", "127.0.0.1:4000", "/other/scan.json", 404, ""},
+		{"POST", "127.0.0.1:4000", "/token/scan.json", 405, ""},
+		{"GET", "evil.example.com:4000", "/token/scan.json", 403, ""},
+		{"GET", "127.0.0.1.example.com", "/token/scan.json", 403, ""},
+	} {
+		r := httptest.NewRequest(tt.method, tt.path, nil)
+		r.Host = tt.host
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != tt.status || !strings.Contains(w.Body.String(), tt.body) {
+			t.Errorf("%s %s%s: got %d", tt.method, tt.host, tt.path, w.Code)
+		}
+	}
+	r := httptest.NewRequest("GET", "/token/scan.json", nil)
+	r.Host = "localhost"
+	w := httptest.NewRecorder()
+	Handler("token", nil).ServeHTTP(w, r)
+	if w.Code != 204 {
+		t.Errorf("without a scan: got %d", w.Code)
+	}
+}
+
+func TestPolicy(t *testing.T) {
+	if strings.Contains(policy, "unsafe") || strings.Count(policy, "'sha256-") < 2 {
+		t.Error(policy)
+	}
+	// The policy would block them, and nobody would see why the page is broken.
+	for _, s := range []string{`src="http`, `href="http`, `src="/`, `href="/`} {
+		if strings.Contains(string(page), s) {
+			t.Errorf("the page loads something from outside: %s", s)
+		}
+	}
+}
