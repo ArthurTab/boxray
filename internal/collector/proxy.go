@@ -1,0 +1,287 @@
+package collector
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io/fs"
+	"net"
+	"net/url"
+	"path"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/ArthurTab/boxray/internal/fact"
+	"github.com/ArthurTab/boxray/internal/host"
+)
+
+// Proxy gathers what the configuration of one reverse proxy says. Collectors
+// fill it with Add, Host, Upstream, URL and Include, which count what they
+// cannot use instead of failing; CollectProxies turns the counts into
+// diagnostics.
+type Proxy struct {
+	Instance Instance
+
+	routes     []fact.Route
+	size       int // see maxRoutes
+	sockets    int // upstreams that are Unix sockets
+	unresolved int // values known only at run time
+	denied     int // files
+	missing    int // files
+
+	files map[string][]byte // already read, by path
+	bytes int               // of configuration, each inclusion counted
+}
+
+const (
+	// maxRoutes limits the hosts and upstreams of all routes together. Nested
+	// blocks repeat the hosts of their parents: without a limit, 100 KB of
+	// configuration written by a local user could exhaust the memory of the
+	// machine.
+	maxRoutes = 20_000
+	// maxDepth limits includes inside includes, and so stops cycles.
+	maxDepth = 16
+	maxFiles = 2000
+	// maxBytes limits all files together. Parsed, they take far more memory.
+	maxBytes = 4 << 20
+)
+
+// CollectProxies runs read for each instance of the named programs. An error
+// means that nothing could be read; what p holds is kept in any case.
+func CollectProxies(ctx context.Context, in Input, read func(ctx context.Context, p *Proxy) error, names ...string) (Result, error) {
+	var res Result
+	instances := Instances(in, names...)
+	if len(instances) == 0 {
+		return res, ErrAbsent
+	}
+	for _, inst := range instances {
+		p := Proxy{Instance: inst}
+		err := read(ctx, &p)
+		if ctx.Err() != nil {
+			return res, ctx.Err()
+		}
+		for _, r := range p.routes {
+			r.By = inst.Ref
+			for i := range r.Upstreams {
+				r.Upstreams[i].Vantage = inst.Vantage
+			}
+			res.Facts = append(res.Facts, r)
+		}
+
+		where := names[0] + " in " + describe(in.Known, inst.Ref) + ": "
+		diagnose := func(level Level, code, message string) {
+			res.Diagnostics = append(res.Diagnostics, Diagnostic{Level: level, Code: code, Message: where + message})
+		}
+		// Never the text of an error, which could quote the configuration.
+		switch {
+		case err == nil:
+		case errors.Is(err, fs.ErrPermission):
+			diagnose(LevelWarning, "permission_denied", "its configuration is not readable")
+		case errors.Is(err, errors.ErrUnsupported):
+			diagnose(LevelWarning, "unresolved_value", "the files of this container cannot be read")
+		case errors.Is(err, fs.ErrNotExist):
+			diagnose(LevelWarning, "unresolved_value", "its configuration is not at any of the usual places")
+		default:
+			diagnose(LevelWarning, "parse_error", "its configuration was not fully understood")
+		}
+		if p.size > maxRoutes {
+			diagnose(LevelWarning, "parse_error", "its configuration is too large, some routes are missing")
+		}
+		if p.denied > 0 {
+			diagnose(LevelWarning, "permission_denied", fmt.Sprintf("%d of its configuration files are not readable", p.denied))
+		}
+		if p.missing > 0 {
+			diagnose(LevelWarning, "unresolved_value", fmt.Sprintf("%d of its configuration files could not be found or included", p.missing))
+		}
+		if p.unresolved > 0 {
+			diagnose(LevelWarning, "unresolved_value", fmt.Sprintf("%d hosts or upstreams depend on values known only at run time", p.unresolved))
+		}
+		if p.sockets > 0 {
+			diagnose(LevelInfo, "unresolved_value", fmt.Sprintf("%d upstreams are Unix sockets, which are not followed", p.sockets))
+		}
+	}
+	return res, nil
+}
+
+// describe names an instance in a diagnostic. PIDs and container IDs would
+// differ at each scan.
+func describe(known []fact.Fact, ref fact.Ref) string {
+	if ref.Kind == fact.RefUnit {
+		return ref.ID
+	}
+	for _, f := range known {
+		if c, ok := f.(fact.Container); ok && ref.Kind == fact.RefContainer && c.ID == ref.ID {
+			return "container " + c.Name
+		}
+	}
+	return "a " + string(ref.Kind)
+}
+
+// Add keeps a route, unless there are too many. By and Vantage are filled later.
+func (p *Proxy) Add(r fact.Route) {
+	p.size += 1 + len(r.Hosts) + len(r.Upstreams)
+	if !p.Full() {
+		p.routes = append(p.routes, r)
+	}
+}
+
+// Full tells that Add ignores routes from now on. Recursive parsers must stop.
+func (p *Proxy) Full() bool { return p.size > maxRoutes }
+
+// Routes returns what Add kept.
+func (p *Proxy) Routes() []fact.Route { return p.routes }
+
+// Unresolved counts a value that only exists at run time.
+func (p *Proxy) Unresolved() { p.unresolved++ }
+
+// hostPattern accepts names, wildcards and IP addresses, in any alphabet. It
+// rejects variables and placeholders such as {env.DOMAIN}, and user:password@host.
+var hostPattern = regexp.MustCompile(`^[\p{L}\p{N}._*:-]+$`)
+
+// Host checks a host that a proxy answers to.
+func (p *Proxy) Host(s string) (host string, ok bool) {
+	if !hostPattern.MatchString(s) {
+		p.unresolved++
+		return "", false
+	}
+	return strings.ToLower(s), true
+}
+
+// Upstream parses "host:port", "[::1]:port", ":port", or "host" when
+// defaultPort is not 0. Without a host, it is the machine or container itself.
+func (p *Proxy) Upstream(address string, defaultPort uint16) (e fact.Endpoint, ok bool) {
+	if strings.HasPrefix(address, "unix") && strings.Contains(address, "/") || strings.HasPrefix(address, "/") {
+		p.sockets++
+		return e, false
+	}
+	name, portText, err := net.SplitHostPort(address)
+	if err != nil {
+		name, portText = strings.Trim(address, "[]"), strconv.Itoa(int(defaultPort))
+	}
+	port, err := strconv.ParseUint(portText, 10, 16)
+	if name == "" {
+		name = "localhost"
+	}
+	if err != nil || port == 0 || !hostPattern.MatchString(name) {
+		p.unresolved++
+		return e, false
+	}
+	return fact.Endpoint{Host: strings.ToLower(name), Port: uint16(port)}, true
+}
+
+// URL parses an upstream such as "http://host:port/path". Only the host and the
+// port are kept: the rest can hold secrets.
+func (p *Proxy) URL(s string) (e fact.Endpoint, ok bool) {
+	scheme, rest, found := strings.Cut(s, "://")
+	if found && strings.HasPrefix(rest, "unix:") {
+		p.sockets++
+		return e, false
+	}
+	u, err := url.Parse(s)
+	if !found || err != nil {
+		p.unresolved++
+		return e, false
+	}
+	defaultPort := map[string]uint16{"http": 80, "ws": 80, "h2c": 80, "grpc": 80, "https": 443, "wss": 443, "h2": 443, "grpcs": 443, "ajp": 8009, "fcgi": 8000}
+	return p.Upstream(u.Host, defaultPort[strings.ToLower(scheme)])
+}
+
+var variable = regexp.MustCompile(`\$(\w+|\{\w+\})`)
+
+// Expand replaces $name and ${name} by what value returns, or leaves them. The
+// result is limited: variables that contain others can grow very fast.
+func Expand(s string, value func(name string) (string, bool)) string {
+	room := 64 << 10
+	return variable.ReplaceAllStringFunc(s, func(v string) string {
+		if to, ok := value(strings.Trim(v, "${}")); ok && len(to) <= room {
+			room -= len(to)
+			return to
+		}
+		return v
+	})
+}
+
+// File is one file of a configuration.
+type File struct {
+	Path string
+	Data []byte
+}
+
+// ReadFirst reads the first file that exists. Its error is for the caller to
+// return.
+func (p *Proxy) ReadFirst(ctx context.Context, paths ...string) (File, error) {
+	failure := fs.ErrNotExist
+	for _, name := range paths {
+		data, err := p.Instance.FS.ReadFile(ctx, name)
+		if err == nil {
+			if p.bytes += len(data); p.bytes > maxBytes {
+				return File{}, host.ErrTooLarge
+			}
+			return File{name, data}, nil
+		}
+		if !errors.Is(err, fs.ErrNotExist) {
+			failure = err
+		}
+	}
+	return File{}, failure
+}
+
+// Include reads the files that a configuration includes, in order. pattern may
+// have wildcards in its last element. depth is that of the file including them,
+// 0 for the main one. Files that cannot be read are counted, except missing ones
+// if optional is set.
+func (p *Proxy) Include(ctx context.Context, pattern string, depth int, optional bool) []File {
+	if depth >= maxDepth || !path.IsAbs(pattern) {
+		p.missing++
+		return nil
+	}
+	pattern = path.Clean(pattern)
+	names := []string{pattern}
+	if strings.ContainsAny(pattern, "*?[") {
+		var err error
+		if names, err = p.Instance.FS.Glob(ctx, pattern); err != nil {
+			p.fail(err, true) // like a pattern without a match
+			return nil
+		}
+		slices.Sort(names)
+	}
+	var files []File
+	for _, name := range names {
+		data, done := p.files[name]
+		if !done {
+			if len(p.files) >= maxFiles {
+				p.missing++
+				break
+			}
+			var err error
+			if data, err = p.Instance.FS.ReadFile(ctx, name); err != nil {
+				p.fail(err, optional)
+				data = nil
+			}
+			if p.files == nil {
+				p.files = map[string][]byte{}
+			}
+			p.files[name] = data
+		}
+		if p.bytes += len(data); p.bytes > maxBytes {
+			p.missing++
+			break
+		}
+		if data != nil {
+			files = append(files, File{name, data})
+		}
+	}
+	return files
+}
+
+func (p *Proxy) fail(err error, optional bool) {
+	switch {
+	case errors.Is(err, fs.ErrPermission):
+		p.denied++
+	case errors.Is(err, fs.ErrNotExist) && optional:
+	default:
+		p.missing++
+	}
+}

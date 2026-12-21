@@ -5,7 +5,7 @@
     {
       "Level": "warning",
       "Code": "unresolved_value",
-      "Message": "caddy in caddy.service: neither its admin API nor its saved configuration is available"
+      "Message": "caddy in caddy.service: its configuration is not at any of the usual places"
     }
   ]
 }

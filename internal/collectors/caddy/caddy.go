@@ -3,7 +3,6 @@ package caddy
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -21,7 +20,10 @@ import (
 	"github.com/ArthurTab/boxray/internal/host"
 )
 
-const adminPort = 2019
+const (
+	program   = "caddy"
+	adminPort = 2019
+)
 
 type Collector struct{}
 
@@ -32,73 +34,14 @@ func (Collector) Info() collector.Info {
 }
 
 func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Result, error) {
-	var res collector.Result
-	instances := collector.Instances(in, "caddy")
-	if len(instances) == 0 {
-		return res, collector.ErrAbsent
-	}
-	for _, inst := range instances {
-		where := name(in.Known, inst.Ref)
-		diagnose := func(level collector.Level, code, format string, args ...any) {
-			res.Diagnostics = append(res.Diagnostics, collector.Diagnostic{
-				Level: level, Code: code, Message: "caddy in " + where + ": " + fmt.Sprintf(format, args...),
-			})
-		}
-
-		data, err := read(ctx, in, inst, instances)
-		if ctx.Err() != nil {
-			return res, ctx.Err()
-		}
-		if errors.Is(err, fs.ErrPermission) {
-			diagnose(collector.LevelWarning, "permission_denied", "its configuration is not readable")
-			continue
-		}
-		if errors.Is(err, errors.ErrUnsupported) {
-			diagnose(collector.LevelWarning, "unresolved_value", "the files of this container cannot be read")
-			continue
-		}
+	all := collector.Instances(in, program)
+	return collector.CollectProxies(ctx, in, func(ctx context.Context, p *collector.Proxy) error {
+		data, err := read(ctx, in, p, all)
 		if err != nil {
-			diagnose(collector.LevelWarning, "unresolved_value", "neither its admin API nor its saved configuration is available")
-			continue
+			return err
 		}
-
-		c, err := parse(data)
-		if err != nil {
-			// Not the error itself, which could quote the configuration.
-			diagnose(collector.LevelWarning, "parse_error", "its configuration was not fully understood")
-		}
-		for _, r := range c.routes {
-			r.By = inst.Ref
-			for i := range r.Upstreams {
-				r.Upstreams[i].Vantage = inst.Vantage
-			}
-			res.Facts = append(res.Facts, r)
-		}
-		if c.size > maxSize {
-			diagnose(collector.LevelWarning, "parse_error", "its configuration is too large, some routes are missing")
-		}
-		if c.unresolved > 0 {
-			diagnose(collector.LevelWarning, "unresolved_value", "%d hosts or upstreams depend on values known only at run time", c.unresolved)
-		}
-		if c.sockets > 0 {
-			diagnose(collector.LevelInfo, "unresolved_value", "%d upstreams are Unix sockets, which are not followed", c.sockets)
-		}
-	}
-	return res, nil
-}
-
-// name describes an instance in a diagnostic. PIDs and container IDs would differ
-// at each scan.
-func name(known []fact.Fact, ref fact.Ref) string {
-	if ref.Kind == fact.RefUnit {
-		return ref.ID
-	}
-	for _, f := range known {
-		if c, ok := f.(fact.Container); ok && ref.Kind == fact.RefContainer && c.ID == ref.ID {
-			return "container " + c.Name
-		}
-	}
-	return "a " + string(ref.Kind)
+		return parse(data, p)
+	}, program)
 }
 
 // read returns the running configuration, as JSON, from the admin API or from
@@ -106,7 +49,8 @@ func name(known []fact.Fact, ref fact.Ref) string {
 //
 // `caddy adapt` is not used: it would run a program of the target on its
 // configuration, with the environment of boxray instead of that of Caddy.
-func read(ctx context.Context, in collector.Input, inst collector.Instance, all []collector.Instance) ([]byte, error) {
+func read(ctx context.Context, in collector.Input, p *collector.Proxy, all []collector.Instance) ([]byte, error) {
+	inst := p.Instance
 	if address := adminAddress(in.Known, inst, all); address != "" {
 		if data, err := readAPI(ctx, in.Host, address); err == nil {
 			return data, nil
@@ -120,17 +64,8 @@ func read(ctx context.Context, in collector.Input, inst collector.Instance, all 
 		}
 		paths = []string{path.Join(home, ".config/caddy/autosave.json")}
 	}
-	var failure error
-	for _, p := range paths {
-		data, err := inst.FS.ReadFile(ctx, p)
-		if err == nil {
-			return data, nil
-		}
-		if failure == nil || errors.Is(err, fs.ErrPermission) {
-			failure = err
-		}
-	}
-	return nil, failure
+	f, err := p.ReadFirst(ctx, paths...)
+	return f.Data, err
 }
 
 // adminAddress returns where to ask for the configuration of an instance, or "".
@@ -220,7 +155,7 @@ func home(ctx context.Context, in collector.Input, inst collector.Instance, all 
 	name := users[inst.PID]
 	for _, other := range all {
 		if other.PID != inst.PID && other.Ref.Kind != fact.RefContainer && users[other.PID] == name {
-			return "", errors.New("several instances share one saved configuration")
+			return "", fmt.Errorf("several instances share one saved configuration: %w", fs.ErrNotExist)
 		}
 	}
 	data, err := in.Host.ReadFile(ctx, "/etc/passwd")
@@ -234,5 +169,5 @@ func home(ctx context.Context, in collector.Input, inst collector.Instance, all 
 			return f[5], nil
 		}
 	}
-	return "", errors.New("unknown user")
+	return "", fmt.Errorf("unknown user: %w", fs.ErrNotExist)
 }

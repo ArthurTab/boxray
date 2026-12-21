@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/ArthurTab/boxray/internal/collector"
 	"github.com/ArthurTab/boxray/internal/collector/collectortest"
 )
 
@@ -14,21 +15,21 @@ func TestCollect(t *testing.T) { collectortest.Run(t, New()) }
 
 func FuzzParse(f *testing.F) {
 	f.Add([]byte(`{"apps":{"http":{"servers":{"s":{"routes":[{"match":[{"host":["a"]}],"handle":[{"handler":"subroute","routes":[{"handle":[{"handler":"reverse_proxy","upstreams":[{"dial":"b:1"}]}]}]}]}]}}}}}`))
-	f.Fuzz(func(_ *testing.T, data []byte) { _, _ = parse(data) })
+	f.Fuzz(func(_ *testing.T, data []byte) { _ = parse(data, &collector.Proxy{}) })
 }
 
 func TestParseLimit(t *testing.T) {
-	hosts := ""
+	hosts := `"h"`
 	for i := range 2000 {
-		hosts += fmt.Sprintf("\"h%d\",", i)
+		hosts += fmt.Sprintf(`,"h%d"`, i)
 	}
 	inner := strings.Repeat(`{"handle":[{"handler":"reverse_proxy"}]},`, 2000)
-	c, err := parse([]byte(`{"apps":{"http":{"servers":{"s":{"routes":[{"match":[{"host":[` + strings.TrimSuffix(hosts, ",") +
-		`]}],"handle":[{"handler":"subroute","routes":[` + strings.TrimSuffix(inner, ",") + `]}]}]}}}}}`))
-	if err != nil {
+	var p collector.Proxy
+	if err := parse([]byte(`{"apps":{"http":{"servers":{"s":{"routes":[{"match":[{"host":[`+hosts+
+		`]}],"handle":[{"handler":"subroute","routes":[`+strings.TrimSuffix(inner, ",")+`]}]}]}}}}}`), &p); err != nil {
 		t.Fatal(err)
 	}
-	if c.size <= maxSize || len(c.routes) == 0 || len(c.routes) > 10 {
-		t.Errorf("%d routes, size %d", len(c.routes), c.size)
+	if n := len(p.Routes()); !p.Full() || n == 0 || n > 10 {
+		t.Errorf("%d routes", n)
 	}
 }
