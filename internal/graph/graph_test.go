@@ -345,3 +345,20 @@ func TestDatastoresAndJobs(t *testing.T) {
 		t.Errorf("got  %q\nwant %q", got, want)
 	}
 }
+
+// A local user can open many sockets on one port, and run something that claims
+// to be a proxy. This takes minutes if each upstream scans them all.
+func TestManyListeners(t *testing.T) {
+	facts := []fact.Fact{fact.Process{PID: 1, PPID: 0, Name: "a"}}
+	var upstreams []fact.Endpoint
+	for i := range 20_000 {
+		facts = append(facts,
+			fact.Process{PID: i + 2, PPID: 1, Name: "a"},
+			fact.Listener{Endpoint: fact.Endpoint{Host: fmt.Sprintf("127.0.%d.%d", i/250, i%250+1), Port: 9000}, Protocol: "tcp", PID: i + 2})
+		upstreams = append(upstreams, fact.Endpoint{Host: "localhost", Port: 9000})
+	}
+	facts = append(facts, fact.Route{By: fact.Ref{Kind: fact.RefProcess, ID: "1"}, Upstreams: upstreams})
+	if g := Build([]Source{{Collector: "x", Facts: facts}}, false); len(g.Nodes) != 2 { // PID 1, and the others together
+		t.Errorf("got %d nodes", len(g.Nodes))
+	}
+}

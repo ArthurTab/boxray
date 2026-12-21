@@ -93,6 +93,8 @@ type builder struct {
 	edges map[string]*Edge
 	ports map[string]map[uint16]bool // by edge ID: those of the declared upstreams
 	diags map[Diagnostic]bool
+
+	resolved map[lookup]resolution
 }
 
 // Build links facts. keepAll keeps the units that are normally pruned.
@@ -103,6 +105,8 @@ func Build(sources []Source, keepAll bool) Graph {
 		edges: map[string]*Edge{},
 		ports: map[string]map[uint16]bool{},
 		diags: map[Diagnostic]bool{},
+
+		resolved: map[lookup]resolution{},
 	}
 	b.addContainers()
 	for _, u := range b.units {
@@ -170,7 +174,7 @@ func (b *builder) owner(pid int, evenIdle bool) *Node {
 	}
 	// All that is known of an undescribed container is counted in one diagnostic.
 	// Its processes have the same names and ports as those of others.
-	if p.ContainerID != "" && !evenIdle && !slices.ContainsFunc(b.listeners, func(l listener) bool { return l.pid == pid && l.namespace == "" }) {
+	if p.ContainerID != "" && !evenIdle && !b.onMachine[pid] {
 		return nil
 	}
 	port, ok := b.lowestPort(p)

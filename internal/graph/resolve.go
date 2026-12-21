@@ -34,6 +34,17 @@ func (x *index) holds(pid int) bool {
 	return !ok || slices.Contains(holders, p.Name)
 }
 
+type place struct {
+	namespace string
+	protocol  string
+	port      uint16
+}
+
+type portChoice struct {
+	port uint16
+	tcp  bool
+}
+
 // index gives access to the facts by the identifiers that others refer to.
 type index struct {
 	containers    map[string]fact.Container // by ID
@@ -42,6 +53,10 @@ type index struct {
 	units         []fact.Unit
 	unitCollector string
 	listeners     []listener
+	at            map[place][]listener // the same, by port
+	inUse         map[place]bool       // with port 0: something listens there
+	lowest        map[int]portChoice   // by PID
+	onMachine     map[int]bool         // PIDs that listen outside containers
 	connections   []sourced[fact.Connection]
 	routes        []sourced[fact.Route]
 	datastores    []fact.Datastore
@@ -55,6 +70,7 @@ func newIndex(sources []Source) index {
 	x := index{
 		containers: map[string]fact.Container{}, processes: map[int]fact.Process{}, undescribed: map[string]bool{},
 		addresses: map[netip.Addr]bool{}, namespaces: map[string]string{}, proxies: map[int]bool{},
+		at: map[place][]listener{}, inUse: map[place]bool{}, lowest: map[int]portChoice{}, onMachine: map[int]bool{},
 	}
 	// The order of facts must not matter, so they are put in one first.
 	type entry struct {
@@ -173,6 +189,17 @@ func (x *index) addListeners(sockets []fact.Listener) {
 			}
 		}
 		x.listeners = append(x.listeners, l)
+		at := place{l.namespace, l.protocol, l.port}
+		x.at[at] = append(x.at[at], l)
+		x.inUse[place{l.namespace, l.protocol, 0}] = true
+		if l.namespace == "" {
+			x.onMachine[l.pid] = true
+		}
+		best, found := x.lowest[l.pid]
+		isTCP := l.protocol == "tcp"
+		if !l.plumbing && (isTCP || l.port < firstEphemeral) && (!found || isTCP && !best.tcp || isTCP == best.tcp && l.port < best.port) {
+			x.lowest[l.pid] = portChoice{l.port, isTCP}
+		}
 	}
 }
 
@@ -187,18 +214,8 @@ const firstEphemeral = 32768
 // program share the identity of their parent.
 func (x *index) lowestPort(p fact.Process) (uint16, bool) {
 	for range len(x.processes) {
-		best, tcp, found := uint16(0), false, false
-		for _, l := range x.listeners {
-			isTCP := l.protocol == "tcp"
-			if !isTCP && l.port >= firstEphemeral {
-				continue
-			}
-			if l.pid == p.PID && !l.plumbing && (!found || isTCP && !tcp || isTCP == tcp && l.port < best) {
-				best, tcp, found = l.port, isTCP, true
-			}
-		}
-		if found {
-			return best, true
+		if best, found := x.lowest[p.PID]; found {
+			return best.port, true
 		}
 		parent, ok := x.processes[p.PPID]
 		if !ok || parent.Name != p.Name {
@@ -211,10 +228,7 @@ func (x *index) lowestPort(p fact.Process) (uint16, bool) {
 
 // isServer tells whether something listens on the local end of a connection.
 func (x *index) isServer(c fact.Connection) bool {
-	ns := x.namespace(c.Local.Vantage)
-	return slices.ContainsFunc(x.listeners, func(l listener) bool {
-		return l.namespace == ns && l.port == c.Local.Port && l.protocol == c.Protocol
-	})
+	return len(x.at[place{x.namespace(c.Local.Vantage), c.Protocol, c.Local.Port}]) > 0
 }
 
 // endpointOwner is what answers at an endpoint: a container, or a process.
@@ -249,6 +263,21 @@ type resolution struct {
 }
 
 func (b *builder) resolve(e fact.Endpoint, protocol string) resolution {
+	key := lookup{e, protocol}
+	r, ok := b.resolved[key]
+	if !ok {
+		r = b.find(e, protocol)
+		b.resolved[key] = r
+	}
+	return r
+}
+
+type lookup struct {
+	endpoint fact.Endpoint
+	protocol string
+}
+
+func (b *builder) find(e fact.Endpoint, protocol string) resolution {
 	ns := b.namespace(e.Vantage)
 	host := strings.TrimSuffix(strings.ToLower(e.Host), ".")
 	addr, err := netip.ParseAddr(host)
@@ -358,8 +387,8 @@ func (b *builder) at(ns string, exact func(netip.Addr) bool, port uint16, protoc
 		isWildcard,
 	} {
 		var owners []endpointOwner
-		for _, l := range b.listeners {
-			if l.namespace != ns || l.port != port || l.protocol != protocol || l.plumbing || b.holds(l.pid) || !match(l.addr) {
+		for _, l := range b.index.at[place{ns, protocol, port}] {
+			if l.plumbing || b.holds(l.pid) || !match(l.addr) {
 				continue
 			}
 			id := b.processes[l.pid].ContainerID
@@ -380,16 +409,12 @@ func (b *builder) at(ns string, exact func(netip.Addr) bool, port uint16, protoc
 // network, as behind a VPN container. It is c itself when nothing says otherwise.
 func (b *builder) inside(c fact.Container, port uint16, protocol string) endpointOwner {
 	other := ""
-	seen, answered := false, false
-	for _, l := range b.listeners {
-		if l.namespace != b.namespaces[c.ID] || l.namespace == "" || l.protocol != protocol {
-			continue
-		}
-		seen = true
-		if l.port != port {
-			continue
-		}
-		answered = true
+	ns := b.namespaces[c.ID]
+	if ns == "" {
+		return endpointOwner{container: c.ID}
+	}
+	listeners := b.index.at[place{ns, protocol, port}]
+	for _, l := range listeners {
 		id := b.processes[l.pid].ContainerID
 		if _, described := b.containers[id]; !described {
 			continue
@@ -404,13 +429,18 @@ func (b *builder) inside(c fact.Container, port uint16, protocol string) endpoin
 	if other != "" {
 		return endpointOwner{container: other}
 	}
-	return endpointOwner{container: c.ID, silent: seen && !answered}
+	return endpointOwner{container: c.ID, silent: b.inUse[place{ns, protocol, 0}] && len(listeners) == 0}
 }
 
 // unique merges owners that are the same node.
 func (b *builder) unique(owners []endpointOwner, severalAllowed bool) resolution {
 	seen := map[*Node]bool{}
+	known := map[endpointOwner]bool{} // finding a node takes longer
 	owners = slices.DeleteFunc(owners, func(o endpointOwner) bool {
+		if known[o] {
+			return true
+		}
+		known[o] = true
 		n := b.ownerNode(o)
 		if seen[n] {
 			return true
