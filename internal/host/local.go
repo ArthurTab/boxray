@@ -50,39 +50,81 @@ func NewLocal(ctx context.Context) (*Local, error) {
 func (l *Local) Info() Info { return l.info }
 
 func (l *Local) ReadFile(ctx context.Context, path string) ([]byte, error) {
-	if err := ctx.Err(); err != nil {
+	data, err := withContext(ctx, func() ([]byte, error) { return readFile(path) })
+	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", path, err)
 	}
+	return data, nil
+}
+
+func (l *Local) Glob(ctx context.Context, pattern string) ([]string, error) {
+	return withContext(ctx, func() ([]string, error) { return MatchGlob(pattern, os.ReadDir) })
+}
+
+// withContext stops waiting for f when ctx ends. File operations cannot be
+// interrupted, and a dead network mount blocks them forever: f is then left
+// behind until boxray exits.
+func withContext[T any](ctx context.Context, f func() (T, error)) (T, error) {
+	type result struct {
+		value T
+		err   error
+	}
+	var zero T
+	if err := ctx.Err(); err != nil {
+		return zero, err
+	}
+	done := make(chan result, 1)
+	go func() {
+		v, err := f()
+		done <- result{v, err}
+	}()
+	select {
+	case r := <-done:
+		return r.value, r.err
+	case <-ctx.Done():
+		return zero, ctx.Err()
+	}
+}
+
+var errNotRegular = errors.New("not a regular file")
+
+func readFile(path string) ([]byte, error) {
 	// Checked before opening: merely opening some devices has side effects.
 	st, err := os.Stat(path)
 	if err != nil {
 		return nil, err
 	}
 	if !st.Mode().IsRegular() {
-		return nil, fmt.Errorf("read %s: not a regular file", path)
+		return nil, errNotRegular
 	}
-	// O_NONBLOCK: a FIFO swapped in after the check must not hang the scan.
+	// O_NONBLOCK: opening a FIFO swapped in after the check must not block.
 	f, err := os.OpenFile(path, os.O_RDONLY|syscall.O_NONBLOCK, 0)
 	if err != nil {
 		return nil, err
 	}
 	defer func() { _ = f.Close() }()
+	return readRegular(f)
+}
+
+// readRegular checks the type again, on the open file: the owner of the path
+// may have replaced it since the first check, and reading a FIFO can block.
+func readRegular(f *os.File) ([]byte, error) {
+	st, err := f.Stat()
+	if err != nil {
+		return nil, err
+	}
+	if !st.Mode().IsRegular() {
+		return nil, errNotRegular
+	}
 	// The size in st is no use here: it is 0 for everything in /proc.
 	data, err := io.ReadAll(io.LimitReader(f, MaxRead+1))
 	if err != nil {
 		return nil, err
 	}
 	if len(data) > MaxRead {
-		return nil, fmt.Errorf("read %s: %w", path, ErrTooLarge)
+		return nil, ErrTooLarge
 	}
 	return data, nil
-}
-
-func (l *Local) Glob(ctx context.Context, pattern string) ([]string, error) {
-	if err := ctx.Err(); err != nil {
-		return nil, fmt.Errorf("glob %s: %w", pattern, err)
-	}
-	return MatchGlob(pattern, os.ReadDir)
 }
 
 // Run does not elevate yet: Privileged only matters once --sudo exists.

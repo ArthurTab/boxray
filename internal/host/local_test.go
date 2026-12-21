@@ -54,6 +54,33 @@ func TestReadFile(t *testing.T) {
 	}
 }
 
+// A FIFO that replaces a regular file between the check and the open.
+func TestReadRegularRejectsFIFO(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "fifo")
+	if err := syscall.Mkfifo(path, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	f, err := os.OpenFile(path, os.O_RDWR, 0) // a writer exists: a read would block
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = f.Close() }()
+	if _, err := readRegular(f); !errors.Is(err, errNotRegular) {
+		t.Errorf("got %v", err)
+	}
+}
+
+func TestWithContextDoesNotWait(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Millisecond)
+	defer cancel()
+	stuck := make(chan struct{})
+	defer close(stuck)
+	_, err := withContext(ctx, func() (int, error) { <-stuck; return 0, nil })
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Errorf("got %v", err)
+	}
+}
+
 func TestPermissionDenied(t *testing.T) {
 	if os.Geteuid() == 0 {
 		t.Skip("root can read everything")
