@@ -172,6 +172,8 @@ func (c *config) directive(name string, args []string, depth int) {
 		for _, f := range c.Include(c.ctx, pattern, depth, name == "includeoptional") {
 			c.parse(f.Data, depth+1)
 		}
+	case "listen":
+		c.Listen(args[0], 0)
 	case "serverroot":
 		if path.IsAbs(args[0]) {
 			c.root = args[0]

@@ -1,0 +1,36 @@
+{
+  "status": "partial",
+  "facts": [
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "nginx.service"
+        },
+        "Hosts": [
+          "a.example.com"
+        ],
+        "Path": "/",
+        "Upstreams": [
+          {
+            "Host": "localhost",
+            "Port": 1,
+            "Vantage": ""
+          }
+        ]
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "unresolved_value",
+      "Message": "nginx in nginx.service: 1 hosts or upstreams depend on values known only at run time"
+    },
+    {
+      "Level": "warning",
+      "Code": "unresolved_value",
+      "Message": "nginx in other.service: it does not listen on the ports of the usual configuration, and probably uses another one"
+    }
+  ]
+}

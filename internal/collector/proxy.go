@@ -31,6 +31,9 @@ type Proxy struct {
 	denied     int // files
 	missing    int // files
 
+	ports   map[uint16]bool // that the configuration opens
+	anyPort bool            // some are not known
+
 	files map[string][]byte // already read, by path
 	bytes int               // of configuration, each inclusion counted
 }
@@ -62,6 +65,10 @@ func CollectProxies(ctx context.Context, in Input, read func(ctx context.Context
 		if ctx.Err() != nil {
 			return res, ctx.Err()
 		}
+		other := !p.matches(in.Known, instances)
+		if other {
+			p = Proxy{}
+		}
 		for _, r := range p.routes {
 			r.By = inst.Ref
 			for i := range r.Upstreams {
@@ -76,6 +83,8 @@ func CollectProxies(ctx context.Context, in Input, read func(ctx context.Context
 		}
 		// Never the text of an error, which could quote the configuration.
 		switch {
+		case other:
+			diagnose(LevelWarning, "unresolved_value", "it does not listen on the ports of the usual configuration, and probably uses another one")
 		case err == nil:
 		case errors.Is(err, fs.ErrPermission):
 			diagnose(LevelWarning, "permission_denied", "its configuration is not readable")
@@ -132,6 +141,77 @@ func (p *Proxy) Full() bool { return p.size > maxRoutes }
 
 // Routes returns what Add kept.
 func (p *Proxy) Routes() []fact.Route { return p.routes }
+
+// Listen records an address that the configuration opens: "port", "host:port",
+// or "host" when defaultPort is not 0.
+func (p *Proxy) Listen(address string, defaultPort uint16) {
+	if strings.HasPrefix(address, "unix") || strings.HasPrefix(address, "/") {
+		return
+	}
+	portText := address
+	if i := strings.LastIndexByte(address, ':'); i >= 0 && !strings.HasSuffix(address, "]") {
+		portText = address[i+1:]
+	} else if defaultPort != 0 && strings.ContainsAny(address, ".:*") {
+		portText = strconv.Itoa(int(defaultPort)) // an IP address alone
+	}
+	port, err := strconv.ParseUint(portText, 10, 16)
+	if err != nil || port == 0 {
+		p.anyPort = true
+		return
+	}
+	if p.ports == nil {
+		p.ports = map[uint16]bool{}
+	}
+	p.ports[uint16(port)] = true
+}
+
+// matches tells whether the instance can be running the configuration that was
+// read. Another file can be given as an argument, which boxray never asks for,
+// but then the process usually listens on other ports. When its sockets are
+// hidden, only an instance that is alone on the machine is trusted.
+func (p *Proxy) matches(known []fact.Fact, all []Instance) bool {
+	if len(p.ports) == 0 || p.anyPort {
+		return true
+	}
+	// A worker can hold the sockets instead of its parent.
+	processes := map[int]fact.Process{}
+	for _, f := range known {
+		if f, ok := f.(fact.Process); ok {
+			processes[f.PID] = f
+		}
+	}
+	mine := func(pid int) bool {
+		for range len(processes) {
+			if pid == p.Instance.PID {
+				return true
+			}
+			child, ok := processes[pid]
+			if !ok || processes[child.PPID].Name != child.Name {
+				return false
+			}
+			pid = child.PPID
+		}
+		return false
+	}
+	visible := false
+	for _, f := range known {
+		l, ok := f.(fact.Listener)
+		if !ok || l.Protocol != "tcp" || !mine(l.PID) {
+			continue
+		}
+		if p.ports[l.Endpoint.Port] {
+			return true
+		}
+		visible = true
+	}
+	onMachine := 0
+	for _, i := range all {
+		if i.Ref.Kind != fact.RefContainer {
+			onMachine++
+		}
+	}
+	return !visible && (p.Instance.Ref.Kind == fact.RefContainer || onMachine == 1)
+}
 
 // Unresolved counts a value that only exists at run time.
 func (p *Proxy) Unresolved() { p.unresolved++ }
