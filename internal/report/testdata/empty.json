@@ -1,0 +1,21 @@
+{
+  "schema_version": "1.0",
+  "boxray_version": "0.1.0",
+  "scan": {
+    "started_at": "2027-01-10T18:00:00Z",
+    "duration_ms": 0,
+    "transport": "local",
+    "elevated": false
+  },
+  "host": {
+    "name": "pi",
+    "os": "debian",
+    "kernel": "6.12.0",
+    "arch": "arm64"
+  },
+  "nodes": [],
+  "edges": [],
+  "collectors": [],
+  "diagnostics": [],
+  "pruned": 0
+}

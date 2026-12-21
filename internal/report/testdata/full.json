@@ -1,0 +1,108 @@
+{
+  "schema_version": "1.0",
+  "boxray_version": "0.1.0",
+  "scan": {
+    "started_at": "2027-01-10T18:00:00Z",
+    "duration_ms": 2140,
+    "transport": "ssh",
+    "elevated": true
+  },
+  "host": {
+    "name": "pi",
+    "os": "debian",
+    "kernel": "6.12.0",
+    "arch": "arm64"
+  },
+  "nodes": [
+    {
+      "id": "container:docker/myapp-web-1",
+      "kind": "container",
+      "name": "myapp-web-1",
+      "parent": "project:myapp",
+      "state": "running",
+      "listens": [
+        {
+          "address": "0.0.0.0",
+          "port": 3000,
+          "protocol": "tcp"
+        }
+      ],
+      "attributes": {
+        "image": "ghcr.io/acme/web:1.4"
+      }
+    },
+    {
+      "id": "domain:app.example.com",
+      "kind": "domain",
+      "name": "app.example.com"
+    },
+    {
+      "id": "project:myapp",
+      "kind": "project",
+      "name": "myapp"
+    },
+    {
+      "id": "unit:caddy.service",
+      "kind": "unit",
+      "name": "caddy.service",
+      "state": "running"
+    }
+  ],
+  "edges": [
+    {
+      "id": "domain:app.example.com|served_by|unit:caddy.service",
+      "from": "domain:app.example.com",
+      "to": "unit:caddy.service",
+      "kind": "served_by",
+      "confidence": "declared",
+      "evidence": [
+        {
+          "collector": "caddy",
+          "detail": "route"
+        }
+      ]
+    },
+    {
+      "id": "unit:caddy.service|routes_to|container:docker/myapp-web-1",
+      "from": "unit:caddy.service",
+      "to": "container:docker/myapp-web-1",
+      "kind": "routes_to",
+      "confidence": "declared",
+      "domains": [
+        "app.example.com"
+      ],
+      "evidence": [
+        {
+          "collector": "caddy",
+          "detail": "localhost:3000"
+        }
+      ]
+    }
+  ],
+  "collectors": [
+    {
+      "name": "caddy",
+      "status": "ok",
+      "duration_ms": 35
+    },
+    {
+      "name": "nginx",
+      "status": "absent",
+      "duration_ms": 1
+    },
+    {
+      "name": "socket",
+      "status": "partial",
+      "duration_ms": 80
+    }
+  ],
+  "diagnostics": [
+    {
+      "level": "warning",
+      "code": "permission_denied",
+      "collector": "socket",
+      "message": "3 listeners have no known process; run with --sudo for a complete result"
+    }
+  ],
+  "pruned": 41
+}
