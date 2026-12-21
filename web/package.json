@@ -1,0 +1,20 @@
+{
+  "name": "boxray-ui",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build",
+    "test": "bun test"
+  },
+  "devDependencies": {
+    "@fontsource/barlow-semi-condensed": "^5.3.1",
+    "@types/bun": "^1.5.0",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "typescript": "6",
+    "vite": "^8.4.5",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vue": "^3.5.48",
+    "vue-tsc": "^3.4.4"
+  }
+}

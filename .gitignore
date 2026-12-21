@@ -1,2 +1,3 @@
 /boxray
-/out.json
+/*.json
+node_modules/
