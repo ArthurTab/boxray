@@ -9,19 +9,22 @@ Each collector is tested against recorded output through the fake host in `inter
 ```
 internal/collectors/caddy/testdata/
   systemd-admin-api/
+    host.json        what differs from the default host.Info, e.g. {"Elevated": true}
     known.json       base facts given to a service collector
     commands.json    argv -> stdout, stderr, exit code, or an error
     errors.json      path -> error, for files that are missing or unreadable
     http.json        address and path -> response
     root/            files on the machine
     containers/      files per container ID
-    want.json        expected facts and diagnostics
+    want.json        expected status, facts and diagnostics
 ```
 
+- `collectortest.Run(t, New())` runs a collector against every directory of `testdata`, through the real runner.
+- The fake host applies the command policy, so a missing entry in `policy.go` fails the test.
 - The fake host fails the test on any command, file or address absent from the fixture. An unexpected read is a bug or a missing fixture.
 - Expected errors are therefore declared, as `not_exist` or `permission`: in the `error` field of a command, or in `errors.json`, where a container path is written `<container id>:/path`.
 - Symbolic links in a fixture are relative and stay inside it.
-- `hosttest` knows only `host`. Helpers that need facts or collectors (`known.json`, `want.json`, the secret search) go in `internal/collector/collectortest`, created with the first collector. `http.json` comes with the first collector that calls an API.
+- `hosttest` knows only `host`. Helpers that need facts or collectors (`want.json`, the secret search) are in `internal/collector/collectortest`. `known.json` comes with the first service collector, and `http.json` with the first collector that calls an API.
 - `go test ./internal/collectors/caddy -update` rewrites `want.json`. Read the diff before committing it.
 - Record fixtures with the `capture-fixture` skill. They must contain no real secret, domain or public IP.
 
@@ -51,6 +54,14 @@ Golden files, validated against `schema/boxray.v1.schema.json`.
 - Fuzz the shell quoting function by round-tripping through `sh`.
 
 ## End to end
+
+The check of roadmap step 3 is a test to run against a real machine:
+
+```bash
+BOXRAY_HOST=user@pi go test -tags e2e -run Attribution -v ./internal/collectors
+```
+
+It uses `sudo -n` on the target, only reads, and fails if a listening port has no known owner.
 
 Behind the `e2e` build tag, on Linux in CI: start a small Compose stack behind Caddy, scan it locally and through a throwaway SSH server, and compare both results. They must match apart from `scan` and durations.
 

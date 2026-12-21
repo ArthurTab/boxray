@@ -252,6 +252,10 @@ A container using the host network has an empty `Vantage`.
 
 Only running instances are inspected. A leftover `/etc/nginx` with no nginx process is not a proxy.
 
+## Owner of a process: `CgroupOwner`
+
+`collector.CgroupOwner` turns the content of `/proc/<pid>/cgroup` into a unit or a container ID. A process in a container has no unit, even if that container runs systemd.
+
 ## Registry
 
 ```go
@@ -273,10 +277,10 @@ Order has no effect on the result.
 
 | Name | Phase | Source | Watch out for |
 |---|---|---|---|
-| `process` | Base | `ps` with `cgroup` output | Never request `args`. BusyBox `ps` lacks `cgroup`: report a diagnostic. |
-| `socket` | Base | `ss` for listeners and connections | PIDs of other users need privileges. Container namespaces need `nsenter --net`. |
-| `systemd` | Base | `systemctl show` in one call for all units | Covers timers. `Environment` holds secrets. |
-| `docker` | Base | `docker inspect` in one call for all containers | `Config.Env` and labels hold secrets. |
+| `process` | Base | `ps` with `cgroup` output | Never request `args`. BusyBox `ps` lacks `cgroup`: processes then have no owner, and a diagnostic says so. |
+| `socket` | Base | `ss` for listeners and connections | PIDs of other users need privileges. One script visits all container namespaces with `nsenter --net`; it only runs when elevated. Containers that share a namespace get the ID of one of them as `Vantage`. Docker's DNS shows up inside containers as `127.0.0.11`, owned by `dockerd`. |
+| `systemd` | Base | `systemctl show` in one call for all units | Covers services, sockets and timers. `Environment` holds secrets: only the needed properties are requested. |
+| `docker` | Base | `docker inspect` in one call for all containers | `Config.Env` and labels hold secrets. `--format` selects the fields, so that they never leave the machine. `Labels` stays empty until the `traefik` collector needs some: extend the format with those labels only. |
 | `podman` | Base | `podman inspect` | Rootless containers are visible only to their owner. |
 | `cron` | Base | `/etc/crontab`, `/etc/cron.d`, user crontabs | Command lines hold secrets: keep the program name. |
 | `caddy` | Service | Admin API, then `autosave.json`, then `caddy adapt` on the host | The admin API of a container is usually not reachable from the host. |

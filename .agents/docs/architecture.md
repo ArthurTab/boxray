@@ -31,7 +31,8 @@ There are exactly two phases. Within a phase, collectors run concurrently and ca
 | `internal/host` | `Host` interface, local and SSH implementations, command policy | standard library |
 | `internal/host/hosttest` | Fake `Host` backed by fixtures | `host` |
 | `internal/fact` | Fact types | standard library |
-| `internal/collector` | `Collector` interface, runner, `Instances` helper | `host`, `fact` |
+| `internal/collector` | `Collector` interface, runner, `CgroupOwner` and `Instances` helpers | `host`, `fact` |
+| `internal/collector/collectortest` | Runs a collector against its fixtures | `collector`, `fact`, `hosttest` |
 | `internal/collectors/<name>` | One package per technology | `collector`, `host`, `fact` |
 | `internal/collectors` | The registry: `All()` | every collector |
 | `internal/graph` | Correlation, node identity | `fact` |

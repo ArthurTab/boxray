@@ -16,7 +16,7 @@ boxray version
 | `--ask-sudo-password` | As `--sudo`, prompting for the password. |
 | `--sample <duration>` | Watch connections for this long, e.g. `30s`. Default: one snapshot. |
 | `--only <names>` | Run these service collectors only. Base collectors always run. |
-| `--skip <names>` | Skip these collectors. |
+| `--skip <names>` | Skip these collectors, separated by commas. They appear in the output as `skipped`. |
 | `--all` | Keep nodes that are normally pruned. |
 | `--timeout <duration>` | Limit for the whole scan, excluding `--sample`. Default: none, but each collector has 60 seconds. |
 | `--strict` | Exit with code 3 if any collector was partial or failed. |
