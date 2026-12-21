@@ -1,0 +1,4 @@
+{
+  "/etc/haproxy/haproxy.cfg": "not_exist",
+  "/usr/local/etc/haproxy/haproxy.cfg": "not_exist"
+}
