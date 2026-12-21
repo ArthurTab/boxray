@@ -1,0 +1,125 @@
+// Package fact holds the observations that collectors emit.
+package fact
+
+// Fact is sealed: only this package defines fact types.
+type Fact interface{ isFact() }
+
+// Ref points at the thing a fact is about.
+type Ref struct {
+	Kind RefKind
+	ID   string // PID in decimal, unit name, or full container ID
+}
+
+type RefKind string
+
+const (
+	RefProcess   RefKind = "process"
+	RefUnit      RefKind = "unit"
+	RefContainer RefKind = "container"
+)
+
+// Endpoint is an address as written or observed. It only has a meaning from
+// somewhere: "localhost:3000" inside a container is that container.
+type Endpoint struct {
+	Host    string // IP, hostname or Docker DNS name
+	Port    uint16
+	Vantage string // container ID, or "" for the host network namespace
+}
+
+type Process struct {
+	PID         int
+	PPID        int
+	User        string
+	Name        string // program name only, never the arguments
+	Unit        string // systemd unit owning the cgroup, if any
+	ContainerID string // container owning the cgroup, if any
+}
+
+type Listener struct {
+	Endpoint Endpoint
+	Protocol string // "tcp" or "udp"
+	PID      int    // 0 when permissions hide it
+}
+
+type Connection struct {
+	Local  Endpoint
+	Remote Endpoint
+	PID    int // 0 when permissions hide it
+}
+
+type Unit struct {
+	Name        string
+	Description string
+	State       string
+	MainPID     int
+	Triggers    []string // units activated by this timer or socket
+}
+
+type Container struct {
+	ID       string
+	Name     string
+	Image    string
+	Runtime  string // "docker" or "podman"
+	State    string
+	PID      int    // host PID of the main process; 0 when stopped
+	Project  string // Compose project
+	Service  string // Compose service
+	Ports    []PortMapping
+	Networks []Network
+	HostNet  bool
+	// Labels can hold secrets. Runtime collectors fill it from an allowlist, for
+	// service collectors only. It is never written to the report.
+	Labels map[string]string
+}
+
+type PortMapping struct {
+	HostIP        string
+	HostPort      uint16
+	ContainerPort uint16
+	Protocol      string
+}
+
+type Network struct {
+	Name    string
+	IP      string
+	Aliases []string
+}
+
+// Route is one rule of a reverse proxy.
+type Route struct {
+	By        Ref      // the proxy
+	Hosts     []string // empty means any host
+	Path      string
+	Upstreams []Endpoint
+}
+
+// Dependency is a declared link, e.g. found in DATABASE_URL.
+type Dependency struct {
+	From     Ref
+	To       Endpoint
+	Protocol string // "postgres", "redis", "http"...
+	Via      string // name of the variable or setting, never its value
+}
+
+type Datastore struct {
+	At     Ref
+	Engine string
+}
+
+type Job struct {
+	Name     string
+	Schedule string
+	User     string
+	Program  string // program name only, never the arguments
+	Source   string // file it was declared in
+}
+
+func (Process) isFact()    {}
+func (Listener) isFact()   {}
+func (Connection) isFact() {}
+func (Unit) isFact()       {}
+func (Container) isFact()  {}
+func (Route) isFact()      {}
+func (Dependency) isFact() {}
+func (Datastore) isFact()  {}
+func (Job) isFact()        {}
