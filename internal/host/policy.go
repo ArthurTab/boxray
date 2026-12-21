@@ -23,12 +23,13 @@ var policy = map[string]func(args []string) bool{
 		"-o pid=,ppid=,user=,comm=", // BusyBox
 	),
 	"ss": exactly("-H -a -n -t -u -p"),
+	"ip": exactly("-o addr show"),
 	"systemctl": exactly(
 		"show --no-pager -p Id,LoadState,SubState,MainPID,Triggers -- *.service *.socket *.timer",
 		"show --no-pager -p Id,ActiveState -- docker.service docker.socket",
 	),
 	"docker": func(args []string) bool {
-		return exactly("--host unix:///var/run/docker.sock ps -aq --no-trunc")(args) || isContainerInspect(args)
+		return exactly("--host unix:///var/run/docker.sock ps -aq --no-trunc")(args) || isContainerInspect(args) || isContainerRead(args)
 	},
 	"sh": func(args []string) bool {
 		return slices.Equal(args, []string{"-c", NamespaceSocketsScript})
@@ -77,6 +78,16 @@ const ContainerInspectFormat = `{"id":{{json .Id}},"name":{{json .Name}},"image"
 	`"service":{{json (index .Config.Labels "com.docker.compose.service")}},` +
 	`"ports":{{json .NetworkSettings.Ports}},"networks":{{json .NetworkSettings.Networks}}}`
 
+// isContainerRead allows copying out of a container only: the final "-", as the
+// destination, is standard output.
+func isContainerRead(args []string) bool {
+	if len(args) != 6 || !slices.Equal(args[:4], []string{"--host", "unix:///var/run/docker.sock", "cp", "-L"}) {
+		return false
+	}
+	id, name, ok := strings.Cut(args[4], ":")
+	return ok && containerID.MatchString(id) && strings.HasPrefix(name, "/") && args[5] == "-"
+}
+
 var containerID = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
 func isContainerInspect(args []string) bool {
@@ -97,8 +108,9 @@ const (
 	probeScript = `uname -s; uname -n; uname -r; uname -m; id -u
 cat /etc/os-release 2>/dev/null || cat /usr/lib/os-release 2>/dev/null || :`
 
-	// readScript prints at most $2 bytes of the regular file $1.
-	readScript = `if [ -e "$1" ] && [ ! -f "$1" ]; then exit 3; fi
+	// readScript prints at most $2 bytes of the regular file $1. See checkPath.
+	readScript = `case $(readlink -f -- "$1") in /proc/*|/sys/*|/dev/*) exit 3 ;; esac
+if [ -e "$1" ] && [ ! -f "$1" ]; then exit 3; fi
 exec head -c "$2" -- "$1"`
 )
 

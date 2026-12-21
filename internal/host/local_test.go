@@ -1,8 +1,11 @@
 package host
 
 import (
+	"archive/tar"
+	"bytes"
 	"context"
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -56,8 +59,15 @@ func TestPolicyRejects(t *testing.T) {
 	if err := CheckPolicy(append(slices.Clone(inspect), id)); err != nil {
 		t.Error(err)
 	}
+	if err := CheckPolicy([]string{"docker", "--host", "unix:///var/run/docker.sock", "cp", "-L", id + ":/a b", "-"}); err != nil {
+		t.Error(err)
+	}
 	for _, argv := range [][]string{
 		nil,
+		{"docker", "--host", "unix:///var/run/docker.sock", "cp", "-L", "-", id + ":/x"},
+		{"docker", "--host", "unix:///var/run/docker.sock", "cp", "-L", id + ":/x", "/tmp/y"},
+		{"docker", "--host", "unix:///var/run/docker.sock", "cp", "-L", id + ":x", "-"},
+		{"docker", "--host", "unix:///var/run/docker.sock", "cp", "-L", "/etc:/x", "-"},
 		{"sh", "-c", "BOXRAY_TEST_SECRET"},
 		{"ss", "-K"},
 		{"/tmp/ss", "-H", "-a", "-n", "-t", "-u", "-p"},
@@ -74,6 +84,62 @@ func TestPolicyRejects(t *testing.T) {
 		} else if strings.Contains(err.Error(), "BOXRAY_TEST_SECRET") {
 			t.Error("the error repeats the arguments")
 		}
+	}
+}
+
+// procfs only exists on Linux; elsewhere the contract tests cover /dev.
+func TestReadFileRefusesProc(t *testing.T) {
+	if _, err := os.Stat("/proc/version"); err != nil {
+		t.Skip("no /proc")
+	}
+	link := filepath.Join(t.TempDir(), "link")
+	if err := os.Symlink("/proc/version", link); err != nil {
+		t.Fatal(err)
+	}
+	l := newLocal(Options{})
+	if _, err := l.ReadFile(t.Context(), link); !errors.Is(err, errNotRegular) {
+		t.Errorf("read directly: %v", err)
+	}
+	if _, err := l.readFile(t.Context(), link, false); !errors.Is(err, errNotRegular) {
+		t.Errorf("read by a command: %v", err)
+	}
+}
+
+func TestContainerFS(t *testing.T) {
+	archive := func(headers ...tar.Header) string {
+		var buf bytes.Buffer
+		w := tar.NewWriter(&buf)
+		for _, h := range headers {
+			h.Size = int64(len(h.Linkname))
+			content := h.Linkname
+			h.Linkname = ""
+			if err := w.WriteHeader(&h); err != nil {
+				t.Fatal(err)
+			}
+			_, _ = w.Write([]byte(content))
+		}
+		_ = w.Close()
+		return buf.String()
+	}
+	file := tar.Header{Name: "../../x", Typeflag: tar.TypeReg, Linkname: "content"} // content travels in Linkname
+	for _, tt := range []struct {
+		name string
+		out  Output
+		want error
+	}{
+		{"file", Output{Stdout: []byte(archive(file))}, nil},
+		{"directory", Output{Stdout: []byte(archive(tar.Header{Name: "d/", Typeflag: tar.TypeDir}, file))}, errNotRegular},
+		{"missing", Output{ExitCode: 1, Stderr: []byte("Error response from daemon: Could not find the file /x in container y")}, fs.ErrNotExist},
+		{"denied", Output{ExitCode: 1, Stderr: []byte("permission denied while trying to connect to the Docker daemon socket")}, fs.ErrPermission},
+	} {
+		h := &target{exec: func(context.Context, []string, string) (Output, error) { return tt.out, nil }}
+		data, err := h.ContainerFS("docker", strings.Repeat("a", 64)).ReadFile(t.Context(), "/x")
+		if !errors.Is(err, tt.want) || tt.want == nil && string(data) != "content" {
+			t.Errorf("%s: %q, %v", tt.name, data, err)
+		}
+	}
+	if _, err := (&target{}).ContainerFS("other", "x").ReadFile(t.Context(), "/x"); !errors.Is(err, errors.ErrUnsupported) {
+		t.Errorf("other runtime: %v", err)
 	}
 }
 

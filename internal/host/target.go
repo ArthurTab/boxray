@@ -1,6 +1,7 @@
 package host
 
 import (
+	"archive/tar"
 	"bytes"
 	"context"
 	"errors"
@@ -8,6 +9,7 @@ import (
 	"io"
 	"io/fs"
 	"os/exec"
+	"path"
 	"slices"
 	"strconv"
 	"strings"
@@ -237,17 +239,77 @@ func lastLine(data []byte) string {
 	return s[strings.LastIndexByte(s, '\n')+1:]
 }
 
-// ContainerFS is not implemented until a collector reads container files.
-func (t *target) ContainerFS(_, _ string) FS { return unsupportedFS{} }
+// ContainerFS supports the runtime "docker" only. Methods of the result return
+// errors.ErrUnsupported for any other.
+func (t *target) ContainerFS(runtime, id string) FS {
+	if runtime != "docker" {
+		return UnsupportedFS{}
+	}
+	return dockerFS{UnsupportedFS{}, t, id}
+}
 
-type unsupportedFS struct{}
+// UnsupportedFS is the file system of a container that cannot be read.
+type UnsupportedFS struct{}
 
-func (unsupportedFS) ReadFile(context.Context, string) ([]byte, error) {
+func (UnsupportedFS) ReadFile(context.Context, string) ([]byte, error) {
 	return nil, fmt.Errorf("read container file: %w", errors.ErrUnsupported)
 }
 
-func (unsupportedFS) Glob(context.Context, string) ([]string, error) {
+func (UnsupportedFS) Glob(context.Context, string) ([]string, error) {
 	return nil, fmt.Errorf("list container files: %w", errors.ErrUnsupported)
+}
+
+// dockerFS reads files with `docker cp`, which works on images without a shell
+// and runs nothing in the container. Glob is not supported until a collector
+// needs it: it can list the headers of the archive of a directory.
+type dockerFS struct {
+	UnsupportedFS
+	t  *target
+	id string
+}
+
+func (d dockerFS) ReadFile(ctx context.Context, name string) ([]byte, error) {
+	fail := func(err error) ([]byte, error) { return nil, fmt.Errorf("read container file %s: %w", name, err) }
+	if !path.IsAbs(name) {
+		return fail(errNotAbsolute)
+	}
+	out, err := d.t.Run(ctx, Command{
+		Args:       []string{"docker", "--host", "unix:///var/run/docker.sock", "cp", "-L", d.id + ":" + name, "-"},
+		Privileged: true,
+	})
+	if err != nil {
+		return fail(err)
+	}
+	if out.ExitCode != 0 {
+		message := strings.ToLower(string(out.Stderr))
+		switch {
+		case strings.Contains(message, "could not find the file"), strings.Contains(message, "no such container"):
+			return fail(fs.ErrNotExist)
+		case strings.Contains(message, "permission denied"):
+			return fail(fs.ErrPermission)
+		}
+		return fail(fmt.Errorf("exit code %d", out.ExitCode))
+	}
+	data, err := firstFile(out.Stdout)
+	if err != nil {
+		return fail(err)
+	}
+	return data, nil
+}
+
+// firstFile returns the content of a tar archive of one file. The archive of a
+// directory starts with that directory. Names are ignored, nothing is extracted,
+// and the size is already limited by that of the archive.
+func firstFile(archive []byte) ([]byte, error) {
+	r := tar.NewReader(bytes.NewReader(archive))
+	header, err := r.Next()
+	if err != nil {
+		return nil, errors.New("not a tar archive")
+	}
+	if header.Typeflag != tar.TypeReg {
+		return nil, errNotRegular
+	}
+	return io.ReadAll(io.LimitReader(r, MaxRead))
 }
 
 // runProcess runs c, which must have been created with ctx.

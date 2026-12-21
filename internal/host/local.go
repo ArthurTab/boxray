@@ -10,7 +10,9 @@ import (
 	"os"
 	"os/exec"
 	"path"
+	"path/filepath"
 	"runtime"
+	"strings"
 	"syscall"
 )
 
@@ -111,6 +113,9 @@ func readDir(dir string) ([]string, error) {
 }
 
 func readFile(path string) ([]byte, error) {
+	if err := checkPath(path); err != nil {
+		return nil, err
+	}
 	// Checked before opening: merely opening some devices has side effects.
 	st, err := os.Stat(path)
 	if err != nil {
@@ -126,6 +131,22 @@ func readFile(path string) ([]byte, error) {
 	}
 	defer func() { _ = f.Close() }()
 	return readRegular(f)
+}
+
+// checkPath refuses what leads to /proc, /sys or /dev. Some files there look
+// regular, but reading them blocks or consumes data, as with /proc/kmsg. The
+// owner of a configuration file can turn it into a link to one.
+func checkPath(name string) error {
+	real, err := filepath.EvalSymlinks(name)
+	if err != nil {
+		return err
+	}
+	for _, dir := range []string{"/proc/", "/sys/", "/dev/"} {
+		if strings.HasPrefix(real, dir) {
+			return errNotRegular
+		}
+	}
+	return nil
 }
 
 // readRegular checks the type again, on the open file: the owner of the path

@@ -66,6 +66,9 @@ func testReadFile(t *testing.T, h runner) {
 	if data, err := h.ReadFile(t.Context(), at("max")); err != nil || len(data) != MaxRead {
 		t.Errorf("file at the limit: %d bytes, %v", len(data), err)
 	}
+	if err := os.Symlink("/dev/null", at("device")); err != nil {
+		t.Fatal(err)
+	}
 	canceled, cancel := context.WithCancel(t.Context())
 	cancel()
 	for _, tt := range []struct {
@@ -78,6 +81,7 @@ func testReadFile(t *testing.T, h runner) {
 		{"missing", t.Context(), at("missing"), fs.ErrNotExist},
 		{"FIFO", t.Context(), at("fifo"), errNotRegular},
 		{"directory", t.Context(), dir, errNotRegular},
+		{"link to a device", t.Context(), at("device"), errNotRegular},
 		{"relative", t.Context(), "etc/hosts", errNotAbsolute},
 		{"cancelled", canceled, at("max"), context.Canceled},
 	} {
