@@ -1,0 +1,65 @@
+# Architecture
+
+## Pipeline
+
+```
+        host.Host (local | ssh)
+                 |
+   base collectors (parallel)      process, socket, systemd, docker, podman, cron
+                 |  facts
+   service collectors (parallel)   caddy, nginx, traefik, apache, haproxy, datastore
+                 |  facts
+        graph builder (correlation)
+                 |  nodes + edges
+          report writer (JSON)
+```
+
+1. The CLI opens a `Host`: the current machine, or a remote one over SSH.
+2. Base collectors describe the machine: what runs, what listens, what is containerised.
+3. Service collectors look inside programs that base collectors found. They receive the base facts, so they can locate a Caddy running as a unit and another one running in a container.
+4. The graph builder links facts into nodes and edges. This is the core of the product.
+5. The report writer serialises the graph.
+
+There are exactly two phases. Within a phase, collectors run concurrently and cannot see each other's facts. Do not add a dependency graph between collectors: if a collector seems to need one, the logic probably belongs in the graph builder.
+
+## Packages
+
+| Package | Role | May import |
+|---|---|---|
+| `cmd/boxray` | `main`, nothing else | `cli` |
+| `internal/cli` | Flags, exit codes, wiring | everything below |
+| `internal/host` | `Host` interface, local and SSH implementations, command policy | standard library |
+| `internal/host/hosttest` | Fake `Host` backed by fixtures | `host` |
+| `internal/fact` | Fact types | standard library |
+| `internal/collector` | `Collector` interface, runner, `Instances` helper | `host`, `fact` |
+| `internal/collectors/<name>` | One package per technology | `collector`, `host`, `fact` |
+| `internal/collectors` | The registry: `All()` | every collector |
+| `internal/graph` | Correlation, node identity | `fact` |
+| `internal/report` | JSON types and writer | `graph` |
+
+`report` defines its own JSON types. `cli` maps the host information and the collector runs into them, so `report` never imports `host` or `collector`.
+
+A collector never imports another collector, `graph` or `report`. `graph` never imports `host`: correlation is a pure function of the facts, which keeps it testable without a machine.
+
+## Design decisions
+
+**Interfaces, not base classes.** Go has no abstract classes, and a "ReverseProxy" base type would not help: a Caddy can be a systemd unit, a containerised process and a proxy at once. Collectors share an output vocabulary (facts), not a parent.
+
+**Plugins are compiled in.** Adding a collector means adding one package and one line in the registry. Go's `plugin` package requires the plugin and the binary to be built with the same toolchain and dependency versions, which is unworkable for contributors. External executables speaking JSON are possible later, because the fact types are plain data. Do not build that until someone needs it.
+
+**Explicit registry, no `init()` side effects.** `All()` returns a literal slice. What is compiled in is readable in one place, and tests can build their own list.
+
+**Agentless over SSH.** Nothing is copied to the target. The cost is that every remote operation is a round trip, so collectors ask for data in bulk. See [transport](transport.md).
+
+**Facts carry no rendering.** No labels, colours or positions. boxray outputs a graph; drawing it is another program's job.
+
+**Partial results are normal.** Missing permissions and unreadable files are expected. They appear in the output as diagnostics so that a reader can tell "nothing there" from "could not look".
+
+## When to revisit
+
+Raise it with the `architect` agent before:
+
+- adding a method to `Host` or `Collector` (every implementation and every contributor pays for it)
+- adding a fact type
+- adding a third phase
+- adding a runtime dependency

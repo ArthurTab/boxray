@@ -1,0 +1,293 @@
+# Collectors
+
+A collector is boxray's plugin unit. It knows one technology, reads it through a `Host`, and returns facts. It makes no conclusions about how things relate.
+
+To add one, use the `add-collector` skill. This page is the reference.
+
+## Contract
+
+```go
+package collector
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"github.com/ArthurTab/boxray/internal/fact"
+	"github.com/ArthurTab/boxray/internal/host"
+)
+
+type Collector interface {
+	Info() Info
+	Collect(ctx context.Context, in Input) (Result, error)
+}
+
+type Phase int
+
+const (
+	// Base collectors describe the machine. Input.Known is empty.
+	Base Phase = iota
+	// Service collectors inspect programs found by base collectors.
+	Service
+)
+
+type Info struct {
+	Name    string // lowercase, stable: used in flags and in the JSON output
+	Summary string // one line, shown by `boxray collectors`
+	Phase   Phase
+}
+
+type Input struct {
+	Host   host.Host
+	Known  []fact.Fact   // every fact from the Base phase; read-only
+	Sample time.Duration // how long to watch connections; 0 means one snapshot
+}
+
+type Result struct {
+	Facts       []fact.Fact
+	Diagnostics []Diagnostic
+}
+
+type Level string
+
+const (
+	LevelInfo    Level = "info"
+	LevelWarning Level = "warning"
+)
+
+type Diagnostic struct {
+	Level   Level
+	Code    string // stable and machine-readable, e.g. "permission_denied"
+	Message string // for humans; no secrets
+}
+
+// ErrAbsent means the technology is not on this machine. It is not a failure.
+var ErrAbsent = errors.New("not present on this host")
+```
+
+### Return values
+
+| Situation | Return |
+|---|---|
+| Technology not found | `Result{}, ErrAbsent` |
+| Everything read | facts, `nil` |
+| Some parts unreadable | facts found so far plus one diagnostic per gap, `nil` |
+| Nothing usable | whatever was found, and a wrapped error |
+
+The runner derives a status for each collector, in this order:
+
+| Status | When |
+|---|---|
+| `absent` | the error is `ErrAbsent` |
+| `failed` | any other error, or a panic; facts returned with an error are kept |
+| `partial` | at least one `warning` diagnostic |
+| `ok` | otherwise; `info` diagnostics do not count |
+
+A failure adds a diagnostic with the code `permission_denied`, `timeout` or `collector_failed`, without the error text, which could hold a secret.
+
+Each collector has 60 seconds, applied through `ctx`. The runner recovers from panics and keeps going. A collector never logs and never exits the process.
+
+## Facts
+
+Facts are plain observations. If you need a type that is not here, ask the `architect` agent first.
+
+```go
+package fact
+
+// Fact is sealed: only this package defines fact types.
+type Fact interface{ isFact() }
+
+// Ref points at the thing a fact is about.
+type Ref struct {
+	Kind RefKind
+	ID   string // PID in decimal, unit name, or full container ID
+}
+
+type RefKind string
+
+const (
+	RefProcess   RefKind = "process"
+	RefUnit      RefKind = "unit"
+	RefContainer RefKind = "container"
+)
+
+// Endpoint is an address as written or observed. It only has a meaning from
+// somewhere: "localhost:3000" inside a container is that container.
+type Endpoint struct {
+	Host    string // IP, hostname or Docker DNS name
+	Port    uint16
+	Vantage string // container ID, or "" for the host network namespace
+}
+
+type Process struct {
+	PID         int
+	PPID        int
+	User        string
+	Name        string // program name only, never the arguments
+	Unit        string // systemd unit owning the cgroup, if any
+	ContainerID string // container owning the cgroup, if any
+}
+
+type Listener struct {
+	Endpoint Endpoint
+	Protocol string // "tcp" or "udp"
+	PID      int    // 0 when permissions hide it
+}
+
+type Connection struct {
+	Local  Endpoint
+	Remote Endpoint
+	PID    int // 0 when permissions hide it
+}
+
+type Unit struct {
+	Name        string
+	Description string
+	State       string
+	MainPID     int
+	Triggers    []string // units activated by this timer or socket
+}
+
+type Container struct {
+	ID       string
+	Name     string
+	Image    string
+	Runtime  string // "docker" or "podman"
+	State    string
+	PID      int    // host PID of the main process; 0 when stopped
+	Project  string // Compose project
+	Service  string // Compose service
+	Ports    []PortMapping
+	Networks []Network
+	HostNet  bool
+	// Labels can hold secrets. Runtime collectors fill it from an allowlist, for
+	// service collectors only. It is never written to the report.
+	Labels map[string]string
+}
+
+type PortMapping struct {
+	HostIP        string
+	HostPort      uint16
+	ContainerPort uint16
+	Protocol      string
+}
+
+type Network struct {
+	Name    string
+	IP      string
+	Aliases []string
+}
+
+// Route is one rule of a reverse proxy.
+type Route struct {
+	By        Ref      // the proxy
+	Hosts     []string // empty means any host
+	Path      string
+	Upstreams []Endpoint
+}
+
+// Dependency is a declared link, e.g. found in DATABASE_URL.
+type Dependency struct {
+	From     Ref
+	To       Endpoint
+	Protocol string // "postgres", "redis", "http"...
+	Via      string // name of the variable or setting, never its value
+}
+
+type Datastore struct {
+	At     Ref
+	Engine string
+}
+
+type Job struct {
+	Name     string
+	Schedule string
+	User     string
+	Program  string // program name only, never the arguments
+	Source   string // file it was declared in
+}
+
+func (Process) isFact()    {}
+func (Listener) isFact()   {}
+func (Connection) isFact() {}
+func (Unit) isFact()       {}
+func (Container) isFact()  {}
+func (Route) isFact()      {}
+func (Dependency) isFact() {}
+func (Datastore) isFact()  {}
+func (Job) isFact()        {}
+```
+
+## Host or container: `Instances`
+
+The same proxy may run directly on the machine or in a container. Service collectors must not care. They ask for running instances and read each one through its own file system view:
+
+```go
+package collector
+
+import (
+	"github.com/ArthurTab/boxray/internal/fact"
+	"github.com/ArthurTab/boxray/internal/host"
+)
+
+// Instance is one running copy of a program.
+type Instance struct {
+	Ref     fact.Ref // container if containerised, else unit, else process
+	PID     int
+	Vantage string  // pass it to every fact.Endpoint read from this instance
+	FS      host.FS // the machine's files, or the container's
+}
+
+// Instances returns one entry per container, unit or standalone process whose
+// program name is in names. Worker processes are folded into their parent.
+func Instances(in Input, names ...string) []Instance {
+	panic("see internal/collector/instances.go")
+}
+```
+
+Always copy `Instance.Vantage` into endpoints. Forgetting it makes `localhost` in a container point at the machine, which produces a wrong graph that looks right.
+
+A container using the host network has an empty `Vantage`.
+
+Only running instances are inspected. A leftover `/etc/nginx` with no nginx process is not a proxy.
+
+## Registry
+
+```go
+package collectors
+
+func All() []collector.Collector {
+	return []collector.Collector{
+		process.New(),
+		socket.New(),
+		// ...
+		caddy.New(),
+	}
+}
+```
+
+Order has no effect on the result.
+
+## V1 collectors
+
+| Name | Phase | Source | Watch out for |
+|---|---|---|---|
+| `process` | Base | `ps` with `cgroup` output | Never request `args`. BusyBox `ps` lacks `cgroup`: report a diagnostic. |
+| `socket` | Base | `ss` for listeners and connections | PIDs of other users need privileges. Container namespaces need `nsenter --net`. |
+| `systemd` | Base | `systemctl show` in one call for all units | Covers timers. `Environment` holds secrets. |
+| `docker` | Base | `docker inspect` in one call for all containers | `Config.Env` and labels hold secrets. |
+| `podman` | Base | `podman inspect` | Rootless containers are visible only to their owner. |
+| `cron` | Base | `/etc/crontab`, `/etc/cron.d`, user crontabs | Command lines hold secrets: keep the program name. |
+| `caddy` | Service | Admin API, then `autosave.json`, then `caddy adapt` on the host | The admin API of a container is usually not reachable from the host. |
+| `nginx` | Service | Config files, following `include` | Do not run `nginx -T`: it runs the config test, which can touch log files. Resolve `upstream` blocks. |
+| `traefik` | Service | Container labels, file provider, API when reachable | The default port comes from the container when no label sets it. |
+| `apache` | Service | Vhosts, `ProxyPass`, `ProxyPassMatch` | Debian and RHEL layouts differ. |
+| `haproxy` | Service | `haproxy.cfg` | Resolve `use_backend` and `default_backend`; ACLs on `hdr(host)` give the hosts. |
+| `datastore` | Service | Program names from base facts | Identify only. Never connect to a database. |
+
+When a value cannot be resolved statically (an nginx variable, a regex host), emit what is certain and add an `unresolved_value` diagnostic. Never guess.
+
+## Diagnostic codes
+
+`permission_denied`, `command_missing`, `unsupported_output`, `parse_error`, `unresolved_value`, `timeout`, `collector_failed`. The graph builder adds `ambiguous_endpoint`. Reuse these before adding one.

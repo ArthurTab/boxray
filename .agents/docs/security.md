@@ -1,0 +1,44 @@
+# Security
+
+boxray may run as root and reads files full of credentials. Its output will be shared, committed and pasted into chats. Both facts drive these rules.
+
+## Read-only on the target
+
+- No writes, reloads, restarts, package installs or temporary files on the target. One exception: in a local scan, the file the user asked for with `-o`, and its temporary sibling.
+- No `docker exec`, and no command that starts, stops or alters a container.
+- HTTP requests to admin APIs are `GET` only. Caddy's admin API can reconfigure the server.
+- No connection to databases, even without credentials.
+- Only commands listed in `internal/host/policy.go` may run.
+
+## Secrets
+
+Secrets are dropped where they are read, not filtered at the end. Fact types have no field that could hold one, except `Container.Labels`, which the `docker` and `podman` collectors fill from an allowlist. Keep it that way.
+
+| Source | Keep | Drop |
+|---|---|---|
+| Environment variables | Host, port and protocol parsed from URL-like values, and the variable name | Every value |
+| Command lines | Program name | Arguments |
+| Proxy config | Domains, paths, upstream addresses | Auth blocks, headers, TLS keys, tokens |
+| Labels | Compose project and service, routing labels | Everything else, including Traefik `basicauth` |
+| URLs | Scheme, host, port | User info, query, fragment |
+
+- `Container.Labels` exists so that service collectors can read routing labels. The report writer must not serialise it.
+- The runner never copies the text of a collector's error or panic into a diagnostic: it reports a fixed message and a code.
+- Parser errors often quote the offending line. Never pass one through to a diagnostic: report the file and line number.
+- `--verbose` logs commands, never their output.
+
+## Untrusted input
+
+A container name, label, unit description or config file may be written by an attacker hoping to be scanned by an administrator.
+
+- Pass arguments as argv. Values taken from the target are never put into a shell string, and the SSH quoting function is the only place that builds one.
+- Put `--` before values taken from the target when the program supports it, and reject names that begin with `-` otherwise.
+- Limit sizes: files read, command output, tar entries from `docker cp`, include depth. Detect include cycles.
+- Reject `..` and absolute paths in tar entries. Archives are read in memory and never extracted.
+- Strip control characters before printing target-supplied text to a terminal.
+
+## Privileges
+
+- Elevation is opt-in and applied per command, only where `Privileged` is set.
+- Access to the Docker socket is equivalent to root on the machine. Do not advise adding a user to the `docker` group as if it were harmless.
+- A scan without privileges must still succeed and say what is missing.
