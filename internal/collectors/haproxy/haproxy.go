@@ -3,6 +3,7 @@ package haproxy
 
 import (
 	"context"
+	"path"
 	"slices"
 	"strings"
 
@@ -27,7 +28,12 @@ func read(ctx context.Context, p *collector.Proxy) error {
 	if err != nil {
 		return err
 	}
-	parse(main.Data, p)
+	data := main.Data
+	// The unit of RHEL also gives this directory to HAProxy.
+	for _, f := range p.Include(ctx, path.Join(path.Dir(main.Path), "conf.d/*.cfg"), 0, true) {
+		data = append(append(data, '\n'), f.Data...)
+	}
+	parse(data, p)
 	return nil
 }
 
@@ -92,6 +98,12 @@ func parse(data []byte, p *collector.Proxy) {
 			continue
 		}
 		switch w[0] {
+		case "bind":
+			if len(w) > 1 && s.frontend {
+				for a := range strings.SplitSeq(w[1], ",") {
+					p.Listen(address(a), 0)
+				}
+			}
 		case "acl":
 			if len(w) > 2 {
 				a := s.acls[w[1]]
@@ -119,7 +131,7 @@ func parse(data []byte, p *collector.Proxy) {
 			if w[0] == "server-template" {
 				i = 3 // after the number of servers
 			}
-			if len(w) > i {
+			if len(w) > i && !slices.Contains(w[i:], "disabled") {
 				if e, ok := p.Upstream(address(w[i]), 0); ok {
 					s.servers = append(s.servers, e)
 				}
@@ -190,7 +202,11 @@ func (a *acl) add(w []string, p *collector.Proxy) {
 		return
 	case strings.Contains(fetch, "_end("), strings.HasSuffix(fetch, "_end"):
 		for i, v := range values {
-			values[i] = "*." + strings.TrimPrefix(v, ".")
+			name, subdomains := strings.CutPrefix(v, ".")
+			values[i] = "*." + name
+			if !subdomains {
+				values = append(values, name) // "example.com" ends with itself
+			}
 		}
 	case strings.Contains(fetch, "_beg"), strings.Contains(fetch, "_reg"), strings.Contains(fetch, "_sub"), strings.Contains(fetch, "_dir"), strings.Contains(fetch, "_len"):
 		p.Unresolved()

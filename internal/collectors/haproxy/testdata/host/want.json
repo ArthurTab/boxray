@@ -163,6 +163,26 @@
           }
         ]
       }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "haproxy.service"
+        },
+        "Hosts": [
+          "*.more.example.com",
+          "more.example.com"
+        ],
+        "Path": "",
+        "Upstreams": [
+          {
+            "Host": "127.0.0.1",
+            "Port": 3002,
+            "Vantage": ""
+          }
+        ]
+      }
     }
   ],
   "diagnostics": [
