@@ -50,6 +50,7 @@ func TestStatus(t *testing.T) {
 			<-ctx.Done()
 			return diag(LevelInfo), ctx.Err()
 		}, StatusFailed, "timeout"},
+		{"endless", func(context.Context, Input) (Result, error) { select {} }, StatusFailed, "timeout"},
 	}
 	var cs []Collector
 	for _, tt := range tests {

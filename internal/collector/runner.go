@@ -34,8 +34,8 @@ type Run struct {
 // first. The result has one Run per collector, in the order of cs. It returns
 // an error only when ctx itself ends: a failing collector never fails the scan.
 //
-// A collector that ignores ctx blocks the scan, since Go cannot kill a
-// goroutine. Every Host method honours ctx, so only an endless loop can do it.
+// A collector that ignores ctx, as a slow parser does, is left behind: Go cannot
+// kill a goroutine. What it found is lost.
 func RunAll(ctx context.Context, in Input, cs []Collector, perCollector time.Duration) ([]Run, error) {
 	runs := make([]Run, len(cs))
 	in.Known = nil
@@ -67,19 +67,15 @@ func runOne(ctx context.Context, in Input, c Collector, limit time.Duration) (r 
 	defer cancel()
 	r.Name = c.Info().Name
 	start := time.Now()
-	defer func() {
-		// The panic value is dropped: it could quote what was being parsed.
-		if recover() != nil {
-			r.fail("collector_failed", "the collector crashed")
-		}
-		r.Duration = time.Since(start)
-	}()
+	defer func() { r.Duration = time.Since(start) }()
 
-	res, err := c.Collect(ctx, in)
+	res, err := collect(ctx, in, c)
 	r.Facts, r.Diagnostics = res.Facts, res.Diagnostics
 	isWarning := func(d Diagnostic) bool { return d.Level == LevelWarning }
 	// The text of err is never reported, for the same reason as a panic value.
 	switch {
+	case errors.Is(err, errCrashed):
+		r.fail("collector_failed", "the collector crashed")
 	case errors.Is(err, ErrAbsent):
 		r.Status = StatusAbsent
 	case errors.Is(err, context.DeadlineExceeded):
@@ -94,6 +90,39 @@ func runOne(ctx context.Context, in Input, c Collector, limit time.Duration) (r 
 		r.Status = StatusOK
 	}
 	return r
+}
+
+var errCrashed = errors.New("crashed")
+
+// grace is how long a collector may take to return once ctx has ended.
+const grace = time.Second
+
+func collect(ctx context.Context, in Input, c Collector) (Result, error) {
+	type answer struct {
+		res Result
+		err error
+	}
+	done := make(chan answer, 1)
+	go func() {
+		a := answer{err: errCrashed}
+		defer func() {
+			// The panic value is dropped: it could quote what was being parsed.
+			_ = recover()
+			done <- a
+		}()
+		a.res, a.err = c.Collect(ctx, in)
+	}()
+	select {
+	case a := <-done:
+		return a.res, a.err
+	case <-ctx.Done():
+	}
+	select {
+	case a := <-done:
+		return a.res, a.err
+	case <-time.After(grace):
+		return Result{}, context.DeadlineExceeded
+	}
 }
 
 func (r *Run) fail(code, message string) {
