@@ -33,6 +33,7 @@ The file is always written **on the machine where boxray runs**, including with 
 - Write to a temporary file in the same directory, then rename. An interrupted scan never leaves half a file or destroys the previous result.
 - Create it with mode `0600`: the result describes the whole machine.
 - An existing file is replaced. Anything else at that path (directory, device, symbolic link) is an error. A missing parent directory is an error; do not create it.
+- As root, write to a directory that only root can modify. In a directory shared without the sticky bit, another user can replace the result.
 - Check that the destination is writable before scanning, not after.
 
 ## Exit codes
