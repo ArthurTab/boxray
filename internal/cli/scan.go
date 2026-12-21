@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"slices"
 	"strings"
 	"time"
 
@@ -27,6 +28,7 @@ type options struct {
 	timeout     time.Duration
 	strict      bool
 	verbose     bool
+	skip        []string // collector names
 }
 
 func parseScan(args []string, stderr io.Writer) (options, error) {
@@ -46,6 +48,19 @@ func parseScan(args []string, stderr io.Writer) (options, error) {
 	})
 	fs.BoolVar(&o.sudo, "sudo", false, "run privileged commands through sudo -n")
 	fs.BoolVar(&o.askPassword, "ask-sudo-password", false, "as --sudo, prompting for the password")
+	fs.Func("skip", "comma-separated `names` of collectors not to run", func(s string) error {
+		var valid []string
+		for _, c := range collectors.All() {
+			valid = append(valid, c.Info().Name)
+		}
+		for name := range strings.SplitSeq(s, ",") {
+			if !slices.Contains(valid, name) {
+				return fmt.Errorf("unknown collector %q, expected one of: %s", name, strings.Join(valid, ", "))
+			}
+			o.skip = append(o.skip, name)
+		}
+		return nil
+	})
 	fs.DurationVar(&o.timeout, "timeout", 0, "limit for the whole scan, e.g. 2m; 0 means none")
 	fs.BoolVar(&o.strict, "strict", false, "exit with code 3 if any collector was partial or failed")
 
@@ -132,12 +147,18 @@ func scan(ctx context.Context, o options, h host.Host, cs []collector.Collector,
 		w, commit, where = f, f.commit, o.output
 	}
 
+	cs = slices.Clone(cs)
+	cs = slices.DeleteFunc(cs, func(c collector.Collector) bool { return slices.Contains(o.skip, c.Info().Name) })
 	start := time.Now()
 	runs, err := collector.RunAll(ctx, collector.Input{Host: h}, cs, collectorTimeout)
 	if err != nil {
 		return fail(err)
 	}
 	r := buildReport(h.Info(), runs)
+	slices.Sort(o.skip)
+	for _, name := range slices.Compact(o.skip) {
+		r.Collectors = append(r.Collectors, report.Collector{Name: name, Status: "skipped"})
+	}
 	r.Scan.StartedAt = start.Truncate(time.Second)
 	r.Scan.DurationMS = time.Since(start).Milliseconds()
 	if err := report.Write(w, r); err != nil {
@@ -147,16 +168,20 @@ func scan(ctx context.Context, o options, h host.Host, cs []collector.Collector,
 		return fail(fmt.Errorf("write output: %w", err))
 	}
 
-	warnings, incomplete := 0, false
+	warnings, incomplete, denied := 0, false, false
 	for _, d := range r.Diagnostics {
 		if d.Level == string(collector.LevelWarning) {
 			warnings++
 		}
+		denied = denied || d.Code == "permission_denied"
 	}
 	for _, run := range runs {
 		incomplete = incomplete || run.Status == collector.StatusPartial || run.Status == collector.StatusFailed
 	}
 	logf(stderr, "%d nodes, %d edges, %d warnings, written to %s", len(r.Nodes), len(r.Edges), warnings, where)
+	if denied && !h.Info().Elevated {
+		logf(stderr, "permissions hid some information; --sudo gives a fuller result")
+	}
 	if o.strict && incomplete {
 		return exitIncomplete
 	}

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -72,6 +73,7 @@ func TestExitCodes(t *testing.T) {
 		{"scan -h", exitOK},
 		{"scan --nope", exitUsage},
 		{"scan --all", exitUsage}, // must not be accepted and ignored
+		{"scan --skip nope", exitUsage},
 		{"scan extra", exitUsage},
 		{"scan --timeout -1s", exitUsage},
 		{"scan --host=", exitUsage},
@@ -173,6 +175,33 @@ func TestScan(t *testing.T) {
 				t.Errorf("summary: %s", &stderr)
 			}
 		})
+	}
+}
+
+func TestSkip(t *testing.T) {
+	var stdout bytes.Buffer
+	c := fake{func(context.Context) (collector.Result, error) {
+		t.Error("a skipped collector ran")
+		return collector.Result{}, nil
+	}}
+	if code := scan(t.Context(), options{skip: []string{"fake"}}, hosttest.New(t, t.TempDir()), []collector.Collector{c}, &stdout, io.Discard); code != exitOK {
+		t.Errorf("exit code %d", code)
+	}
+	if r := checkReport(t, stdout.Bytes()); len(r.Collectors) != 1 || r.Collectors[0].Status != "skipped" {
+		t.Errorf("unexpected report: %+v", r.Collectors)
+	}
+}
+
+func TestSudoHint(t *testing.T) {
+	for _, elevated := range []bool{false, true} {
+		h := hosttest.New(t, t.TempDir())
+		h.HostInfo.Elevated = elevated
+		c := fake{func(context.Context) (collector.Result, error) { return collector.Result{}, fs.ErrPermission }}
+		var stderr bytes.Buffer
+		scan(t.Context(), options{}, h, []collector.Collector{c}, io.Discard, &stderr)
+		if strings.Contains(stderr.String(), "--sudo") == elevated {
+			t.Errorf("elevated %v: %s", elevated, &stderr)
+		}
 	}
 }
 
