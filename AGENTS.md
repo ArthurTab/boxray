@@ -7,7 +7,7 @@ boxray scan -o /path/result.json               # run on the target machine
 boxray scan --host user@pi -o /path/result.json # run from your own machine, over SSH
 ```
 
-Status: steps 1 to 5 of the roadmap are built: skeleton, SSH, correlation and all V1 collectors. `.agents/docs/` is the contract the code must follow. If a package named there does not exist yet, create it as described; do not invent a different layout.
+Status: steps 1 to 6 of the roadmap are built: skeleton, SSH, correlation, all V1 collectors, declared dependencies and sampling. `.agents/docs/` is the contract the code must follow. If a package named there does not exist yet, create it as described; do not invent a different layout.
 
 ## Commands
 

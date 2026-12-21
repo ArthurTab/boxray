@@ -18,12 +18,13 @@ Secrets are dropped where they are read, not filtered at the end. Fact types hav
 
 | Source | Keep | Drop |
 |---|---|---|
-| Environment variables | Host, port and protocol parsed from URL-like values, and the variable name | Every value |
+| Environment variables | Host, port and protocol parsed from URLs and from variables such as `DB_HOST` and `DB_PORT`, and the variable name | Every value |
 | Command lines | Program name | Arguments |
 | Proxy config | Domains, paths, upstream addresses | Auth blocks, headers, TLS keys, tokens |
 | Labels | Compose project and service, Traefik labels for the rule, service, port and network | Everything else, including Traefik `basicauth`, and values of matchers such as `Header` |
 | URLs | Scheme, host, port | User info, query, fragment |
 
+- Variables of containers are filtered on the target: only URLs and names ending in `HOST`, `HOSTNAME`, `ADDR` or `PORT` reach boxray, passwords in URLs included. For units, `systemctl` cannot filter: the whole environment does. Both are dropped in memory, like the content of a proxy configuration.
 - `Container.Labels` exists so that service collectors can read routing labels. The report writer must not serialise it.
 - The runner never copies the text of a collector's error or panic into a diagnostic: it reports a fixed message and a code.
 - Parser errors often quote the offending line. Never pass one through to a diagnostic: report the file and line number.

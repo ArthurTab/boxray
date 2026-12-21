@@ -79,7 +79,7 @@ A process list read file by file from `/proc` is thousands of SSH commands. Rule
 
 - Ask for everything in one command: one `ps`, one `ss`, one `systemctl show` for all units, one `docker inspect` for all containers.
 - Never call `Run` or `ReadFile` in a loop over processes.
-- Looping over proxy config files is fine: there are few of them.
+- Looping over proxy config files and environment files is fine: there are few of them.
 
 ## Privileges
 

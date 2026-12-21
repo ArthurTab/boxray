@@ -86,7 +86,7 @@ The runner derives a status for each collector, in this order:
 
 A collector that does not return within a second of its time limit is left behind, and what it found is lost. A failure adds a diagnostic with the code `permission_denied`, `timeout` or `collector_failed`, without the error text, which could hold a secret.
 
-Each collector has 60 seconds, applied through `ctx`. The runner recovers from panics and keeps going. A collector never logs and never exits the process.
+Each collector has 60 seconds, plus the duration of `--sample`, applied through `ctx`. The runner recovers from panics and keeps going. A collector never logs and never exits the process.
 
 ## Facts
 
@@ -153,6 +153,7 @@ type Unit struct {
 	State    string
 	MainPID  int
 	Triggers []string // units activated by this timer or socket
+	Path     string   // of its file
 }
 
 type Container struct {
@@ -198,7 +199,7 @@ type Route struct {
 type Dependency struct {
 	From     Ref
 	To       Endpoint
-	Protocol string // "postgres", "redis", "http"...
+	Protocol string // "postgres", "redis", "http"..., or "" when it is not known
 	Via      string // name of the variable or setting, never its value
 }
 
@@ -262,6 +263,14 @@ If no runtime collector described the container, its `Ref` and `Vantage` are sti
 
 Only running instances are inspected. A leftover `/etc/nginx` with no nginx process is not a proxy.
 
+## Environment variables: `Dependencies`
+
+`collector.Dependencies` turns variables into `Dependency` facts, for containers and units. It reads URLs, and pairs such as `DB_HOST` and `DB_PORT`. Only the host, the port, the protocol and the name of the variable are kept.
+
+- A URL with a `@` after its host is refused: a password that holds `/`, `?` or `#` would make its own start look like the host.
+- A name that is not an ordinary identifier is refused too: it could be a value given by mistake.
+- Not read: connection strings that are not URLs (`host=db password=...`), `DB_HOST` without a port when the name says nothing of the database, `mongodb+srv`, and what programs keep in their own files, such as the data sources of Grafana.
+
 ## Reverse proxies: `CollectProxies`
 
 Proxies that run in several instances, include files and name hosts all need the same care, so they share `collector.Proxy`:
@@ -299,9 +308,9 @@ Order has no effect on the result.
 | Name | Phase | Source | Watch out for |
 |---|---|---|---|
 | `process` | Base | `ps` with `cgroup` output | Never request `args`. BusyBox `ps` lacks `cgroup`: processes then have no owner, and a diagnostic says so. |
-| `socket` | Base | `ss` for listeners and connections, `ip addr` for the addresses of the machine | PIDs of other users need privileges. One script visits all container namespaces with `nsenter --net`; it only runs when elevated. Containers that share a namespace get the ID of one of them as `Vantage`. Docker's DNS shows up inside containers as `127.0.0.11`, owned by `dockerd`. |
-| `systemd` | Base | `systemctl show` in one call for all units | Covers services, sockets and timers. `Environment` holds secrets, and `Description` is the full command line of units made by `systemd-run`: only the needed properties are requested. |
-| `docker` | Base | `docker inspect` in one call for all containers | `Config.Env` and labels hold secrets. `--format` selects the fields, so that they never leave the machine. `Labels` only holds the labels that say where Traefik routes what, with the matchers of rules emptied unless they are about hosts and paths. If systemd listens for Docker while the daemon is stopped, `docker` is not run: it would start the daemon. The same goes for the `docker` of the package `podman-docker`, and for a Docker socket that links to that of Podman. Only the system daemon, at `/var/run/docker.sock`, is read: containers of a rootless daemon are missing. |
+| `socket` | Base | `ss` for listeners and connections, `ip addr` for the addresses of the machine | PIDs of other users need privileges. One script visits all container namespaces with `nsenter --net`; it only runs when elevated. Containers that share a namespace get the ID of one of them as `Vantage`. Docker's DNS shows up inside containers as `127.0.0.11`, owned by `dockerd`. Connections being closed count: Linux remembers them for a minute, without their process. With `--sample`, looks again every two seconds, and only adds connections of clients. |
+| `systemd` | Base | `systemctl show` in one call for all units | Covers services, sockets and timers. `Description` and `ExecStart` are not requested: they can hold secrets. `Environment` is, and the files that running units name in `EnvironmentFiles` are read, but `collector.Dependencies` only keeps addresses. |
+| `docker` | Base | `docker inspect` in one call for all containers | `Config.Env` and labels hold secrets. `--format` selects the fields, and of the variables only those that can hold an address: URLs, and names such as `DB_HOST` and `DB_PORT`. `collector.Dependencies` drops the rest of a URL. `Labels` only holds the labels that say where Traefik routes what, with the matchers of rules emptied unless they are about hosts and paths. If systemd listens for Docker while the daemon is stopped, `docker` is not run: it would start the daemon. The same goes for the `docker` of the package `podman-docker`, and for a Docker socket that links to that of Podman. Only the system daemon, at `/var/run/docker.sock`, is read: containers of a rootless daemon are missing. |
 | `podman` | Base | `podman inspect`, with the format used for Docker | Root only: containers of other users are missing. Podman creates its directories and database the first time it runs, so it is only run if `/run/libpod/alive` shows that it already did since the machine started. Stopped containers are missing until then. `--remote=false` ignores a `CONTAINER_HOST` that points to another machine. |
 | `caddy` | Service | Admin API, then `autosave.json` | The admin API of a container is not reachable from the host. With several Caddys, only the one that listens on port 2019 is asked. `caddy adapt` is not used: it runs a program of the target, with another environment than that of the server. A custom `XDG_CONFIG_HOME` or admin address is missed. |
 | `nginx` | Service | Config files, following `include` | `nginx -T` is not used: it runs the config test, which can touch log files. `upstream` blocks and variables with a single static value are resolved, `map` is not. |

@@ -23,7 +23,7 @@ The output must link Caddy to the container directly. `docker-proxy` is plumbing
 4. **Create nodes** for containers, Compose projects, units, standalone processes that listen or proxy, domains, jobs, and external endpoints. `listens` holds what the machine exposes: its own sockets and published ports, not ports inside a container's namespace.
 5. **Resolve endpoints** (next section) for routes, dependencies and connections.
 6. **Create edges**, merging duplicates and keeping the evidence of each. A node has no edge to itself.
-7. **Prune** units with no listener and no edge, such as stock system units. An edge `triggers` only counts if the unit it points to is kept, otherwise every stock timer would stay. Containers and jobs are always kept, and so are databases, which may only have a Unix socket. Pruned items are counted in the output, and `--all` keeps them.
+7. **Prune** units with no listener and no edge, such as stock system units. An edge `triggers` only counts if the unit it points to is kept, otherwise every stock timer would stay. Containers and jobs are always kept, and so are databases, which may only have a Unix socket, units whose file is in `/etc/systemd/system`, as someone wrote them for this machine, and a few that matter without a port: fail2ban and WireGuard. Pruned items are counted in the output, and `--all` keeps them.
 
 ## Resolving an endpoint
 
@@ -45,7 +45,7 @@ Some programs hold a port for something else: systemd for a unit that is not sta
 
 Match wildcard listeners (`0.0.0.0`, `::`, `*`) after exact addresses. A port published on one address only answers there. Treat IPv4-mapped IPv6 as IPv4.
 
-If two unrelated candidates remain, create no edge and add an `ambiguous_endpoint` diagnostic listing them. If a route leads to the machine or its containers but nothing known listens there, create no edge and add `unresolved_value`. A missing edge with an explanation is better than a wrong one.
+If two unrelated candidates remain, create no edge and add an `ambiguous_endpoint` diagnostic listing them. If a route leads to the machine or its containers but nothing known listens there, create no edge and add `unresolved_value`, which says so when the listener exists but its process is hidden. A missing edge with an explanation is better than a wrong one.
 
 ## Direction of connections
 
@@ -53,13 +53,19 @@ A connection is seen from both ends. The end whose local port has a listener is 
 
 Listeners and connections of `docker-proxy` are ignored. So is Docker's DNS server inside containers, at `127.0.0.11`.
 
-A connection to the port of a declared route makes that edge `observed` instead of adding a `connects_to` edge beside it.
+A connection to the port of a declared route or dependency makes that edge `observed` instead of adding a `connects_to` edge beside it.
+
+A process can start after processes were listed, or be gone while Linux still remembers its connection. If its network namespace belongs to a single container, the connection is attributed to that container. Otherwise it is ignored.
+
+## Dependencies
+
+A `Dependency` for a database or the like makes a `depends_on` edge, also to an external node. Any other, such as `APP_URL=https://app.example.com`, can be the public address of the program itself or a site mentioned by its image. It only makes an edge if it leads to something on the machine other than a proxy, and gives no diagnostic.
 
 ## Confidence
 
 | Value | Meaning |
 |---|---|
-| `observed` | Seen live: an open connection |
+| `observed` | Seen live: a connection, open or closed within the last minute |
 | `declared` | Written in configuration: a proxy route, a Compose label |
 | `inferred` | Deduced, e.g. from a variable such as `DATABASE_URL` |
 
