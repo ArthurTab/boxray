@@ -44,6 +44,8 @@ type index struct {
 	listeners     []listener
 	connections   []sourced[fact.Connection]
 	routes        []sourced[fact.Route]
+	datastores    []fact.Datastore
+	jobs          []fact.Job
 	addresses     map[netip.Addr]bool // of the machine
 	namespaces    map[string]string   // container ID to the namespace it is in
 	proxies       map[int]bool        // PIDs of docker-proxy, or of dockerd in its place
@@ -87,6 +89,10 @@ func newIndex(sources []Source) index {
 			x.connections = append(x.connections, sourced[fact.Connection]{f, e.collector})
 		case fact.Route:
 			x.routes = append(x.routes, sourced[fact.Route]{f, e.collector})
+		case fact.Datastore:
+			x.datastores = append(x.datastores, f)
+		case fact.Job:
+			x.jobs = append(x.jobs, f)
 		case fact.HostAddress:
 			if a, err := netip.ParseAddr(f.IP); err == nil {
 				x.addresses[a.Unmap()] = true

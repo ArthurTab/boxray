@@ -75,6 +75,8 @@ const (
 	connectsTo = "connects_to"
 	triggers   = "triggers"
 
+	datastore = "datastore" // an attribute
+
 	declared = "declared"
 	observed = "observed"
 )
@@ -110,6 +112,8 @@ func Build(sources []Source, keepAll bool) Graph {
 	b.addRoutes()
 	b.addConnections()
 	b.addTriggers()
+	b.addDatastores()
+	b.addJobs()
 	if n := len(b.undescribed); n > 0 {
 		b.warn("unresolved_value", fmt.Sprintf("%d containers run processes, but no collector described them", n))
 	}
@@ -309,6 +313,35 @@ func (b *builder) addTriggers() {
 	}
 }
 
+func (b *builder) addDatastores() {
+	for _, d := range b.datastores {
+		if _, described := b.containers[d.At.ID]; d.At.Kind == fact.RefContainer && !described {
+			continue // counted with the undescribed containers
+		}
+		n := b.ref(d.At)
+		if n == nil {
+			continue
+		}
+		if n.Attributes == nil {
+			n.Attributes = map[string]string{}
+		}
+		// Several in one container. The facts are sorted, so this is too.
+		engines := strings.Split(n.Attributes[datastore], ",")
+		if engines[0] == "" {
+			n.Attributes[datastore] = d.Engine
+		} else if !slices.Contains(engines, d.Engine) {
+			n.Attributes[datastore] += "," + d.Engine
+		}
+	}
+}
+
+func (b *builder) addJobs() {
+	for _, j := range b.jobs {
+		n := b.node("job", j.Source+"#"+j.Name, j.Name)
+		n.Attributes = map[string]string{"schedule": j.Schedule, "user": j.User}
+	}
+}
+
 func edgeID(from *Node, kind string, to *Node) string { return from.ID + "|" + kind + "|" + to.ID }
 
 // edge adds evidence to an edge, creating it if needed. A node has no edge to
@@ -327,7 +360,8 @@ func (b *builder) edge(from *Node, kind string, to *Node, confidence string, ev 
 	return e
 }
 
-// prune drops the units that neither listen nor have an edge. Triggering a unit
+// prune drops the units that neither listen nor have an edge, except databases,
+// which may only have a Unix socket. Triggering a unit
 // only counts if that unit stays, or every stock timer would be kept.
 func (b *builder) prune() int {
 	keep := map[string]bool{}
@@ -337,7 +371,7 @@ func (b *builder) prune() int {
 		}
 	}
 	for id, n := range b.nodes {
-		if n.Kind != "unit" || len(n.Listens) > 0 {
+		if n.Kind != "unit" || len(n.Listens) > 0 || n.Attributes[datastore] != "" {
 			keep[id] = true
 		}
 	}

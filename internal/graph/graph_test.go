@@ -328,3 +328,20 @@ func TestNodes(t *testing.T) {
 		t.Errorf("keepAll: %d nodes, %d pruned", len(all.Nodes), all.Pruned)
 	}
 }
+
+func TestDatastoresAndJobs(t *testing.T) {
+	g := build(t, []fact.Fact{
+		service(1, "postgresql"), fact.Datastore{At: fact.Ref{Kind: fact.RefUnit, ID: "postgresql.service"}, Engine: "postgres"},
+		container("all", 20, nil), fact.Datastore{At: inside("all"), Engine: "redis"}, fact.Datastore{At: inside("all"), Engine: "mysql"},
+		inContainer(30, "redis-server", "unknown"), fact.Datastore{At: inside("unknown"), Engine: "redis"},
+		fact.Job{Name: "backup", Schedule: "0 3 * * *", User: "root", Program: "backup", Source: "/etc/crontab"},
+	})
+	var got []string
+	for _, n := range g.Nodes {
+		got = append(got, fmt.Sprint(n.ID, n.Attributes))
+	}
+	want := []string{"container:docker/allmap[datastore:mysql,redis image:img]", "job:/etc/crontab#backupmap[schedule:0 3 * * * user:root]", "unit:postgresql.servicemap[datastore:postgres]"}
+	if !slices.Equal(got, want) {
+		t.Errorf("got  %q\nwant %q", got, want)
+	}
+}

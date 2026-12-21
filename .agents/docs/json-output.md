@@ -4,7 +4,7 @@ JSON is the only output format. Other tools will parse it, so it is a public API
 
 ```json
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "boxray_version": "0.1.0",
   "scan": {
     "started_at": "2027-01-10T18:00:00Z",
@@ -74,7 +74,13 @@ JSON is the only output format. Other tools will parse it, so it is a public API
 - **Edge kinds:** `served_by` (domain to proxy), `routes_to` (proxy to upstream), `connects_to` (client to server), `depends_on` (declared dependency), `triggers` (timer or socket to unit)
 - **Collector status:** `ok`, `partial`, `absent`, `failed`, `skipped`
 - **Containment** is `parent`, not an edge.
-- **A datastore** is a node with `attributes.datastore` set to its engine, not a separate kind.
+- **A datastore** is a node with `attributes.datastore` set to its engine, not a separate kind. Several engines in one container are sorted and separated by commas.
+
+| Attribute | On | Since |
+|---|---|---|
+| `image` | containers | 1.0 |
+| `datastore` | any node | 1.0 |
+| `schedule`, `user` | jobs: as written in the crontab, or `@daily` for `/etc/cron.daily` | 1.1 |
 
 ## Rules
 
