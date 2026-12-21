@@ -1,9 +1,20 @@
 // Package collectors lists the collectors compiled into boxray.
 package collectors
 
-import "github.com/ArthurTab/boxray/internal/collector"
+import (
+	"github.com/ArthurTab/boxray/internal/collector"
+	"github.com/ArthurTab/boxray/internal/collectors/docker"
+	"github.com/ArthurTab/boxray/internal/collectors/process"
+	"github.com/ArthurTab/boxray/internal/collectors/socket"
+	"github.com/ArthurTab/boxray/internal/collectors/systemd"
+)
 
 // All returns every collector. Order has no effect on the result.
 func All() []collector.Collector {
-	return []collector.Collector{}
+	return []collector.Collector{
+		process.New(),
+		socket.New(),
+		systemd.New(),
+		docker.New(),
+	}
 }
