@@ -1,0 +1,36 @@
+// Package podman lists the containers that root runs with Podman.
+package podman
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io/fs"
+
+	"github.com/ArthurTab/boxray/internal/collector"
+)
+
+type Collector struct{}
+
+func New() Collector { return Collector{} }
+
+func (Collector) Info() collector.Info {
+	return collector.Info{Name: "podman", Summary: "Podman containers of root, their ports and networks", Phase: collector.Base}
+}
+
+// Collect only runs podman if it already ran since the machine started, which
+// this file proves: the first command creates directories, a database and locks.
+// As another user than root, it would create those of that user.
+func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Result, error) {
+	_, err := in.Host.ReadFile(ctx, "/run/libpod/alive")
+	if errors.Is(err, fs.ErrNotExist) {
+		return collector.Result{}, collector.ErrAbsent
+	}
+	if err == nil && !in.Host.Info().Elevated {
+		err = fmt.Errorf("podman: %w", fs.ErrPermission)
+	}
+	if err != nil {
+		return collector.Result{}, err
+	}
+	return collector.InspectContainers(ctx, in.Host, "podman")
+}

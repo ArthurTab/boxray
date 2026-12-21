@@ -1,0 +1,13 @@
+[
+  {
+    "args": [
+      "podman",
+      "ps",
+      "-aq",
+      "--no-trunc"
+    ],
+    "stdout": "",
+    "stderr": "Error: configure storage: BOXRAY_TEST_SECRET\n",
+    "exit_code": 125
+  }
+]

@@ -1,0 +1,100 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Container": {
+        "ID": "1111111111111111111111111111111111111111111111111111111111111111",
+        "Name": "web",
+        "Image": "docker.io/library/caddy:2",
+        "Runtime": "podman",
+        "State": "created",
+        "PID": 0,
+        "Project": "myapp",
+        "Service": "web",
+        "Ports": [
+          {
+            "HostIP": "0.0.0.0",
+            "HostPort": 3000,
+            "ContainerPort": 8080,
+            "Protocol": "tcp"
+          }
+        ],
+        "Networks": [
+          {
+            "Name": "app",
+            "IP": "",
+            "Aliases": [
+              "111111111111",
+              "web"
+            ]
+          }
+        ],
+        "HostNet": false,
+        "Exposed": [
+          80,
+          443,
+          2019,
+          8080
+        ],
+        "Labels": null
+      }
+    },
+    {
+      "Container": {
+        "ID": "1313131313131313131313131313131313131313131313131313131313131313",
+        "Name": "db",
+        "Image": "docker.io/library/postgres:17-alpine",
+        "Runtime": "podman",
+        "State": "running",
+        "PID": 4312,
+        "Project": "",
+        "Service": "",
+        "Ports": null,
+        "Networks": [
+          {
+            "Name": "app",
+            "IP": "10.89.0.5",
+            "Aliases": [
+              "131313131313"
+            ]
+          }
+        ],
+        "HostNet": false,
+        "Exposed": [
+          5432
+        ],
+        "Labels": null
+      }
+    },
+    {
+      "Container": {
+        "ID": "1414141414141414141414141414141414141414141414141414141414141414",
+        "Name": "stopped",
+        "Image": "docker.io/library/caddy:2",
+        "Runtime": "podman",
+        "State": "created",
+        "PID": 0,
+        "Project": "",
+        "Service": "",
+        "Ports": null,
+        "Networks": [
+          {
+            "Name": "podman",
+            "IP": "",
+            "Aliases": [
+              "141414141414"
+            ]
+          }
+        ],
+        "HostNet": false,
+        "Exposed": [
+          80,
+          443,
+          2019
+        ],
+        "Labels": null
+      }
+    }
+  ],
+  "diagnostics": null
+}

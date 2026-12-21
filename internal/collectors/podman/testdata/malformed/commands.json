@@ -1,0 +1,27 @@
+[
+  {
+    "args": [
+      "podman",
+      "ps",
+      "-aq",
+      "--no-trunc"
+    ],
+    "stdout": "1111111111111111111111111111111111111111111111111111111111111111\n1313131313131313131313131313131313131313131313131313131313131313\n"
+  },
+  {
+    "args": [
+      "podman",
+      "inspect",
+      "--type",
+      "container",
+      "--format",
+      "{\"id\":{{json .ID}},\"name\":{{json .Name}},\"image\":{{json .Config.Image}},\"state\":{{json .State.Status}},\"pid\":{{json .State.Pid}},\"network_mode\":{{json .HostConfig.NetworkMode}},\"project\":{{json (index .Config.Labels \"com.docker.compose.project\")}},\"service\":{{json (index .Config.Labels \"com.docker.compose.service\")}},\"ports\":{{json .NetworkSettings.Ports}},\"networks\":{{json .NetworkSettings.Networks}},\"labels\":{\"_\":\"\"{{range $k, $v := .Config.Labels}}{{$p := split (lower $k) \".\"}}{{if eq (index $p 0) \"traefik\"}}{{$keep := false}}{{if eq (len $p) 2}}{{$keep = eq (index $p 1) \"enable\"}}{{else if eq (len $p) 3}}{{$keep = eq (index $p 1) \"docker\" \"swarm\"}}{{else if eq (len $p) 5}}{{if eq (index $p 1) \"http\" \"tcp\"}}{{if eq (index $p 2) \"routers\"}}{{$keep = eq (index $p 4) \"rule\" \"service\"}}{{end}}{{end}}{{else if eq (len $p) 7}}{{if eq (index $p 1) \"http\" \"tcp\"}}{{if eq (index $p 4) \"loadbalancer\"}}{{if eq (index $p 5) \"server\"}}{{if eq (index $p 6) \"url\"}},{{json $k}}:\"\"{{end}}{{$keep = eq (index $p 6) \"port\"}}{{end}}{{end}}{{end}}{{end}}{{if $keep}},{{json $k}}:{{json $v}}{{end}}{{end}}{{end}}}}",
+      "--",
+      "1111111111111111111111111111111111111111111111111111111111111111",
+      "1313131313131313131313131313131313131313131313131313131313131313"
+    ],
+    "stdout": "{\"id\":1}\nBOXRAY_TEST_SECRET\n{\"id\":\"1313131313131313131313131313131313131313131313131313131313131313\",\"name\":\"db\",\"image\":\"docker.io/library/postgres:17-alpine\",\"state\":\"running\",\"pid\":4312,\"network_mode\":\"bridge\",\"project\":\"\",\"service\":\"\",\"ports\":{\"5432/tcp\":null},\"networks\":{\"app\":{\"EndpointID\":\"\",\"Gateway\":\"10.89.0.1\",\"IPAddress\":\"10.89.0.5\",\"IPPrefixLen\":24,\"IPv6Gateway\":\"\",\"GlobalIPv6Address\":\"\",\"GlobalIPv6PrefixLen\":0,\"MacAddress\":\"02:00:00:00:00:01\",\"NetworkID\":\"1212121212121212121212121212121212121212121212121212121212121212\",\"DriverOpts\":null,\"IPAMConfig\":null,\"Links\":null,\"Aliases\":[\"131313131313\"]}},\"labels\":{\"_\":\"\"}}\n",
+    "stderr": "Error: no such container x\n",
+    "exit_code": 125
+  }
+]

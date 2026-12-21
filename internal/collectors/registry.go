@@ -10,6 +10,7 @@ import (
 	"github.com/ArthurTab/boxray/internal/collectors/docker"
 	"github.com/ArthurTab/boxray/internal/collectors/haproxy"
 	"github.com/ArthurTab/boxray/internal/collectors/nginx"
+	"github.com/ArthurTab/boxray/internal/collectors/podman"
 	"github.com/ArthurTab/boxray/internal/collectors/process"
 	"github.com/ArthurTab/boxray/internal/collectors/socket"
 	"github.com/ArthurTab/boxray/internal/collectors/systemd"
@@ -22,6 +23,7 @@ func All() []collector.Collector {
 		socket.New(),
 		systemd.New(),
 		docker.New(),
+		podman.New(),
 		caddy.New(),
 		nginx.New(),
 		apache.New(),
