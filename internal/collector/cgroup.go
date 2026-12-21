@@ -14,6 +14,9 @@ var containerCgroup = regexp.MustCompile(`(?:^|[^n]-|[/:])([0-9a-f]{64})(?:$|[./
 // process belongs to. cgroup is the content of /proc/<pid>/cgroup with its lines
 // joined by commas, as ps prints it.
 func CgroupOwner(cgroup string) (unit, containerID string) {
+	// Below user@1000.service, users name cgroups as they like, even after the
+	// container of someone else. Rootless containers are recognised by their PID.
+	cgroup, _, _ = strings.Cut(cgroup, "/user@")
 	if m := containerCgroup.FindStringSubmatch(cgroup); m != nil {
 		return "", m[1] // the first: nested containers belong to the outer one
 	}
@@ -24,9 +27,9 @@ func CgroupOwner(cgroup string) (unit, containerID string) {
 			continue
 		}
 		for name := range strings.SplitSeq(parts[2], "/") {
-			// Not a service of the machine, but someone's login session, or
-			// their own manager and everything it runs.
-			if strings.HasPrefix(name, "session-") || strings.HasPrefix(name, "user@") {
+			// Not services: someone's login session, and the monitor of a Podman
+			// container, named after its ID.
+			if strings.HasPrefix(name, "session-") || strings.HasPrefix(name, "libpod-conmon-") {
 				return "", ""
 			}
 			if strings.HasSuffix(name, ".service") || strings.HasSuffix(name, ".scope") {

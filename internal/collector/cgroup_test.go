@@ -19,8 +19,8 @@ func TestCgroupOwner(t *testing.T) {
 		"0::/docker/" + id:                                                                    {"", id},
 		"0::/docker/" + id + "/docker/" + other:                                               {"", id},
 		"0::/machine.slice/libpod-" + id + ".scope/container":                                 {"", id},
-		"0::/machine.slice/libpod-conmon-" + id + ".scope":                                    {"libpod-conmon-" + id + ".scope", ""},
-		"0::/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-" + id + ".scope": {"", id},
+		"0::/machine.slice/libpod-conmon-" + id + ".scope":                                    {"", ""},
+		"0::/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-" + id + ".scope": {"", ""},
 		"0::/system.slice/containerd.service/kubepods-pod1.slice:cri-containerd:" + id:        {"", id},
 		// cgroup v1, one entry per controller
 		"12:pids:/docker/" + id + ",1:name=systemd:/docker/" + id:                      {"", id},

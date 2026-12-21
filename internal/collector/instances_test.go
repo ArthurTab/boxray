@@ -22,13 +22,16 @@ func TestInstances(t *testing.T) {
 		fact.Process{PID: 50, PPID: 19, Name: "nginx", ContainerID: "unknown"},
 		fact.Process{PID: 60, PPID: 2, Name: "nginx"},
 		fact.Process{PID: 70, PPID: 1, Name: "other"},
+		fact.Process{PID: 80, PPID: 19, Name: "docker-init"}, // the main process
+		fact.Process{PID: 81, PPID: 80, Name: "nginx"},
+		fact.Container{ID: "init", Runtime: "docker", PID: 80},
 		fact.Container{ID: "bridge", Runtime: "docker", PID: 20},
 		fact.Container{ID: "hostnet", Runtime: "docker", PID: 30, HostNet: true},
 		fact.Container{ID: "busybox", Runtime: "docker", PID: 40},
 	}
 	want := []string{
 		`{unit nginx.service} 10 ""`, `{container bridge} 20 "bridge"`, `{container hostnet} 30 ""`,
-		`{container busybox} 40 "busybox"`, `{container unknown} 50 "unknown"`, `{process 60} 60 ""`,
+		`{container busybox} 40 "busybox"`, `{container unknown} 50 "unknown"`, `{process 60} 60 ""`, `{container init} 81 "init"`,
 	}
 	got := Instances(Input{Host: h, Known: known}, "nginx", "openresty")
 	if len(got) != len(want) {

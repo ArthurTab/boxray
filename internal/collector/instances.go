@@ -35,11 +35,10 @@ func Instances(in Input, names ...string) []Instance {
 		}
 	}
 
+	fact.AssignContainers(processes, mainPID)
+
 	var found []fact.Process
 	for _, p := range processes {
-		if p.ContainerID == "" {
-			p.ContainerID = mainPID[p.PID] // where ps cannot show cgroups
-		}
 		parent, ok := processes[p.PPID]
 		worker := ok && parent.Name == p.Name
 		if slices.Contains(names, p.Name) && !worker {
