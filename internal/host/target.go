@@ -239,13 +239,14 @@ func lastLine(data []byte) string {
 	return s[strings.LastIndexByte(s, '\n')+1:]
 }
 
-// ContainerFS supports the runtime "docker" only. Methods of the result return
+// ContainerFS supports the runtimes "docker" and "podman". Methods of the result return
 // errors.ErrUnsupported for any other.
 func (t *target) ContainerFS(runtime, id string) FS {
-	if runtime != "docker" {
+	copyOut, ok := containerCopy[runtime]
+	if !ok {
 		return UnsupportedFS{}
 	}
-	return dockerFS{UnsupportedFS{}, t, id}
+	return containerFS{t, copyOut, ContainerListScript(runtime), id}
 }
 
 // UnsupportedFS is the file system of a container that cannot be read.
@@ -259,42 +260,78 @@ func (UnsupportedFS) Glob(context.Context, string) ([]string, error) {
 	return nil, fmt.Errorf("list container files: %w", errors.ErrUnsupported)
 }
 
-// dockerFS reads files with `docker cp`, which works on images without a shell
-// and runs nothing in the container. Glob is not supported until a collector
-// needs it: it can list the headers of the archive of a directory.
-type dockerFS struct {
-	UnsupportedFS
-	t  *target
-	id string
+// containerFS reads files with `docker cp`, which works on images without a shell
+// and runs nothing in the container.
+type containerFS struct {
+	t          *target
+	copyOut    []string
+	listScript string
+	id         string
 }
 
-func (d dockerFS) ReadFile(ctx context.Context, name string) ([]byte, error) {
+func (c containerFS) ReadFile(ctx context.Context, name string) ([]byte, error) {
 	fail := func(err error) ([]byte, error) { return nil, fmt.Errorf("read container file %s: %w", name, err) }
 	if !path.IsAbs(name) {
 		return fail(errNotAbsolute)
 	}
-	out, err := d.t.Run(ctx, Command{
-		Args:       []string{"docker", "--host", "unix:///var/run/docker.sock", "cp", "-L", d.id + ":" + name, "-"},
-		Privileged: true,
-	})
+	out, err := c.t.Run(ctx, Command{Args: slices.Concat(c.copyOut, []string{c.id + ":" + name, "-"}), Privileged: true})
+	if err == nil {
+		err = containerError(out)
+	}
 	if err != nil {
 		return fail(err)
-	}
-	if out.ExitCode != 0 {
-		message := strings.ToLower(string(out.Stderr))
-		switch {
-		case strings.Contains(message, "could not find the file"), strings.Contains(message, "no such container"):
-			return fail(fs.ErrNotExist)
-		case strings.Contains(message, "permission denied"):
-			return fail(fs.ErrPermission)
-		}
-		return fail(fmt.Errorf("exit code %d", out.ExitCode))
 	}
 	data, err := firstFile(out.Stdout)
 	if err != nil {
 		return fail(err)
 	}
 	return data, nil
+}
+
+func (c containerFS) Glob(ctx context.Context, pattern string) ([]string, error) {
+	return MatchGlob(pattern, func(dir string) ([]string, error) {
+		if !path.IsAbs(dir) {
+			return nil, errNotAbsolute
+		}
+		out, err := c.t.Run(ctx, Command{Args: []string{"sh", "-c", c.listScript, "sh", c.id + ":" + dir}, Privileged: true})
+		if err == nil && out.ExitCode == 4 {
+			err = errors.ErrUnsupported
+		}
+		if err == nil {
+			err = containerError(out)
+		}
+		if err != nil {
+			return nil, fmt.Errorf("list container directory %s: %w", dir, err)
+		}
+		// The archive starts with the directory: "conf.d/", "conf.d/a.conf",
+		// "conf.d/sub/", "conf.d/sub/b.conf".
+		var names []string
+		for line := range strings.Lines(string(out.Stdout)) {
+			_, name, _ := strings.Cut(strings.TrimSuffix(line, "\n"), "/")
+			if name = strings.TrimSuffix(name, "/"); name != "" && !strings.Contains(name, "/") {
+				names = append(names, name)
+			}
+		}
+		return names, nil
+	})
+}
+
+// containerError reads the messages of docker and podman. The exit code is not
+// enough: that of the first command of a pipe is lost.
+func containerError(out Output) error {
+	message := strings.ToLower(string(out.Stderr))
+	for _, m := range []string{"could not find the file", "could not be found", "no such container", "no such file"} {
+		if strings.Contains(message, m) {
+			return fs.ErrNotExist
+		}
+	}
+	if strings.Contains(message, "permission denied") {
+		return fs.ErrPermission
+	}
+	if out.ExitCode != 0 {
+		return fmt.Errorf("exit code %d", out.ExitCode)
+	}
+	return nil
 }
 
 // firstFile returns the content of a tar archive of one file. The archive of a

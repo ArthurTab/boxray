@@ -141,7 +141,7 @@ func (h *Host) Dial(_ context.Context, address string) (net.Conn, error) {
 }
 
 func (h *Host) ContainerFS(runtime, id string) host.FS {
-	if runtime != "docker" {
+	if runtime != "docker" && runtime != "podman" {
 		return host.UnsupportedFS{}
 	}
 	c := h.fixtureFS

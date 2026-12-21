@@ -64,6 +64,10 @@ func TestPolicyRejects(t *testing.T) {
 	}
 	for _, argv := range [][]string{
 		nil,
+		{"podman", "cp", id + ":/x", "/tmp/y"},
+		{"podman", "cp", "-", id + ":/x"},
+		{"sh", "-c", ContainerListScript("docker"), "sh", "x:/etc"},
+		{"sh", "-c", ContainerListScript("other"), "sh", id + ":/etc"},
 		{"docker", "--host", "unix:///var/run/docker.sock", "cp", "-L", "-", id + ":/x"},
 		{"docker", "--host", "unix:///var/run/docker.sock", "cp", "-L", id + ":/x", "/tmp/y"},
 		{"docker", "--host", "unix:///var/run/docker.sock", "cp", "-L", id + ":x", "-"},
@@ -137,6 +141,20 @@ func TestContainerFS(t *testing.T) {
 		if !errors.Is(err, tt.want) || tt.want == nil && string(data) != "content" {
 			t.Errorf("%s: %q, %v", tt.name, data, err)
 		}
+	}
+	names := func(out Output) ([]string, error) {
+		h := &target{exec: func(context.Context, []string, string) (Output, error) { return out, nil }}
+		return h.ContainerFS("podman", strings.Repeat("a", 64)).Glob(t.Context(), "/etc/x/*")
+	}
+	if got, err := names(Output{Stdout: []byte("x/\nx/a.conf\nx/sub/\nx/sub/b.conf\nx/.hidden\n")}); err != nil || !slices.Equal(got, []string{"/etc/x/a.conf", "/etc/x/sub"}) {
+		t.Errorf("glob: %q, %v", got, err)
+	}
+	// The exit code is that of tar, which accepts an empty archive.
+	if _, err := names(Output{Stderr: []byte("Could not find the file /etc/x in container y")}); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("glob in a missing directory: %v", err)
+	}
+	if _, err := names(Output{ExitCode: 4}); !errors.Is(err, errors.ErrUnsupported) {
+		t.Errorf("glob without tar: %v", err)
 	}
 	if _, err := (&target{}).ContainerFS("other", "x").ReadFile(t.Context(), "/x"); !errors.Is(err, errors.ErrUnsupported) {
 		t.Errorf("other runtime: %v", err)

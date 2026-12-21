@@ -29,10 +29,13 @@ var policy = map[string]func(args []string) bool{
 		"show --no-pager -p Id,ActiveState -- docker.service docker.socket",
 	),
 	"docker": func(args []string) bool {
-		return exactly("--host unix:///var/run/docker.sock ps -aq --no-trunc")(args) || isContainerInspect(args) || isContainerRead(args)
+		return exactly("--host unix:///var/run/docker.sock ps -aq --no-trunc")(args) || isContainerInspect(args) || isContainerRead(append([]string{"docker"}, args...))
+	},
+	"podman": func(args []string) bool {
+		return isContainerRead(append([]string{"podman"}, args...))
 	},
 	"sh": func(args []string) bool {
-		return slices.Equal(args, []string{"-c", NamespaceSocketsScript})
+		return slices.Equal(args, []string{"-c", NamespaceSocketsScript}) || isContainerList(args)
 	},
 }
 
@@ -78,14 +81,39 @@ const ContainerInspectFormat = `{"id":{{json .Id}},"name":{{json .Name}},"image"
 	`"service":{{json (index .Config.Labels "com.docker.compose.service")}},` +
 	`"ports":{{json .NetworkSettings.Ports}},"networks":{{json .NetworkSettings.Networks}}}`
 
+// containerCopy is the start of the command that copies a file out of a container.
+// podman follows links without an option for it.
+var containerCopy = map[string][]string{
+	"docker": {"docker", "--host", "unix:///var/run/docker.sock", "cp", "-L"},
+	"podman": {"podman", "cp"},
+}
+
+// ContainerListScript prints the names in the archive of a directory of a
+// container. A script, because the archive also holds the contents of files, which
+// can be private keys: they must not leave the machine. The exit code 4 means
+// that tar is not installed.
+func ContainerListScript(runtime string) string {
+	return `command -v tar >/dev/null || exit 4
+command -v timeout >/dev/null && limit="timeout 30"
+$limit ` + strings.Join(containerCopy[runtime], " ") + ` "$1" - | tar -tf -`
+}
+
 // isContainerRead allows copying out of a container only: the final "-", as the
 // destination, is standard output.
-func isContainerRead(args []string) bool {
-	if len(args) != 6 || !slices.Equal(args[:4], []string{"--host", "unix:///var/run/docker.sock", "cp", "-L"}) {
-		return false
-	}
-	id, name, ok := strings.Cut(args[4], ":")
-	return ok && containerID.MatchString(id) && strings.HasPrefix(name, "/") && args[5] == "-"
+func isContainerRead(argv []string) bool {
+	copyOut, n := containerCopy[argv[0]], len(argv)
+	return copyOut != nil && n == len(copyOut)+2 && slices.Equal(argv[:n-2], copyOut) &&
+		isContainerPath(argv[n-2]) && argv[n-1] == "-"
+}
+
+func isContainerList(args []string) bool {
+	return len(args) == 4 && args[0] == "-c" && args[2] == "sh" && isContainerPath(args[3]) &&
+		(args[1] == ContainerListScript("docker") || args[1] == ContainerListScript("podman"))
+}
+
+func isContainerPath(s string) bool {
+	id, name, ok := strings.Cut(s, ":")
+	return ok && containerID.MatchString(id) && strings.HasPrefix(name, "/")
 }
 
 var containerID = regexp.MustCompile(`^[0-9a-f]{64}$`)

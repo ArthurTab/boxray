@@ -92,9 +92,11 @@ A process list read file by file from `/proc` is thousands of SSH commands. Rule
 
 ## Container files
 
-`ContainerFS` uses `docker cp -L <container>:<path> -`, which streams a tar archive. It works on images with no shell and runs nothing in the container. `docker exec` is not allowed.
+`ContainerFS` uses `docker cp -L <container>:<path> -`, which streams a tar archive. It works on images with no shell and runs nothing in the container. `docker exec` is not allowed. For Podman, it is `podman cp`.
 
-Only the runtime `docker` is supported so far. Other runtimes, and `Glob`, return `errors.ErrUnsupported`.
+`Glob` lists the names in such an archive with `tar -t`, on the target: the archive also holds the contents, which can be private keys. Without `tar` it returns `errors.ErrUnsupported`.
+
+Other runtimes than `docker` and `podman` return `errors.ErrUnsupported`.
 
 ## Command policy
 
