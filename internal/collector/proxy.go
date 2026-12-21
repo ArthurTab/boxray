@@ -4,14 +4,18 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"net"
+	"net/http"
+	"net/netip"
 	"net/url"
 	"path"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/ArthurTab/boxray/internal/fact"
 	"github.com/ArthurTab/boxray/internal/host"
@@ -23,6 +27,10 @@ import (
 // diagnostics.
 type Proxy struct {
 	Instance Instance
+
+	in        Input
+	instances []Instance // all those of this program
+	warnings  []string
 
 	routes     []fact.Route
 	size       int // see maxRoutes
@@ -60,12 +68,12 @@ func CollectProxies(ctx context.Context, in Input, read func(ctx context.Context
 		return res, ErrAbsent
 	}
 	for _, inst := range instances {
-		p := Proxy{Instance: inst}
+		p := Proxy{Instance: inst, in: in, instances: instances}
 		err := read(ctx, &p)
 		if ctx.Err() != nil {
 			return res, ctx.Err()
 		}
-		other := !p.matches(in.Known, instances)
+		other := !p.matches()
 		if other {
 			p = Proxy{}
 		}
@@ -97,6 +105,9 @@ func CollectProxies(ctx context.Context, in Input, read func(ctx context.Context
 		}
 		if p.size > maxRoutes {
 			diagnose(LevelWarning, "parse_error", "its configuration is too large, some routes are missing")
+		}
+		for _, message := range p.warnings {
+			diagnose(LevelWarning, "unresolved_value", message)
 		}
 		if p.denied > 0 {
 			diagnose(LevelWarning, "permission_denied", fmt.Sprintf("%d of its configuration files are not readable", p.denied))
@@ -169,13 +180,31 @@ func (p *Proxy) Listen(address string, defaultPort uint16) {
 // read. Another file can be given as an argument, which boxray never asks for,
 // but then the process usually listens on other ports. When its sockets are
 // hidden, only an instance that is alone on the machine is trusted.
-func (p *Proxy) matches(known []fact.Fact, all []Instance) bool {
+func (p *Proxy) matches() bool {
 	if len(p.ports) == 0 || p.anyPort {
 		return true
 	}
-	// A worker can hold the sockets instead of its parent.
+	visible := false
+	for _, l := range p.listeners() {
+		if p.ports[l.Endpoint.Port] {
+			return true
+		}
+		visible = true
+	}
+	onMachine := 0
+	for _, i := range p.instances {
+		if i.Ref.Kind != fact.RefContainer {
+			onMachine++
+		}
+	}
+	return !visible && (p.Instance.Ref.Kind == fact.RefContainer || onMachine == 1)
+}
+
+// listeners returns the TCP listeners of the instance. A worker can hold them
+// instead of its parent.
+func (p *Proxy) listeners() (found []fact.Listener) {
 	processes := map[int]fact.Process{}
-	for _, f := range known {
+	for _, f := range p.in.Known {
 		if f, ok := f.(fact.Process); ok {
 			processes[f.PID] = f
 		}
@@ -191,27 +220,115 @@ func (p *Proxy) matches(known []fact.Fact, all []Instance) bool {
 			}
 			pid = child.PPID
 		}
-		return false
+		return pid == p.Instance.PID
 	}
-	visible := false
-	for _, f := range known {
-		l, ok := f.(fact.Listener)
-		if !ok || l.Protocol != "tcp" || !mine(l.PID) {
-			continue
+	for _, f := range p.in.Known {
+		if l, ok := f.(fact.Listener); ok && l.Protocol == "tcp" && mine(l.PID) {
+			found = append(found, l)
 		}
-		if p.ports[l.Endpoint.Port] {
-			return true
+	}
+	return found
+}
+
+// address returns where, from the machine, the instance answers on a port, or
+// "". It avoids asking another program or instance: a stranger can listen on the
+// same port of another address, such as [::1].
+func (p *Proxy) address(port uint16) string {
+	const loopback = "127.0.0.1"
+	join := func(host string) string { return net.JoinHostPort(host, strconv.Itoa(int(port))) }
+
+	mine := p.listeners()
+	i := slices.IndexFunc(mine, func(l fact.Listener) bool { return l.Endpoint.Port == port })
+	if i < 0 && len(mine) > 0 {
+		return "" // its sockets are visible, and this is not one
+	}
+	if p.Instance.Vantage != "" {
+		if i >= 0 {
+			if ip, err := netip.ParseAddr(mine[i].Endpoint.Host); err == nil && ip.IsLoopback() {
+				return "" // only reachable from inside
+			}
 		}
-		visible = true
+		for _, f := range p.in.Known {
+			if c, ok := f.(fact.Container); ok && c.ID == p.Instance.Ref.ID {
+				for _, n := range c.Networks {
+					if _, err := netip.ParseAddr(n.IP); err == nil {
+						return join(n.IP)
+					}
+				}
+			}
+		}
+		return ""
+	}
+	if i >= 0 {
+		host := mine[i].Endpoint.Host
+		if ip, err := netip.ParseAddr(host); err != nil || ip.IsUnspecified() {
+			host = loopback
+		}
+		return join(host)
+	}
+	// The owner is hidden: only trust it when there is no choice.
+	for _, f := range p.in.Known {
+		switch f := f.(type) {
+		case fact.Listener:
+			if f.Endpoint.Port == port && f.Endpoint.Vantage == "" && f.Protocol == "tcp" && f.PID != 0 {
+				return ""
+			}
+		case fact.Container: // docker-proxy may be hidden, or not used
+			if slices.ContainsFunc(f.Ports, func(m fact.PortMapping) bool { return m.HostPort == port && m.Protocol == "tcp" }) {
+				return ""
+			}
+		}
 	}
 	onMachine := 0
-	for _, i := range all {
-		if i.Ref.Kind != fact.RefContainer {
+	for _, i := range p.instances {
+		if i.Vantage == "" {
 			onMachine++
 		}
 	}
-	return !visible && (p.Instance.Ref.Kind == fact.RefContainer || onMachine == 1)
+	if onMachine != 1 {
+		return ""
+	}
+	return join(loopback)
 }
+
+// Get asks the API of the instance on one of its ports. It only sends GET: such
+// an API can also reconfigure the server. name goes in the Host header.
+func (p *Proxy) Get(ctx context.Context, port uint16, name, pathAndQuery string) ([]byte, error) {
+	address := p.address(port)
+	if address == "" {
+		return nil, fmt.Errorf("no API: %w", fs.ErrNotExist)
+	}
+	client := http.Client{
+		Timeout: 5 * time.Second,
+		Transport: &http.Transport{
+			DialContext:       func(ctx context.Context, _, address string) (net.Conn, error) { return p.in.Host.Dial(ctx, address) },
+			DisableKeepAlives: true,
+		},
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+address+pathAndQuery, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Host = net.JoinHostPort(name, strconv.Itoa(int(port)))
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("status %d", resp.StatusCode)
+	}
+	data, err := io.ReadAll(io.LimitReader(resp.Body, maxBytes+1))
+	if err == nil && len(data) > maxBytes {
+		err = host.ErrTooLarge
+	}
+	return data, err
+}
+
+// Warn adds an unresolved_value diagnostic. The message must not quote the
+// configuration.
+func (p *Proxy) Warn(message string) { p.warnings = append(p.warnings, message) }
 
 // Unresolved counts a value that only exists at run time.
 func (p *Proxy) Unresolved() { p.unresolved++ }

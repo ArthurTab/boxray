@@ -1,0 +1,183 @@
+package collector
+
+import (
+	"cmp"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io/fs"
+	"maps"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/ArthurTab/boxray/internal/fact"
+	"github.com/ArthurTab/boxray/internal/host"
+)
+
+// batch keeps the IDs of one command below the 128 KiB that Linux allows for an
+// argument: over SSH, the whole command line is one.
+const batch = 1000
+
+// InspectContainers describes all containers of a runtime with the command line
+// of Docker, which that of Podman imitates.
+func InspectContainers(ctx context.Context, h host.Host, runtime string, options ...string) (Result, error) {
+	var res Result
+	command := append([]string{runtime}, options...)
+	list, err := h.Run(ctx, host.Command{Args: slices.Concat(command, []string{"ps", "-aq", "--no-trunc"}), Privileged: true})
+	if errors.Is(err, fs.ErrNotExist) {
+		return res, ErrAbsent
+	}
+	if err != nil {
+		return res, err
+	}
+	if list.ExitCode != 0 {
+		return res, failure(runtime, list)
+	}
+
+	inspect := []string{"inspect", "--type", "container", "--format", host.ContainerInspectFormat, "--"}
+	bad := 0
+	for ids := range slices.Chunk(strings.Fields(string(list.Stdout)), batch) {
+		out, err := h.Run(ctx, host.Command{Args: slices.Concat(command, inspect, ids), Privileged: true})
+		if err != nil {
+			return res, err
+		}
+		facts, n := parseContainers(out.Stdout, runtime)
+		res.Facts = append(res.Facts, facts...)
+		bad += n
+		// A container removed since the first command is an error, but the command
+		// still describes the others.
+		if out.ExitCode != 0 && !strings.Contains(strings.ToLower(string(out.Stderr)), "no such container") {
+			return res, failure(runtime, out)
+		}
+	}
+	if bad > 0 {
+		res.Diagnostics = append(res.Diagnostics, Diagnostic{
+			Level: LevelWarning, Code: "parse_error",
+			Message: fmt.Sprintf("%s inspect: %d containers were not fully understood", runtime, bad),
+		})
+	}
+	return res, nil
+}
+
+func failure(runtime string, out host.Output) error {
+	if strings.Contains(strings.ToLower(string(out.Stderr)), "permission denied") {
+		return fmt.Errorf("%s: %w", runtime, fs.ErrPermission)
+	}
+	return fmt.Errorf("%s: exit code %d", runtime, out.ExitCode)
+}
+
+// containerLine is one line printed with host.ContainerInspectFormat.
+type containerLine struct {
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	Image       string `json:"image"`
+	State       string `json:"state"`
+	PID         int    `json:"pid"`
+	NetworkMode string `json:"network_mode"`
+	Project     string `json:"project"` // null without Compose
+	Service     string `json:"service"`
+	Ports       map[string][]struct {
+		HostIP   string `json:"HostIp"`
+		HostPort string `json:"HostPort"`
+	} `json:"ports"` // "8080/tcp" to null when it is not published
+	Networks map[string]struct {
+		IPAddress string
+		Aliases   []string
+		DNSNames  []string // since Docker 25: aliases, name and short ID
+	} `json:"networks"`
+	Labels map[string]string `json:"labels"`
+}
+
+func parseContainers(data []byte, runtime string) (facts []fact.Fact, bad int) {
+	for line := range strings.Lines(string(data)) {
+		if strings.TrimSpace(line) == "" {
+			continue
+		}
+		var c containerLine
+		if err := json.Unmarshal([]byte(line), &c); err != nil || c.ID == "" {
+			bad++
+			continue
+		}
+		f := fact.Container{
+			ID:      c.ID,
+			Name:    strings.TrimPrefix(c.Name, "/"),
+			Image:   c.Image,
+			Runtime: runtime,
+			State:   c.State,
+			PID:     c.PID,
+			Project: c.Project,
+			Service: c.Service,
+			HostNet: c.NetworkMode == "host",
+		}
+		understood := true
+		for port, bindings := range c.Ports {
+			number, protocol, _ := strings.Cut(port, "/")
+			inside, err := strconv.ParseUint(number, 10, 16)
+			if err == nil && protocol == "tcp" {
+				f.Exposed = append(f.Exposed, uint16(inside))
+			}
+			for _, b := range bindings {
+				if b.HostPort == "" {
+					continue // not bound yet
+				}
+				outside, err2 := strconv.ParseUint(b.HostPort, 10, 16)
+				if err != nil || err2 != nil {
+					understood = false
+					continue
+				}
+				f.Ports = append(f.Ports, fact.PortMapping{
+					HostIP: b.HostIP, HostPort: uint16(outside), ContainerPort: uint16(inside), Protocol: protocol,
+				})
+			}
+		}
+		if !understood {
+			bad++
+		}
+		slices.SortFunc(f.Ports, func(a, b fact.PortMapping) int {
+			return cmp.Or(cmp.Compare(a.HostPort, b.HostPort), cmp.Compare(a.Protocol, b.Protocol), cmp.Compare(a.HostIP, b.HostIP))
+		})
+		slices.Sort(f.Exposed)
+		delete(c.Labels, "_") // see host.ContainerInspectFormat
+		for key, value := range c.Labels {
+			if strings.HasSuffix(strings.ToLower(key), ".rule") {
+				c.Labels[key] = cleanRule(value)
+			}
+		}
+		if len(c.Labels) > 0 {
+			f.Labels = c.Labels
+		}
+		for _, name := range slices.Sorted(maps.Keys(c.Networks)) {
+			n := c.Networks[name]
+			aliases := slices.Concat(n.Aliases, n.DNSNames)
+			slices.Sort(aliases)
+			f.Networks = append(f.Networks, fact.Network{Name: name, IP: n.IPAddress, Aliases: slices.Compact(aliases)})
+		}
+		facts = append(facts, f)
+	}
+	return facts, bad
+}
+
+var (
+	matcher      = regexp.MustCompile("([A-Za-z]+)\\s*\\((?:\\s*(?:`[^`]*`|\"[^\"]*\"|'[^']*')\\s*,?)*\\s*\\)")
+	betweenRules = regexp.MustCompile(`^[\s()&|!]*$`)
+)
+
+// cleanRule empties the matchers of a Traefik rule that are not about hosts and
+// paths: Header(`X-Key`, `...`) can hold a secret. It returns nothing for a rule
+// that it does not understand.
+func cleanRule(rule string) string {
+	if !betweenRules.MatchString(matcher.ReplaceAllString(rule, "")) {
+		return ""
+	}
+	return matcher.ReplaceAllStringFunc(rule, func(m string) string {
+		name, _, _ := strings.Cut(m, "(")
+		switch strings.ToLower(strings.TrimSpace(name)) {
+		case "host", "hostsni", "path", "pathprefix":
+			return m
+		}
+		return name + "()"
+	})
+}

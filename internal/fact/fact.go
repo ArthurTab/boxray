@@ -78,6 +78,7 @@ type Container struct {
 	Ports    []PortMapping
 	Networks []Network
 	HostNet  bool
+	Exposed  []uint16 // TCP ports that the image declares, published or not
 	// Labels can hold secrets. Runtime collectors fill it from an allowlist, for
 	// service collectors only. It is never written to the report.
 	Labels map[string]string

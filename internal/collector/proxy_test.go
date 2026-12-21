@@ -57,11 +57,11 @@ func TestProxyMatches(t *testing.T) {
 		{"hidden, alone", []fact.Fact{listen(80, 0)}, []Instance{first}, true},
 		{"hidden, one of two", []fact.Fact{listen(80, 0)}, []Instance{first, second}, false},
 	} {
-		p := Proxy{Instance: first}
+		p := Proxy{Instance: first, in: Input{Known: append(tt.known, processes...)}, instances: tt.all}
 		for _, address := range []string{"80", "[::]:81", "192.0.2.1", "unix:/x"} {
 			p.Listen(address, 80)
 		}
-		if got := p.matches(append(tt.known, processes...), tt.all); got != tt.want || p.anyPort || len(p.ports) != 2 {
+		if got := p.matches(); got != tt.want || p.anyPort || len(p.ports) != 2 {
 			t.Errorf("%s: got %v, %+v", tt.name, got, p.ports)
 		}
 	}

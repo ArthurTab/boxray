@@ -29,10 +29,11 @@ var policy = map[string]func(args []string) bool{
 		"show --no-pager -p Id,ActiveState -- docker.service docker.socket",
 	),
 	"docker": func(args []string) bool {
-		return exactly("--host unix:///var/run/docker.sock ps -aq --no-trunc")(args) || isContainerInspect(args) || isContainerRead(append([]string{"docker"}, args...))
+		return exactly("--host unix:///var/run/docker.sock ps -aq --no-trunc")(args) || len(args) > 2 && isContainerInspect(args[2:]) && args[1] == "unix:///var/run/docker.sock" && args[0] == "--host" ||
+			isContainerRead(append([]string{"docker"}, args...))
 	},
 	"podman": func(args []string) bool {
-		return isContainerRead(append([]string{"podman"}, args...))
+		return exactly("ps -aq --no-trunc")(args) || isContainerInspect(args) || isContainerRead(append([]string{"podman"}, args...))
 	},
 	"sh": func(args []string) bool {
 		return slices.Equal(args, []string{"-c", NamespaceSocketsScript}) || isContainerList(args)
@@ -72,14 +73,28 @@ for d in /proc/[0-9]*; do
 done 2>/dev/null
 :`
 
-// ContainerInspectFormat asks docker for the fields boxray needs and no others,
-// so that environment variables and labels, which hold secrets, never leave the
-// machine.
-const ContainerInspectFormat = `{"id":{{json .Id}},"name":{{json .Name}},"image":{{json .Config.Image}},` +
+// ContainerInspectFormat asks docker or podman for the fields boxray needs and no
+// others, so that environment variables and labels, which hold secrets, never
+// leave the machine.
+const ContainerInspectFormat = `{"id":{{json .ID}},"name":{{json .Name}},"image":{{json .Config.Image}},` +
 	`"state":{{json .State.Status}},"pid":{{json .State.Pid}},"network_mode":{{json .HostConfig.NetworkMode}},` +
 	`"project":{{json (index .Config.Labels "com.docker.compose.project")}},` +
 	`"service":{{json (index .Config.Labels "com.docker.compose.service")}},` +
-	`"ports":{{json .NetworkSettings.Ports}},"networks":{{json .NetworkSettings.Networks}}}`
+	`"ports":{{json .NetworkSettings.Ports}},"networks":{{json .NetworkSettings.Networks}},"labels":` + traefikLabels + `}`
+
+// traefikLabels prints an object with the labels that say where Traefik routes
+// what, and none of the others: some hold password hashes, headers or tokens.
+// Kept are traefik.enable, traefik.docker.*, and of routers the rule and the
+// service, of services the port. A URL only shows that it exists.
+//
+// "_" is there for the commas. Nested ifs, because the "and" of old versions
+// evaluates all its arguments, and index would fail.
+const traefikLabels = `{"_":""{{range $k, $v := .Config.Labels}}{{$p := split (lower $k) "."}}` +
+	`{{if eq (index $p 0) "traefik"}}{{$keep := false}}{{if eq (len $p) 2}}{{$keep = eq (index $p 1) "enable"}}` +
+	`{{else if eq (len $p) 3}}{{$keep = eq (index $p 1) "docker" "swarm"}}` +
+	`{{else if eq (len $p) 5}}{{if eq (index $p 1) "http" "tcp"}}{{if eq (index $p 2) "routers"}}{{$keep = eq (index $p 4) "rule" "service"}}{{end}}{{end}}` +
+	`{{else if eq (len $p) 7}}{{if eq (index $p 1) "http" "tcp"}}{{if eq (index $p 4) "loadbalancer"}}{{if eq (index $p 5) "server"}}{{if eq (index $p 6) "url"}},{{json $k}}:""{{end}}{{$keep = eq (index $p 6) "port"}}{{end}}{{end}}{{end}}{{end}}` +
+	`{{if $keep}},{{json $k}}:{{json $v}}{{end}}{{end}}{{end}}}`
 
 // containerCopy is the start of the command that copies a file out of a container.
 // podman follows links without an option for it.
@@ -119,7 +134,7 @@ func isContainerPath(s string) bool {
 var containerID = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
 func isContainerInspect(args []string) bool {
-	want := []string{"--host", "unix:///var/run/docker.sock", "inspect", "--type", "container", "--format", ContainerInspectFormat, "--"}
+	want := []string{"inspect", "--type", "container", "--format", ContainerInspectFormat, "--"}
 	if len(args) <= len(want) || !slices.Equal(args[:len(want)], want) {
 		return false
 	}
