@@ -7,6 +7,9 @@
 //	root/             files on the machine
 //	containers/<id>/  files per container
 //
+// Symbolic links must be relative and stay inside the fixture. Following one out
+// of it would read the contributor's own machine.
+//
 // "error" is "not_exist" or "permission". Any access the fixture does not
 // declare fails the test: it is a bug, or a missing fixture.
 package hosttest
@@ -47,8 +50,13 @@ var _ host.Host = (*Host)(nil)
 // New loads the fixture in dir.
 func New(t testing.TB, dir string) *Host {
 	t.Helper()
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		t.Fatalf("open fixture: %v", err)
+	}
+	t.Cleanup(func() { _ = root.Close() })
 	h := &Host{
-		fixtureFS: fixtureFS{t: t, dir: dir, root: filepath.Join(dir, "root"), errors: map[string]string{}},
+		fixtureFS: fixtureFS{t: t, fixture: root, base: "root", errors: map[string]string{}},
 		HostInfo:  host.Info{Name: "test", OS: "debian", Kernel: "6.12.0", Arch: "arm64", Transport: "local"},
 	}
 	load(t, filepath.Join(dir, "commands.json"), &h.commands)
@@ -92,24 +100,24 @@ func (h *Host) Dial(_ context.Context, address string) (net.Conn, error) {
 
 func (h *Host) ContainerFS(_, id string) host.FS {
 	c := h.fixtureFS
-	c.root = filepath.Join(h.dir, "containers", id)
+	c.base = path.Join("containers", id)
 	c.prefix = id + ":"
 	return c
 }
 
 type fixtureFS struct {
-	t      testing.TB
-	dir    string
-	root   string
-	prefix string // of this file system's keys in errors
-	errors map[string]string
+	t       testing.TB
+	fixture *os.Root // refuses to read outside the fixture
+	base    string   // of this file system, inside the fixture
+	prefix  string   // of this file system's keys in errors
+	errors  map[string]string
 }
 
 func (f fixtureFS) ReadFile(_ context.Context, name string) ([]byte, error) {
 	if kind, ok := f.errors[f.prefix+name]; ok {
 		return nil, fmt.Errorf("read %s: %w", name, f.declared(kind))
 	}
-	data, err := os.ReadFile(f.real(name))
+	data, err := f.fixture.ReadFile(f.real(name))
 	if err != nil {
 		return nil, f.undeclared("file %s%s", f.prefix, name)
 	}
@@ -121,7 +129,7 @@ func (f fixtureFS) Glob(_ context.Context, pattern string) ([]string, error) {
 		if kind, ok := f.errors[f.prefix+dir]; ok {
 			return nil, f.declared(kind)
 		}
-		entries, err := os.ReadDir(f.real(dir))
+		entries, err := fs.ReadDir(f.fixture.FS(), f.real(dir))
 		if err != nil {
 			return nil, f.undeclared("directory %s%s", f.prefix, dir)
 		}
@@ -129,9 +137,9 @@ func (f fixtureFS) Glob(_ context.Context, pattern string) ([]string, error) {
 	})
 }
 
-// real maps a path on the target into the fixture, without letting ".." out.
+// real maps an absolute path on the target to a path inside the fixture.
 func (f fixtureFS) real(name string) string {
-	return filepath.Join(f.root, path.Clean("/"+name))
+	return path.Join(f.base, path.Clean("/"+name))
 }
 
 func (f fixtureFS) declared(kind string) error {

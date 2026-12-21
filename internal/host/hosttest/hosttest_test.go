@@ -37,6 +37,13 @@ func fixture(t *testing.T) (*Host, *recorder) {
 			t.Fatal(err)
 		}
 	}
+	outside := filepath.Join(t.TempDir(), "outside")
+	if err := os.WriteFile(outside, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outside, filepath.Join(dir, "root", "link")); err != nil {
+		t.Fatal(err)
+	}
 	r := &recorder{TB: t}
 	return New(r, dir), r
 }
@@ -86,7 +93,12 @@ func TestUndeclaredFailsTheTest(t *testing.T) {
 			_, err := h.ContainerFS("docker", "c2").ReadFile(t.Context(), "/etc/a.conf")
 			return err
 		},
-		"escape": func(h *Host) error { _, err := h.ReadFile(t.Context(), "/../commands.json"); return err },
+		"container escape": func(h *Host) error {
+			_, err := h.ContainerFS("docker", "../..").ReadFile(t.Context(), "/outside")
+			return err
+		},
+		"link escape": func(h *Host) error { _, err := h.ReadFile(t.Context(), "/link"); return err },
+		"escape":      func(h *Host) error { _, err := h.ReadFile(t.Context(), "/../commands.json"); return err },
 	} {
 		h, r := fixture(t)
 		if err := access(h); err == nil || r.failures != 1 {
