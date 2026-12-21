@@ -1,6 +1,11 @@
 package host
 
-import "fmt"
+import (
+	"fmt"
+	"regexp"
+	"slices"
+	"strings"
+)
 
 // policy maps each program boxray may run to a check of its arguments. The
 // check is a function because a subcommand prefix is not enough: `ss -K` closes
@@ -9,9 +14,68 @@ import "fmt"
 // Allowed commands must never read standard input, whatever their arguments: the
 // sudo password may still be there. See setUpSudo.
 //
-// It is empty until the first collector needs a command. Adding an entry is a
-// security-relevant change: see .agents/docs/security.md.
-var policy = map[string]func(args []string) bool{}
+// Commands are repeated here rather than imported from the collectors: this list
+// is what gets reviewed. Adding an entry is a security-relevant change: see
+// .agents/docs/security.md.
+var policy = map[string]func(args []string) bool{
+	"ps": exactly(
+		"-e -o pid=,ppid=,user:64=,cgroup:512=,comm=",
+		"-o pid=,ppid=,user=,comm=", // BusyBox
+	),
+	"ss":        exactly("-H -a -n -t -u -p"),
+	"systemctl": exactly("show --no-pager -p Id,LoadState,SubState,MainPID,Description,Triggers -- *.service *.socket *.timer"),
+	"docker": func(args []string) bool {
+		return exactly("ps -aq --no-trunc")(args) || isContainerInspect(args)
+	},
+	"sh": func(args []string) bool {
+		return slices.Equal(args, []string{"-c", NamespaceSocketsScript})
+	},
+}
+
+// exactly allows these argument lists, written with single spaces.
+func exactly(allowed ...string) func([]string) bool {
+	return func(args []string) bool {
+		return slices.ContainsFunc(allowed, func(a string) bool { return slices.Equal(args, strings.Fields(a)) })
+	}
+}
+
+// NamespaceSocketsScript lists the sockets of each container that has its own
+// network namespace. A script, because one command per container would be slow
+// over SSH. It prints "@ " and the cgroup of one process of the namespace, then
+// the output of ss. It needs root to look at the processes of other users.
+//
+// `[ -ef ]` skips the processes of the machine's own namespace, usually most of
+// them, without starting a program for each.
+const NamespaceSocketsScript = `command -v nsenter >/dev/null || exit 127
+for d in /proc/[0-9]*; do
+	[ "$d/ns/net" -ef /proc/self/ns/net ] && continue
+	ns=$(readlink "$d/ns/net") || continue
+	case $seen in *" $ns "*) continue ;; esac
+	grep -qE '[0-9a-f]{64}' "$d/cgroup" || continue
+	seen="$seen $ns "
+	printf '@ '; tr '\n' ',' < "$d/cgroup"; echo
+	nsenter --net="$d/ns/net" ss -H -a -n -t -u -p
+done 2>/dev/null
+:`
+
+// ContainerInspectFormat asks docker for the fields boxray needs and no others,
+// so that environment variables and labels, which hold secrets, never leave the
+// machine.
+const ContainerInspectFormat = `{"id":{{json .Id}},"name":{{json .Name}},"image":{{json .Config.Image}},` +
+	`"state":{{json .State.Status}},"pid":{{json .State.Pid}},"network_mode":{{json .HostConfig.NetworkMode}},` +
+	`"project":{{json (index .Config.Labels "com.docker.compose.project")}},` +
+	`"service":{{json (index .Config.Labels "com.docker.compose.service")}},` +
+	`"ports":{{json .NetworkSettings.Ports}},"networks":{{json .NetworkSettings.Networks}}}`
+
+var containerID = regexp.MustCompile(`^[0-9a-f]{64}$`)
+
+func isContainerInspect(args []string) bool {
+	want := []string{"inspect", "--type", "container", "--format", ContainerInspectFormat, "--"}
+	if len(args) <= len(want) || !slices.Equal(args[:len(want)], want) {
+		return false
+	}
+	return !slices.ContainsFunc(args[len(want):], func(id string) bool { return !containerID.MatchString(id) })
+}
 
 // The transport itself runs these, besides `true` to test sudo and `ls` to list
 // a directory. They are constants: values are passed as arguments, never put
@@ -28,7 +92,9 @@ cat /etc/os-release 2>/dev/null || cat /usr/lib/os-release 2>/dev/null || :`
 exec head -c "$2" -- "$1"`
 )
 
-func checkPolicy(argv []string) error {
+// CheckPolicy returns an error unless argv may run on the target. Run applies it;
+// it is exported for the fake host, so that tests notice a missing entry.
+func CheckPolicy(argv []string) error {
 	if len(argv) == 0 {
 		return fmt.Errorf("empty command: %w", ErrNotAllowed)
 	}

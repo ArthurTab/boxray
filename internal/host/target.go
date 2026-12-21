@@ -49,7 +49,7 @@ type target struct {
 func (t *target) Info() Info { return t.info }
 
 func (t *target) Run(ctx context.Context, cmd Command) (Output, error) {
-	if err := checkPolicy(cmd.Args); err != nil {
+	if err := CheckPolicy(cmd.Args); err != nil {
 		return Output{}, err
 	}
 	return t.run(ctx, cmd.Args, cmd.Privileged)

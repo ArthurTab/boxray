@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 	"testing"
@@ -50,7 +51,22 @@ func TestWithContextDoesNotWait(t *testing.T) {
 
 func TestPolicyRejects(t *testing.T) {
 	l := newLocal(Options{})
-	for _, argv := range [][]string{nil, {"sh", "-c", "BOXRAY_TEST_SECRET"}} {
+	id := strings.Repeat("a", 64)
+	inspect := []string{"docker", "inspect", "--type", "container", "--format", ContainerInspectFormat, "--"}
+	if err := CheckPolicy(append(slices.Clone(inspect), id)); err != nil {
+		t.Error(err)
+	}
+	for _, argv := range [][]string{
+		nil,
+		{"sh", "-c", "BOXRAY_TEST_SECRET"},
+		{"ss", "-K"},
+		{"/tmp/ss", "-H", "-a", "-n", "-t", "-u", "-p"},
+		{"docker", "exec", id, "sh"},
+		{"docker", "inspect", id}, // would print the environment
+		inspect,
+		append(slices.Clone(inspect), id, "--size"),
+		append(slices.Clone(inspect), "-f", id),
+	} {
 		_, err := l.Run(t.Context(), Command{Args: argv})
 		if !errors.Is(err, ErrNotAllowed) {
 			t.Errorf("%v: %v", argv, err)

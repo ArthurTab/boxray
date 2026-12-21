@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/ArthurTab/boxray/internal/host"
@@ -23,8 +24,8 @@ func fixture(t *testing.T) (*Host, *recorder) {
 	t.Helper()
 	dir := t.TempDir()
 	for name, content := range map[string]string{
-		"commands.json": `[{"args": ["ps", "-e"], "stdout": "out", "stderr": "err", "exit_code": 2},
-			{"args": ["ss"], "error": "not_exist"}]`,
+		"commands.json": `[{"args": ["docker", "ps", "-aq", "--no-trunc"], "stdout": "out", "stderr": "err", "exit_code": 2},
+			{"args": ["ss", "-H", "-a", "-n", "-t", "-u", "-p"], "error": "not_exist"}]`,
 		"errors.json":              `{"/etc/secret": "permission", "/etc/none.d": "not_exist", "c1:/x": "permission"}`,
 		"root/etc/app/a.conf":      "host",
 		"containers/c1/etc/a.conf": "container",
@@ -53,11 +54,11 @@ func TestDeclared(t *testing.T) {
 	ctx := t.Context()
 	c1 := h.ContainerFS("docker", "c1")
 
-	out, err := h.Run(ctx, host.Command{Args: []string{"ps", "-e"}})
+	out, err := h.Run(ctx, host.Command{Args: strings.Fields("docker ps -aq --no-trunc")})
 	if err != nil || string(out.Stdout) != "out" || string(out.Stderr) != "err" || out.ExitCode != 2 {
 		t.Errorf("Run: %+v, %v", out, err)
 	}
-	if _, err := h.Run(ctx, host.Command{Args: []string{"ss"}}); !errors.Is(err, fs.ErrNotExist) {
+	if _, err := h.Run(ctx, host.Command{Args: strings.Fields("ss -H -a -n -t -u -p")}); !errors.Is(err, fs.ErrNotExist) {
 		t.Errorf("missing command: %v", err)
 	}
 	if data, err := h.ReadFile(ctx, "/etc/app/a.conf"); err != nil || string(data) != "host" {
@@ -85,7 +86,14 @@ func TestDeclared(t *testing.T) {
 
 func TestUndeclaredFailsTheTest(t *testing.T) {
 	for name, access := range map[string]func(*Host) error{
-		"command": func(h *Host) error { _, err := h.Run(t.Context(), host.Command{Args: []string{"ps"}}); return err },
+		"command": func(h *Host) error {
+			_, err := h.Run(t.Context(), host.Command{Args: strings.Fields("ps -o pid=,ppid=,user=,comm=")})
+			return err
+		},
+		"policy": func(h *Host) error {
+			_, err := h.Run(t.Context(), host.Command{Args: []string{"ss", "-K"}})
+			return err
+		},
 		"file":    func(h *Host) error { _, err := h.ReadFile(t.Context(), "/etc/other"); return err },
 		"glob":    func(h *Host) error { _, err := h.Glob(t.Context(), "/other/*"); return err },
 		"address": func(h *Host) error { _, err := h.Dial(t.Context(), "localhost:2019"); return err },

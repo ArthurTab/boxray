@@ -2,6 +2,7 @@
 //
 // A fixture directory holds, all optional:
 //
+//	host.json         host.Info, where it differs from the default
 //	commands.json     [{"args": [...], "stdout": "", "stderr": "", "exit_code": 0, "error": ""}]
 //	errors.json       {"/path": "permission", "<container id>:/path": "not_exist"}
 //	root/             files on the machine
@@ -59,6 +60,7 @@ func New(t testing.TB, dir string) *Host {
 		fixtureFS: fixtureFS{t: t, fixture: root, base: "root", errors: map[string]string{}},
 		HostInfo:  host.Info{Name: "test", OS: "debian", Kernel: "6.12.0", Arch: "arm64", Transport: "local"},
 	}
+	load(t, filepath.Join(dir, "host.json"), &h.HostInfo)
 	load(t, filepath.Join(dir, "commands.json"), &h.commands)
 	load(t, filepath.Join(dir, "errors.json"), &h.errors)
 	return h
@@ -81,6 +83,10 @@ func load(t testing.TB, file string, into any) {
 func (h *Host) Info() host.Info { return h.HostInfo }
 
 func (h *Host) Run(_ context.Context, cmd host.Command) (host.Output, error) {
+	if err := host.CheckPolicy(cmd.Args); err != nil {
+		h.t.Error(err)
+		return host.Output{}, err
+	}
 	for _, c := range h.commands {
 		if !slices.Equal(c.Args, cmd.Args) {
 			continue
