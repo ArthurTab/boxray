@@ -1,0 +1,49 @@
+{
+  "status": "partial",
+  "facts": [
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "nginx.service"
+        },
+        "Hosts": [
+          "ok.example.com"
+        ],
+        "Path": "/",
+        "Upstreams": [
+          {
+            "Host": "localhost",
+            "Port": 1,
+            "Vantage": ""
+          }
+        ]
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "nginx.service"
+        },
+        "Hosts": [
+          "broken.example.com"
+        ],
+        "Path": "",
+        "Upstreams": null
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "parse_error",
+      "Message": "nginx in nginx.service: its configuration was not fully understood"
+    },
+    {
+      "Level": "warning",
+      "Code": "unresolved_value",
+      "Message": "nginx in nginx.service: 3 of its configuration files could not be found or included"
+    }
+  ]
+}

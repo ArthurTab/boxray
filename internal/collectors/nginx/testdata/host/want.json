@@ -1,0 +1,175 @@
+{
+  "status": "partial",
+  "facts": [
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "nginx.service"
+        },
+        "Hosts": [
+          "app.example.com",
+          "www.app.example.com"
+        ],
+        "Path": "/",
+        "Upstreams": [
+          {
+            "Host": "127.0.0.1",
+            "Port": 3000,
+            "Vantage": ""
+          },
+          {
+            "Host": "127.0.0.1",
+            "Port": 3001,
+            "Vantage": ""
+          }
+        ]
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "nginx.service"
+        },
+        "Hosts": [
+          "app.example.com",
+          "www.app.example.com"
+        ],
+        "Path": "/api/v2/",
+        "Upstreams": [
+          {
+            "Host": "api.example.net",
+            "Port": 80,
+            "Vantage": ""
+          }
+        ]
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "nginx.service"
+        },
+        "Hosts": [
+          "app.example.com",
+          "www.app.example.com"
+        ],
+        "Path": "/api/",
+        "Upstreams": [
+          {
+            "Host": "localhost",
+            "Port": 4000,
+            "Vantage": ""
+          }
+        ]
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "nginx.service"
+        },
+        "Hosts": [
+          "app.example.com",
+          "www.app.example.com"
+        ],
+        "Path": "",
+        "Upstreams": []
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "nginx.service"
+        },
+        "Hosts": [
+          "app.example.com",
+          "www.app.example.com"
+        ],
+        "Path": "",
+        "Upstreams": [
+          {
+            "Host": "127.0.0.1",
+            "Port": 9000,
+            "Vantage": ""
+          }
+        ]
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "nginx.service"
+        },
+        "Hosts": [
+          "*.static.example.com",
+          "static.example.com"
+        ],
+        "Path": "",
+        "Upstreams": null
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "nginx.service"
+        },
+        "Hosts": [
+          "named.example.com"
+        ],
+        "Path": "/",
+        "Upstreams": [
+          {
+            "Host": "jellyfin.example.net",
+            "Port": 8096,
+            "Vantage": ""
+          }
+        ]
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "nginx.service"
+        },
+        "Hosts": [
+          "named.example.com"
+        ],
+        "Path": "/x/",
+        "Upstreams": []
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "nginx.service"
+        },
+        "Hosts": [
+          "named.example.com"
+        ],
+        "Path": "/y/",
+        "Upstreams": []
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "unresolved_value",
+      "Message": "nginx in nginx.service: 3 hosts or upstreams depend on values known only at run time"
+    },
+    {
+      "Level": "info",
+      "Code": "unresolved_value",
+      "Message": "nginx in nginx.service: 1 upstreams are Unix sockets, which are not followed"
+    }
+  ]
+}

@@ -3,8 +3,11 @@ package collectors
 
 import (
 	"github.com/ArthurTab/boxray/internal/collector"
+	"github.com/ArthurTab/boxray/internal/collectors/apache"
 	"github.com/ArthurTab/boxray/internal/collectors/caddy"
 	"github.com/ArthurTab/boxray/internal/collectors/docker"
+	"github.com/ArthurTab/boxray/internal/collectors/haproxy"
+	"github.com/ArthurTab/boxray/internal/collectors/nginx"
 	"github.com/ArthurTab/boxray/internal/collectors/process"
 	"github.com/ArthurTab/boxray/internal/collectors/socket"
 	"github.com/ArthurTab/boxray/internal/collectors/systemd"
@@ -18,5 +21,8 @@ func All() []collector.Collector {
 		systemd.New(),
 		docker.New(),
 		caddy.New(),
+		nginx.New(),
+		apache.New(),
+		haproxy.New(),
 	}
 }

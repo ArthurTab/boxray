@@ -1,0 +1,48 @@
+{
+  "status": "partial",
+  "facts": [
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "nginx.service"
+        },
+        "Hosts": null,
+        "Path": "",
+        "Upstreams": [
+          {
+            "Host": "10.0.0.5",
+            "Port": 5432,
+            "Vantage": ""
+          }
+        ]
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "nginx.service"
+        },
+        "Hosts": [
+          "ok.example.com"
+        ],
+        "Path": "/",
+        "Upstreams": [
+          {
+            "Host": "localhost",
+            "Port": 1,
+            "Vantage": ""
+          }
+        ]
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "permission_denied",
+      "Message": "nginx in nginx.service: 1 of its configuration files are not readable"
+    }
+  ]
+}

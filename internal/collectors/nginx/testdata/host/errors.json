@@ -1,0 +1,4 @@
+{
+  "/etc/nginx/conf.d": "not_exist",
+  "/etc/nginx/modules-enabled": "not_exist"
+}
