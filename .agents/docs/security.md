@@ -5,6 +5,7 @@ boxray may run as root and reads files full of credentials. Its output will be s
 ## Read-only on the target
 
 - No writes, reloads, restarts, package installs or temporary files on the target. One exception: in a local scan, the file the user asked for with `-o`, and its temporary sibling.
+- No command that starts a stopped service, even indirectly: a client that connects to a socket held by systemd does.
 - No `docker exec`, and no command that starts, stops or alters a container.
 - HTTP requests to admin APIs are `GET` only. Caddy's admin API can reconfigure the server.
 - No connection to databases, even without credentials.

@@ -18,7 +18,7 @@ The output must link Caddy to the container directly. `docker-proxy` is plumbing
 ## Steps
 
 1. **Index** containers by ID, name, IP and network alias; units by name; processes by PID; listeners by vantage, address and port.
-2. **Assign owners.** A process belongs to its container if it has one, else to its unit, else it stands alone. Login sessions and user slices are not services.
+2. **Assign owners.** A process belongs to its container if it has one, else to its unit, else it stands alone. Login sessions and user slices are not services. Believe a container ID only if a runtime collector reported that container: users can name their own cgroups.
 3. **Create nodes** for containers, Compose projects, units, standalone processes that listen, domains, jobs, and external endpoints.
 4. **Resolve endpoints** (next section) for routes, dependencies and connections.
 5. **Create edges**, merging duplicates and keeping the evidence of each.

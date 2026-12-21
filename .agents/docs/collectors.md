@@ -142,11 +142,10 @@ type Connection struct {
 }
 
 type Unit struct {
-	Name        string
-	Description string
-	State       string
-	MainPID     int
-	Triggers    []string // units activated by this timer or socket
+	Name     string // no description: that of a transient unit is its command line
+	State    string
+	MainPID  int
+	Triggers []string // units activated by this timer or socket
 }
 
 type Container struct {
@@ -279,8 +278,8 @@ Order has no effect on the result.
 |---|---|---|---|
 | `process` | Base | `ps` with `cgroup` output | Never request `args`. BusyBox `ps` lacks `cgroup`: processes then have no owner, and a diagnostic says so. |
 | `socket` | Base | `ss` for listeners and connections | PIDs of other users need privileges. One script visits all container namespaces with `nsenter --net`; it only runs when elevated. Containers that share a namespace get the ID of one of them as `Vantage`. Docker's DNS shows up inside containers as `127.0.0.11`, owned by `dockerd`. |
-| `systemd` | Base | `systemctl show` in one call for all units | Covers services, sockets and timers. `Environment` holds secrets: only the needed properties are requested. |
-| `docker` | Base | `docker inspect` in one call for all containers | `Config.Env` and labels hold secrets. `--format` selects the fields, so that they never leave the machine. `Labels` stays empty until the `traefik` collector needs some: extend the format with those labels only. |
+| `systemd` | Base | `systemctl show` in one call for all units | Covers services, sockets and timers. `Environment` holds secrets, and `Description` is the full command line of units made by `systemd-run`: only the needed properties are requested. |
+| `docker` | Base | `docker inspect` in one call for all containers | `Config.Env` and labels hold secrets. `--format` selects the fields, so that they never leave the machine. `Labels` stays empty until the `traefik` collector needs some: extend the format with those labels only. If systemd listens for Docker while the daemon is stopped, `docker` is not run: it would start the daemon. Only the system daemon, at `/var/run/docker.sock`, is read: containers of a rootless daemon are missing. Where `docker` is really Podman (`podman-docker`), containers are labelled `docker` until the `podman` collector settles it. |
 | `podman` | Base | `podman inspect` | Rootless containers are visible only to their owner. |
 | `cron` | Base | `/etc/crontab`, `/etc/cron.d`, user crontabs | Command lines hold secrets: keep the program name. |
 | `caddy` | Service | Admin API, then `autosave.json`, then `caddy adapt` on the host | The admin API of a container is usually not reachable from the host. |
@@ -294,4 +293,4 @@ When a value cannot be resolved statically (an nginx variable, a regex host), em
 
 ## Diagnostic codes
 
-`permission_denied`, `command_missing`, `unsupported_output`, `parse_error`, `unresolved_value`, `timeout`, `collector_failed`. The graph builder adds `ambiguous_endpoint`. Reuse these before adding one.
+`permission_denied`, `command_missing`, `unsupported_output`, `parse_error`, `unresolved_value`, `timeout`, `collector_failed`, `not_running`. The graph builder adds `ambiguous_endpoint`. Reuse these before adding one.
