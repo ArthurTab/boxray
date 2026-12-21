@@ -20,6 +20,8 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y openssh-server # for the transport tests
       - run: CGO_ENABLED=0 go build ./cmd/boxray
       - run: go vet ./...
       - run: go test -race ./...
