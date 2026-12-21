@@ -41,7 +41,8 @@ func Instances(in Input, names ...string) []Instance {
 			p.ContainerID = mainPID[p.PID] // where ps cannot show cgroups
 		}
 		parent, ok := processes[p.PPID]
-		if slices.Contains(names, p.Name) && !(ok && parent.Name == p.Name) {
+		worker := ok && parent.Name == p.Name
+		if slices.Contains(names, p.Name) && !worker {
 			found = append(found, p)
 		}
 	}
