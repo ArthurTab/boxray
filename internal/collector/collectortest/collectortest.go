@@ -3,8 +3,11 @@ package collectortest
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
+	"errors"
 	"flag"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -28,25 +31,77 @@ type result struct {
 	Diagnostics []collector.Diagnostic `json:"diagnostics"`
 }
 
+// known is a base collector that returns the facts of known.json, for service
+// collectors to find in Input.Known.
+type known struct {
+	t   *testing.T
+	dir string
+}
+
+func (known) Info() collector.Info { return collector.Info{Name: "known", Phase: collector.Base} }
+
+func (k known) Collect(context.Context, collector.Input) (collector.Result, error) {
+	var res collector.Result
+	data, err := os.ReadFile(filepath.Join(k.dir, "known.json"))
+	if errors.Is(err, fs.ErrNotExist) {
+		return res, nil // a base collector
+	}
+	var entries []map[string]json.RawMessage
+	if err == nil {
+		err = json.Unmarshal(data, &entries)
+	}
+	if err != nil {
+		k.t.Errorf("load known.json: %v", err)
+	}
+	for _, entry := range entries {
+		for name, raw := range entry {
+			var f fact.Fact
+			switch name {
+			case "Process":
+				f = decode[fact.Process](k.t, raw)
+			case "Container":
+				f = decode[fact.Container](k.t, raw)
+			case "Listener":
+				f = decode[fact.Listener](k.t, raw)
+			default:
+				k.t.Errorf("known.json: add %s to collectortest", name)
+				continue
+			}
+			res.Facts = append(res.Facts, f)
+		}
+	}
+	return res, nil
+}
+
+func decode[T fact.Fact](t *testing.T, raw json.RawMessage) T {
+	var f T
+	if err := json.Unmarshal(raw, &f); err != nil {
+		t.Errorf("load known.json: %v", err)
+	}
+	return f
+}
+
 // Run checks c against each directory of testdata, as described in
 // .agents/docs/testing.md. It goes through the real runner, so that want.json
 // also records the status.
 func Run(t *testing.T, c collector.Collector) {
 	t.Helper()
-	dirs, err := filepath.Glob("testdata/*/commands.json")
+	dirs, err := filepath.Glob("testdata/*")
 	if err != nil || len(dirs) == 0 {
 		t.Fatalf("no fixture in testdata: %v", err)
 	}
-	for _, commands := range dirs {
-		dir := filepath.Dir(commands)
+	for _, dir := range dirs {
+		if filepath.Base(dir) == "fuzz" {
+			continue // the corpus of go test -fuzz
+		}
 		t.Run(filepath.Base(dir), func(t *testing.T) {
 			in := collector.Input{Host: hosttest.New(t, dir)}
-			runs, err := collector.RunAll(t.Context(), in, []collector.Collector{c}, time.Minute)
+			runs, err := collector.RunAll(t.Context(), in, []collector.Collector{known{t, dir}, c}, time.Minute)
 			if err != nil {
 				t.Fatal(err)
 			}
-			res := result{Status: runs[0].Status, Diagnostics: runs[0].Diagnostics}
-			for _, f := range runs[0].Facts {
+			res := result{Status: runs[1].Status, Diagnostics: runs[1].Diagnostics}
+			for _, f := range runs[1].Facts {
 				res.Facts = append(res.Facts, map[string]fact.Fact{reflect.TypeOf(f).Name(): f})
 			}
 			var got bytes.Buffer

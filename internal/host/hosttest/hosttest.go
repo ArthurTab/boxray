@@ -4,6 +4,7 @@
 //
 //	host.json         host.Info, where it differs from the default
 //	commands.json     [{"args": [...], "stdout": "", "stderr": "", "exit_code": 0, "error": ""}]
+//	http.json         [{"address": "localhost:2019", "path": "/x", "status": 200, "body": "", "error": ""}]
 //	errors.json       {"/path": "permission", "<container id>:/path": "not_exist"}
 //	root/             files on the machine
 //	containers/<id>/  files per container
@@ -11,17 +12,20 @@
 // Symbolic links must be relative and stay inside the fixture. Following one out
 // of it would read the contributor's own machine.
 //
-// "error" is "not_exist" or "permission". Any access the fixture does not
+// "error" is "not_exist" or "permission", except in http.json where any value
+// makes Dial fail. Any access the fixture does not
 // declare fails the test: it is a bug, or a missing fixture.
 package hosttest
 
 import (
+	"bufio"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
 	"net"
+	"net/http"
 	"os"
 	"path"
 	"path/filepath"
@@ -39,11 +43,20 @@ type command struct {
 	Error    string   `json:"error"`
 }
 
+type response struct {
+	Address string `json:"address"`
+	Path    string `json:"path"`
+	Status  int    `json:"status"`
+	Body    string `json:"body"`
+	Error   string `json:"error"`
+}
+
 // Host replays one fixture directory.
 type Host struct {
 	fixtureFS
 	HostInfo host.Info // returned by Info; tests may change it
 	commands []command
+	http     []response
 }
 
 var _ host.Host = (*Host)(nil)
@@ -62,6 +75,7 @@ func New(t testing.TB, dir string) *Host {
 	}
 	load(t, filepath.Join(dir, "host.json"), &h.HostInfo)
 	load(t, filepath.Join(dir, "commands.json"), &h.commands)
+	load(t, filepath.Join(dir, "http.json"), &h.http)
 	load(t, filepath.Join(dir, "errors.json"), &h.errors)
 	return h
 }
@@ -99,12 +113,37 @@ func (h *Host) Run(_ context.Context, cmd host.Command) (host.Output, error) {
 	return host.Output{}, h.undeclared("command %q", cmd.Args)
 }
 
-// Dial always fails the test: no fixture format exists for it yet.
+// Dial answers one HTTP request per connection. boxray only ever sends GET.
 func (h *Host) Dial(_ context.Context, address string) (net.Conn, error) {
-	return nil, h.undeclared("address %s", address)
+	i := slices.IndexFunc(h.http, func(r response) bool { return r.Address == address })
+	if i < 0 {
+		return nil, h.undeclared("address %s", address)
+	}
+	if h.http[i].Error != "" {
+		return nil, fmt.Errorf("dial %s: %s", address, h.http[i].Error)
+	}
+	client, server := net.Pipe()
+	go func() {
+		defer func() { _ = server.Close() }()
+		req, err := http.ReadRequest(bufio.NewReader(server))
+		if err != nil {
+			return
+		}
+		for _, r := range h.http {
+			if req.Method == http.MethodGet && r.Address == address && r.Path == req.URL.Path {
+				_, _ = fmt.Fprintf(server, "HTTP/1.1 %d x\r\nContent-Length: %d\r\n\r\n%s", r.Status, len(r.Body), r.Body)
+				return
+			}
+		}
+		_ = h.undeclared("request %s http://%s%s", req.Method, address, req.URL.Path)
+	}()
+	return client, nil
 }
 
-func (h *Host) ContainerFS(_, id string) host.FS {
+func (h *Host) ContainerFS(runtime, id string) host.FS {
+	if runtime != "docker" {
+		return host.UnsupportedFS{}
+	}
 	c := h.fixtureFS
 	c.base = path.Join("containers", id)
 	c.prefix = id + ":"
