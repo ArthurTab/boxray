@@ -18,7 +18,7 @@ The output must link Caddy to the container directly. `docker-proxy` is plumbing
 ## Steps
 
 1. **Index** containers by ID, units by name, processes by PID, listeners by network namespace, the addresses of the machine.
-2. **Assign owners.** A process belongs to its container if it has one, else to its unit, else it stands alone. Without cgroups, the main PID of a container and its descendants tell. Believe a container ID only if a runtime collector reported that container: users can name their own cgroups. Processes of an unreported container stand alone, and one diagnostic counts those containers.
+2. **Assign owners.** A process belongs to its container if it has one, else to its unit, else it stands alone. Without cgroups, the main PID of a container and its descendants tell. Believe a container ID only if a runtime collector reported that container: users can name their own cgroups. Processes of an unreported container only appear if they listen on the machine itself, and one diagnostic counts those containers.
 3. **Find shared namespaces.** Facts name a network namespace after one of its containers. A PID of container A in a namespace named after B means that A and B share it.
 4. **Create nodes** for containers, Compose projects, units, standalone processes that listen or proxy, domains, jobs, and external endpoints. `listens` holds what the machine exposes: its own sockets and published ports, not ports inside a container's namespace.
 5. **Resolve endpoints** (next section) for routes, dependencies and connections.
@@ -31,12 +31,17 @@ Given host, port, protocol and vantage, take the first that applies:
 
 1. **Host is loopback, empty or unspecified (`0.0.0.0`):** the namespace of the vantage. On the machine, a published container port first, then a listener on that port. This order is what removes `docker-proxy`. In a container, the listener in its namespace, which can belong to another container.
 2. **Host is `host.docker.internal` or `host.containers.internal`:** the machine, on any address but loopback.
-3. **Host is a name, vantage is a container:** aliases, container names and service names on the networks that container is attached to. Never match across networks it does not share. Several containers with the same name are replicas: each gets an edge.
+3. **Host is a name, vantage is a container:** aliases, container names and service names on the networks that container is attached to. Never match across networks it does not share. Case does not matter, and `web.myapp_default` works like `web`. Several containers with the same name are replicas: each gets an edge.
 4. **Host is a container IP:** that container. Network IPs can repeat across networks, so those the vantage is attached to come first.
 5. **Host is an address of the machine**, including the gateways of Docker networks, from any vantage: a published port, then a listener.
-6. **Otherwise:** an external node, keyed by host and port.
+6. **Host is a name without a dot, vantage is a container:** no edge, and `unresolved_value`. It is a container that is stopped, or on networks that are not known.
+7. **Otherwise:** an external node, keyed by host and port.
 
 A stopped container has no name, address or port. When 3 or 4 leads to a container whose namespace is shared, the container that really listens on the port is the target.
+
+If that container has known listeners and none on the port, keep the edge and add `unresolved_value`.
+
+Some programs hold a port for something else: systemd for a unit that is not started, `dockerd`, `docker-proxy`, `conmon`. They are never the target of an endpoint.
 
 Match wildcard listeners (`0.0.0.0`, `::`, `*`) after exact addresses. A port published on one address only answers there. Treat IPv4-mapped IPv6 as IPv4.
 
@@ -48,7 +53,7 @@ A connection is seen from both ends. The end whose local port has a listener is 
 
 Listeners and connections of `docker-proxy` are ignored. So is Docker's DNS server inside containers, at `127.0.0.11`.
 
-A connection that follows a declared route makes that edge `observed` instead of adding a `connects_to` edge beside it.
+A connection to the port of a declared route makes that edge `observed` instead of adding a `connects_to` edge beside it.
 
 ## Confidence
 
@@ -69,7 +74,7 @@ IDs must survive a restart, so that two scans can be compared. Never use a PID o
 | Container | `container:<runtime>/<name>` |
 | Compose project | `project:<name>` |
 | Unit | `unit:<name>` |
-| Standalone process | `process:<name>@<lowest listening TCP port, else UDP>`, or `process:<name>` for a proxy not seen listening |
+| Standalone process | `process:<name>@<lowest listening TCP port, else UDP>`, ignoring temporary UDP ports (32768 and above), or `process:<name>` for a proxy not seen listening |
 | Domain | `domain:<host>` |
 | Job | `job:<source>#<name>` |
 | External endpoint | `external:<host>:<port>` |

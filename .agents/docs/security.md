@@ -36,6 +36,8 @@ A container name, label, unit description or config file may be written by an at
 - Put `--` before values taken from the target when the program supports it, and reject names that begin with `-` otherwise.
 - `ReadFile` resolves links and refuses `/proc`, `/sys` and `/dev`: a path may come from a config file, or be a link made by its owner. Some files there look regular, but reading them blocks or consumes data (`/proc/kmsg`).
 - Limit sizes: files read, command output, tar entries from `docker cp`, include depth. Detect include cycles.
+- Limit what a parser produces, not only what it reads: nested blocks that inherit lists grow with the square of the input.
+- When asking an API for data, connect to the address on which the expected process listens. `localhost` can be a stranger on `[::1]`.
 - Archives are read in memory and never extracted, and the names of their entries are ignored.
 - Strip control characters before printing target-supplied text to a terminal.
 

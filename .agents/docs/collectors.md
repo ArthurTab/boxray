@@ -263,7 +263,7 @@ Only running instances are inspected. A leftover `/etc/nginx` with no nginx proc
 
 ## Owner of a process: `CgroupOwner`
 
-`collector.CgroupOwner` turns the content of `/proc/<pid>/cgroup` into a unit or a container ID. A process in a container has no unit, even if that container runs systemd. Login sessions (`session-*.scope`) and user managers (`user@*.service`) are not units either: their processes stand alone.
+`collector.CgroupOwner` turns the content of `/proc/<pid>/cgroup` into a unit or a container ID. A process in a container has no unit, even if that container runs systemd. Login sessions (`session-*.scope`) and user managers (`user@*.service`) are not units either: their processes stand alone. Nothing below `user@*.service` is believed, not even a container ID: users name those cgroups. `fact.AssignContainers` recognises containers by the PID of their main process instead.
 
 ## Registry
 

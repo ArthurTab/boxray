@@ -52,7 +52,7 @@ Errors wrap `fs.ErrNotExist` and `fs.ErrPermission` where they apply, in both im
 
 `host.MatchGlob` gives every implementation the same `Glob` rules: a leading wildcard skips dotfiles, as in a shell; no match is an empty list; a missing or unreadable directory is an error.
 
-A file, or one output stream of a command, is limited to 16 MiB (`host.MaxRead`). Going over is an error, never a truncation. `ReadFile` reads regular files only, and refuses a path that leads to `/proc`, `/sys` or `/dev`, through a link or not.
+A file, or one output stream of a command, is limited to 16 MiB (`host.MaxRead`). Going over is an error, never a truncation. `ReadFile` reads regular files only, and refuses a path that leads to `/proc`, `/sys` or `/dev`, through a link or not. A local read without elevation checks the file it opened. Over SSH or with `--sudo`, a shell script checks then reads: whoever owns the path can swap the file in between, so the read is limited to 30 seconds. What is read is only ever parsed, never shown.
 
 ## Local
 
