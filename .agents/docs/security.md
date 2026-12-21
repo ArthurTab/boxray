@@ -6,6 +6,7 @@ boxray may run as root and reads files full of credentials. Its output will be s
 
 - No writes, reloads, restarts, package installs or temporary files on the target. One exception: in a local scan, the file the user asked for with `-o`, and its temporary sibling.
 - No command that starts a stopped service, even indirectly: a client that connects to a socket held by systemd does.
+- `podman` has no daemon: each command takes locks, and may update the time of `storage.lock`. This is accepted, but only once Podman already ran since the machine started. Otherwise it would create its storage.
 - No `docker exec`, and no command that starts, stops or alters a container.
 - HTTP requests to admin APIs are `GET` only. Caddy's admin API can reconfigure the server.
 - No connection to databases, even without credentials.
@@ -20,7 +21,7 @@ Secrets are dropped where they are read, not filtered at the end. Fact types hav
 | Environment variables | Host, port and protocol parsed from URL-like values, and the variable name | Every value |
 | Command lines | Program name | Arguments |
 | Proxy config | Domains, paths, upstream addresses | Auth blocks, headers, TLS keys, tokens |
-| Labels | Compose project and service, routing labels | Everything else, including Traefik `basicauth` |
+| Labels | Compose project and service, Traefik labels for the rule, service, port and network | Everything else, including Traefik `basicauth`, and values of matchers such as `Header` |
 | URLs | Scheme, host, port | User info, query, fragment |
 
 - `Container.Labels` exists so that service collectors can read routing labels. The report writer must not serialise it.

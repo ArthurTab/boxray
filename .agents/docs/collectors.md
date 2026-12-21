@@ -167,6 +167,7 @@ type Container struct {
 	Ports    []PortMapping
 	Networks []Network
 	HostNet  bool
+	Exposed  []uint16 // TCP ports that the image declares, published or not
 	// Labels can hold secrets. Runtime collectors fill it from an allowlist, for
 	// service collectors only. It is never written to the report.
 	Labels map[string]string
@@ -261,6 +262,17 @@ If no runtime collector described the container, its `Ref` and `Vantage` are sti
 
 Only running instances are inspected. A leftover `/etc/nginx` with no nginx process is not a proxy.
 
+## Reverse proxies: `CollectProxies`
+
+Proxies that run in several instances, include files and name hosts all need the same care, so they share `collector.Proxy`:
+
+- `CollectProxies` calls a function for each instance, fills `By` and `Vantage` of its routes, and turns errors and counts into diagnostics.
+- `ReadFirst` and `Include` read files, with limits on their number, depth and size.
+- `Host`, `Upstream` and `URL` accept valid names and addresses only, and count the others. Credentials in a URL are dropped.
+- `Add` limits the total size of the routes.
+- `Listen` records the ports that the configuration opens. A program started with another file, as in `nginx -c`, cannot be recognised by its arguments, which are never requested. If it listens on none of these ports, its routes are dropped with a diagnostic.
+- `Get` asks the API of that very instance, not of whoever answers on `localhost`.
+
 ## Owner of a process: `CgroupOwner`
 
 `collector.CgroupOwner` turns the content of `/proc/<pid>/cgroup` into a unit or a container ID. A process in a container has no unit, even if that container runs systemd. Login sessions (`session-*.scope`) and user managers (`user@*.service`) are not units either: their processes stand alone. Nothing below `user@*.service` is believed, not even a container ID: users name those cgroups. `fact.AssignContainers` recognises containers by the PID of their main process instead.
@@ -289,15 +301,15 @@ Order has no effect on the result.
 | `process` | Base | `ps` with `cgroup` output | Never request `args`. BusyBox `ps` lacks `cgroup`: processes then have no owner, and a diagnostic says so. |
 | `socket` | Base | `ss` for listeners and connections, `ip addr` for the addresses of the machine | PIDs of other users need privileges. One script visits all container namespaces with `nsenter --net`; it only runs when elevated. Containers that share a namespace get the ID of one of them as `Vantage`. Docker's DNS shows up inside containers as `127.0.0.11`, owned by `dockerd`. |
 | `systemd` | Base | `systemctl show` in one call for all units | Covers services, sockets and timers. `Environment` holds secrets, and `Description` is the full command line of units made by `systemd-run`: only the needed properties are requested. |
-| `docker` | Base | `docker inspect` in one call for all containers | `Config.Env` and labels hold secrets. `--format` selects the fields, so that they never leave the machine. `Labels` stays empty until the `traefik` collector needs some: extend the format with those labels only. If systemd listens for Docker while the daemon is stopped, `docker` is not run: it would start the daemon. Only the system daemon, at `/var/run/docker.sock`, is read: containers of a rootless daemon are missing. Where `docker` is really Podman (`podman-docker`), containers are labelled `docker` until the `podman` collector settles it. |
-| `podman` | Base | `podman inspect` | Rootless containers are visible only to their owner. |
+| `docker` | Base | `docker inspect` in one call for all containers | `Config.Env` and labels hold secrets. `--format` selects the fields, so that they never leave the machine. `Labels` only holds the labels that say where Traefik routes what, with the matchers of rules emptied unless they are about hosts and paths. If systemd listens for Docker while the daemon is stopped, `docker` is not run: it would start the daemon. The same goes for the `docker` of the package `podman-docker`. Only the system daemon, at `/var/run/docker.sock`, is read: containers of a rootless daemon are missing. |
+| `podman` | Base | `podman inspect`, with the format used for Docker | Root only: containers of other users are missing. Podman creates its directories and database the first time it runs, so it is only run if `/run/libpod/alive` shows that it already did since the machine started. Stopped containers are missing until then. |
 | `caddy` | Service | Admin API, then `autosave.json` | The admin API of a container is not reachable from the host. With several Caddys, only the one that listens on port 2019 is asked. `caddy adapt` is not used: it runs a program of the target, with another environment than that of the server. A custom `XDG_CONFIG_HOME` or admin address is missed. |
-| `nginx` | Service | Config files, following `include` | Do not run `nginx -T`: it runs the config test, which can touch log files. Resolve `upstream` blocks. |
-| `traefik` | Service | Container labels, file provider, API when reachable | The default port comes from the container when no label sets it. |
-| `apache` | Service | Vhosts, `ProxyPass`, `ProxyPassMatch` | Debian and RHEL layouts differ. |
-| `haproxy` | Service | `haproxy.cfg` | Resolve `use_backend` and `default_backend`; ACLs on `hdr(host)` give the hosts. |
+| `nginx` | Service | Config files, following `include` | `nginx -T` is not used: it runs the config test, which can touch log files. `upstream` blocks and variables with a single static value are resolved, `map` is not. |
+| `traefik` | Service | API on port 8080, else labels of containers | Never asks for `/api/rawdata`, which holds password hashes. Without the API, routes in files are not known (it would take a YAML parser), nor is `exposedByDefault`. Without a port in the labels, the lowest one that the image declares is used, as Traefik does. |
+| `apache` | Service | Vhosts, `ProxyPass`, `ProxyPassMatch`, `RewriteRule [P]`, balancers | Debian, RHEL, Alpine and official image layouts differ. `IfModule` is assumed true. |
+| `haproxy` | Service | `haproxy.cfg` and `conf.d` | Resolves `use_backend` and `default_backend`; ACLs on the `Host` header or TLS name give the hosts. Map files are not read. |
 | `cron` | Service | `/etc/crontab`, `/etc/cron.d`, user crontabs, names of the files in `/etc/cron.daily` and the like | Only read where cron runs: Debian ships `/etc/cron.daily` without it. Command lines hold secrets: only the name of the program is kept, and never what follows a wrapper with options such as `sudo -u`. The second job of a file with the same program is called `name#2`. |
-| `datastore` | Service | Program names from base facts | Identify only. Never connect to a database. |
+| `datastore` | Service | Program names from base facts | Identify only. Never connect to a database. Programs with a generic name, such as `java`, are not guessed. |
 
 When a value cannot be resolved statically (an nginx variable, a regex host), emit what is certain and add an `unresolved_value` diagnostic. Never guess.
 
