@@ -71,6 +71,22 @@
         "Protocol": "tcp",
         "PID": 800
       }
+    },
+    {
+      "Connection": {
+        "Local": {
+          "Host": "10.0.0.2",
+          "Port": 22,
+          "Vantage": ""
+        },
+        "Remote": {
+          "Host": "10.0.0.9",
+          "Port": 50001,
+          "Vantage": ""
+        },
+        "Protocol": "tcp",
+        "PID": 0
+      }
     }
   ],
   "diagnostics": [

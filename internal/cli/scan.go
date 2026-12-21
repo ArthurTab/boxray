@@ -26,6 +26,7 @@ type options struct {
 	host        string // "" means this machine
 	sudo        bool
 	askPassword bool
+	sample      time.Duration
 	timeout     time.Duration
 	strict      bool
 	verbose     bool
@@ -56,7 +57,8 @@ func parseScan(args []string, stderr io.Writer) (options, error) {
 	fs.Func("only", "comma-separated `names` of the service collectors to run; base collectors always run", names(&o.only, service))
 	fs.Func("skip", "comma-separated `names` of collectors not to run", names(&o.skip, every))
 	fs.BoolVar(&o.all, "all", false, "keep the nodes that are normally pruned")
-	fs.DurationVar(&o.timeout, "timeout", 0, "limit for the whole scan, e.g. 2m; 0 means none")
+	fs.DurationVar(&o.sample, "sample", 0, "watch connections for this long, e.g. 30s; 0 means one look")
+	fs.DurationVar(&o.timeout, "timeout", 0, "limit for the whole scan without --sample, e.g. 2m; 0 means none")
 	fs.BoolVar(&o.strict, "strict", false, "exit with code 3 if any collector was partial or failed")
 
 	const verbose = "log each command run on the target to stderr"
@@ -69,8 +71,8 @@ func parseScan(args []string, stderr io.Writer) (options, error) {
 	}
 	if fs.NArg() > 0 {
 		err = fmt.Errorf("unexpected argument %q", fs.Arg(0))
-	} else if o.timeout < 0 {
-		err = errors.New("--timeout cannot be negative")
+	} else if o.timeout < 0 || o.sample < 0 {
+		err = errors.New("--timeout and --sample cannot be negative")
 	}
 	if err != nil {
 		logf(stderr, "%v", err)
@@ -107,7 +109,7 @@ func runScan(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	}
 	if o.timeout > 0 {
 		var cancel context.CancelFunc
-		ctx, cancel = context.WithTimeout(ctx, o.timeout)
+		ctx, cancel = context.WithTimeout(ctx, o.timeout+o.sample)
 		defer cancel()
 	}
 	h, closeHost, err := openHost(ctx, o, stderr)
@@ -173,7 +175,7 @@ func scan(ctx context.Context, o options, h host.Host, cs []collector.Collector,
 		}
 	}
 	start := time.Now()
-	runs, err := collector.RunAll(ctx, collector.Input{Host: h}, selected, collectorTimeout)
+	runs, err := collector.RunAll(ctx, collector.Input{Host: h, Sample: o.sample}, selected, collectorTimeout+o.sample)
 	if err != nil {
 		return fail(err)
 	}

@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/ArthurTab/boxray/internal/collector"
 	"github.com/ArthurTab/boxray/internal/fact"
@@ -78,6 +79,14 @@ func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Res
 		diagnose(collector.LevelInfo, "permission_denied", "sockets inside containers, if any, are only visible with --sudo")
 	}
 
+	if in.Sample > 0 {
+		s := newSample(res.Facts)
+		if !s.watch(ctx, in) {
+			diagnose(collector.LevelWarning, "unsupported_output", "the connections could not be watched until the end of the sample")
+		}
+		res.Facts = append(res.Facts, s.connections()...)
+	}
+
 	if bad > 0 {
 		diagnose(collector.LevelWarning, "parse_error", fmt.Sprintf("ss: %d lines were not understood", bad))
 	}
@@ -87,6 +96,87 @@ func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Res
 		diagnose(collector.LevelWarning, "permission_denied", fmt.Sprintf("%d listeners have no known process; run with --sudo for a complete result", n))
 	}
 	return res, nil
+}
+
+// pause is the time between two looks at the sockets, each of which reads much of
+// /proc.
+const pause = 2 * time.Second
+
+// maxSample limits the connections that a sample adds.
+const maxSample = 20_000
+
+// sample gathers the connections that clients open after the first look.
+type sample struct {
+	listening map[fact.Listener]bool // without host and PID
+	seen      map[fact.Connection]bool
+	found     []fact.Connection
+}
+
+func newSample(first []fact.Fact) *sample {
+	s := &sample{listening: map[fact.Listener]bool{}, seen: map[fact.Connection]bool{}}
+	s.add(first)
+	s.found = nil // already known
+	return s
+}
+
+func (s *sample) add(facts []fact.Fact) {
+	for _, f := range facts {
+		switch f := f.(type) {
+		case fact.Listener:
+			s.listening[local(f.Endpoint, f.Protocol)] = true
+		case fact.Connection:
+			// Clients take another port each time.
+			key := f
+			key.Local.Port = 0
+			if !s.seen[key] && !s.listening[local(f.Local, f.Protocol)] && len(s.found) < maxSample {
+				s.seen[key] = true
+				s.found = append(s.found, f)
+			}
+		}
+	}
+}
+
+func local(e fact.Endpoint, protocol string) fact.Listener {
+	return fact.Listener{Endpoint: fact.Endpoint{Port: e.Port, Vantage: e.Vantage}, Protocol: protocol}
+}
+
+// connections leaves out the server ends of ports opened meanwhile: without
+// their listener, which is not reported, they would look like clients.
+func (s *sample) connections() (facts []fact.Fact) {
+	for _, c := range s.found {
+		if !s.listening[local(c.Local, c.Protocol)] {
+			facts = append(facts, c)
+		}
+	}
+	return facts
+}
+
+// watch returns false if it had to stop early.
+func (s *sample) watch(ctx context.Context, in collector.Input) bool {
+	commands := []host.Command{{Args: []string{"ss", "-H", "-a", "-n", "-t", "-u", "-p"}, Privileged: true}}
+	if in.Host.Info().Elevated {
+		commands = append(commands, host.Command{Args: []string{"sh", "-c", host.NamespaceSocketsScript}, Privileged: true})
+	}
+	end := time.Now().Add(in.Sample)
+	for left := in.Sample; left > 0; left = time.Until(end) {
+		select {
+		case <-ctx.Done():
+			return false
+		case <-time.After(min(left, pause)):
+		}
+		for i, c := range commands {
+			out, err := in.Host.Run(ctx, c)
+			if err != nil && i > 0 {
+				continue // nsenter is missing, which was reported
+			}
+			if err != nil || i == 0 && out.ExitCode != 0 {
+				return false
+			}
+			facts, _, _ := parse(out.Stdout)
+			s.add(facts)
+		}
+	}
+	return true
 }
 
 func ownerless(facts []fact.Fact) int {
@@ -141,7 +231,9 @@ func parse(data []byte) (facts []fact.Fact, bad, unknown int) {
 		switch state {
 		case "LISTEN", "UNCONN": // a UDP socket never listens, it is unconnected
 			facts = append(facts, fact.Listener{Endpoint: local, Protocol: protocol, PID: pid})
-		case "ESTAB":
+		// The others are closing. Linux remembers a connection for a minute after its
+		// end, without its process: short ones are rarely seen otherwise.
+		case "ESTAB", "CLOSE-WAIT", "LAST-ACK", "FIN-WAIT-1", "FIN-WAIT-2", "CLOSING", "TIME-WAIT":
 			remote, ok := endpoint(fields[5], vantage)
 			if !ok {
 				bad++
@@ -149,7 +241,7 @@ func parse(data []byte) (facts []fact.Fact, bad, unknown int) {
 			}
 			facts = append(facts, fact.Connection{Local: local, Remote: remote, Protocol: protocol, PID: pid})
 		}
-		// Other states are connections being opened or closed.
+		// SYN-SENT and SYN-RECV may never become connections.
 	}
 	return facts, bad, unknown
 }

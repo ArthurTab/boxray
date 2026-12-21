@@ -72,7 +72,7 @@ func TestExitCodes(t *testing.T) {
 		{"collectors", exitOK},
 		{"scan -h", exitOK},
 		{"scan --nope", exitUsage},
-		{"scan --sample 1s", exitUsage}, // must not be accepted and ignored
+		{"scan --sample -1s", exitUsage},
 		{"scan --skip nope", exitUsage},
 		{"scan --only docker", exitUsage}, // a base collector
 		{"scan extra", exitUsage},
