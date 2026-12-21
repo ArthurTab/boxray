@@ -1,0 +1,22 @@
+{
+  "status": "partial",
+  "facts": [
+    {
+      "Process": {
+        "PID": 1,
+        "PPID": 0,
+        "User": "root",
+        "Name": "ps",
+        "Unit": "",
+        "ContainerID": ""
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "unsupported_output",
+      "Message": "ps cannot show cgroups: the units and containers of processes are unknown"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+[
+  {
+    "args": [
+      "ps",
+      "-e",
+      "-o",
+      "pid=,ppid=,user:64=,cgroup:512=,comm="
+    ],
+    "stdout": "",
+    "stderr": "ps: bad -o argument 'user:64', supported arguments: user,group,comm,args,pid,ppid,pgid,etime,nice,rgroup,ruser,time,tty,vsz,sid,stat,rss\n",
+    "exit_code": 1
+  },
+  {
+    "args": [
+      "ps",
+      "-o",
+      "pid=,ppid=,user=,comm="
+    ],
+    "stdout": "    1     0 root     ps\n"
+  }
+]

@@ -1,0 +1,32 @@
+{
+  "status": "partial",
+  "facts": [
+    {
+      "Process": {
+        "PID": 1,
+        "PPID": 0,
+        "User": "root",
+        "Name": "systemd",
+        "Unit": "init.scope",
+        "ContainerID": ""
+      }
+    },
+    {
+      "Process": {
+        "PID": 7,
+        "PPID": 1,
+        "User": "alice",
+        "Name": "tmux: server",
+        "Unit": "session-3.scope",
+        "ContainerID": ""
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "parse_error",
+      "Message": "ps: 3 lines were not understood"
+    }
+  ]
+}
