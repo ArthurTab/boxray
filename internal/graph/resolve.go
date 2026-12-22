@@ -66,7 +66,8 @@ type index struct {
 	addresses     map[netip.Addr]bool   // of the machine
 	interfaces    map[netip.Addr]string // that hold them
 	firewalls     []fact.Firewall
-	vpns          map[string]fact.VPN // by interface
+	vpns          map[string]fact.VPN       // by interface
+	networks      map[string][]netip.Prefix // by interface
 	deployments   []fact.Deployment
 	details       []sourced[fact.Detail]
 	certificates  []fact.Certificate
@@ -80,7 +81,7 @@ type index struct {
 func newIndex(sources []Source) index {
 	x := index{
 		containers: map[string]fact.Container{}, processes: map[int]fact.Process{}, undescribed: map[string]bool{},
-		addresses: map[netip.Addr]bool{}, interfaces: map[netip.Addr]string{}, vpns: map[string]fact.VPN{}, namespaces: map[string]string{}, proxies: map[int]bool{}, apps: map[int]fact.App{},
+		addresses: map[netip.Addr]bool{}, interfaces: map[netip.Addr]string{}, vpns: map[string]fact.VPN{}, networks: map[string][]netip.Prefix{}, namespaces: map[string]string{}, proxies: map[int]bool{}, apps: map[int]fact.App{},
 		at: map[place][]listener{}, inUse: map[place]bool{}, lowest: map[int]portChoice{}, onMachine: map[int]bool{},
 	}
 	// The order of facts must not matter, so they are put in one first.
@@ -124,10 +125,18 @@ func newIndex(sources []Source) index {
 				x.addresses[a.Unmap()] = true
 				x.interfaces[a.Unmap()] = f.Interface
 			}
+			if n, err := netip.ParsePrefix(f.Network); err == nil {
+				x.networks[f.Interface] = append(x.networks[f.Interface], n)
+			}
 		case fact.Firewall:
 			x.firewalls = append(x.firewalls, f)
 		case fact.VPN:
 			x.vpns[f.Interface] = f
+			for _, s := range f.Networks {
+				if n, err := netip.ParsePrefix(s); err == nil {
+					x.networks[f.Interface] = append(x.networks[f.Interface], n)
+				}
+			}
 		case fact.Deployment:
 			x.deployments = append(x.deployments, f)
 		case fact.Detail:

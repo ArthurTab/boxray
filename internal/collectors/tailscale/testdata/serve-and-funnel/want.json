@@ -177,7 +177,16 @@
       "VPN": {
         "Tool": "tailscale",
         "Interface": "tailscale0",
-        "Exempt": true
+        "Exempt": true,
+        "By": {
+          "Kind": "unit",
+          "ID": "tailscaled.service"
+        },
+        "Peers": "",
+        "Networks": [
+          "100.64.0.0/10",
+          "fd7a:115c:a1e0::/48"
+        ]
       }
     }
   ],

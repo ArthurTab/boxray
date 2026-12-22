@@ -4,7 +4,7 @@ JSON is the only output format. Other tools will parse it, so it is a public API
 
 ```json
 {
-  "schema_version": "1.4",
+  "schema_version": "1.5",
   "boxray_version": "0.1.0",
   "scan": {
     "started_at": "2027-01-10T18:00:00Z",
@@ -80,8 +80,8 @@ JSON is the only output format. Other tools will parse it, so it is a public API
 
 ## Vocabulary
 
-- **Node kinds:** `container`, `project`, `unit`, `process`, `domain`, `job`, `external` and, since 1.3, `guest`: a virtual machine or a system container, such as `guest:vm/100` or `guest:container/web`
-- **Edge kinds:** `served_by` (domain to proxy), `routes_to` (proxy to upstream), `connects_to` (client to server), `depends_on` (declared dependency), `triggers` (timer or socket to unit)
+- **Node kinds:** `container`, `project`, `unit`, `process`, `domain`, `job`, `external` and, since 1.3, `guest`: a virtual machine or a system container, such as `guest:vm/100` or `guest:container/web`, and, since 1.5, `vpn`: a private network that the machine is part of, by its interface, such as `vpn:wg0`
+- **Edge kinds:** `served_by` (domain to proxy), `routes_to` (proxy to upstream), `connects_to` (client to server), `depends_on` (declared dependency), `triggers` (timer or socket to unit) and, since 1.5, `provides` (program to the VPN that it makes) and `gives_access_to` (VPN to a node that has a port, or a domain, that is not open to everyone)
 - **Collector status:** `ok`, `partial`, `absent`, `failed`, `skipped`
 - **Rootless containers**, listed since 1.3, have the name of their user in their ID and in that of their project: `container:docker/alice/web`, `project:alice/shop`
 - **Containment** is `parent`, not an edge.
@@ -98,13 +98,15 @@ JSON is the only output format. Other tools will parse it, so it is a public API
 | `restarts` | containers that their runtime started again, how many times | 1.3 |
 | `volumes` | containers: named volumes and paths of the machine, sorted and separated by commas | 1.3 |
 | `managed_by` | also programs that `pm2` or `supervisor` runs, and guests: `libvirt`, `proxmox`, `lxc`, `incus`, `lxd` | 1.3 |
-| `type` | guests: `vm` or `container` | 1.3 |
+| `type` | guests: `vm` or `container`. Since 1.5, VPNs: `wireguard`, `tailscale` or `openvpn` | 1.3 |
 | `certificate_expires`, `certificate_by` | domains for which `certbot`, `acme.sh` or, since 1.4, `caddy` has a certificate on the machine: until when it is valid, in RFC 3339. Visitors may get another one | 1.3 |
 | `certificate_issued` | the same: since when, to tell how long before the end is late for a renewal | 1.4 |
 | `jails`, `collections` | the unit or container of fail2ban, of CrowdSec: what they watch | 1.3 |
-| `peers` | the unit of a WireGuard interface: how many | 1.3 |
+| `peers` | the unit of a WireGuard interface and, since 1.5, its VPN: how many | 1.3 |
 | `shares` | the unit or container of an NFS or Samba server: directories, or names of shares | 1.3 |
 | `reach` | domains: who can reach the addresses where their proxy serves them, `vpn`, `public` or `any`, as in `listens`. Absent when it is not sure, which includes private addresses: a router or a hosting provider may lead a public one there. Firewalls and rules of the proxy itself are not considered | 1.4 |
+| `limited_to` | domains: the only ones that get there, as in `listens` but separated by commas | 1.5 |
+| `limited_by` | the same: what stops the others, among `address` (the site is only served on that of a VPN), `firewall` and `proxy` (rules of the proxy) | 1.5 |
 | `backup` | jobs, units and containers that make backups: the tool | 1.3 |
 | `root_login`, `password_login` | the unit of the SSH server: `yes`, `no`, and `key_only` for root | 1.3 |
 
@@ -115,6 +117,7 @@ Since 1.2, an entry of `listens` can have:
 - `interface`: the one that the port is bound to, or that holds the address
 - `reach`: `loopback`, `vpn`, `interface`, `private`, `public` or `any`, firewalls aside
 - `firewall`: `allowed`, `blocked`, `limited` (some sources, interfaces or addresses) or `bypassed`. Absent means unknown, not open. See [correlation](correlation.md#exposure-of-ports)
+- `limited_to`, since 1.5: the only ones that can reach the port, as interfaces of VPNs, IPs and CIDRs. It can list too many, never too few. Absent when others can, or when it is not known
 
 `firewalls`, since 1.2, is absent when none is known. There is one entry for each tool and version of IP. The first of its `rules` that matches wins, and `incoming` applies to the rest; a field that is missing in a rule means "any". `incomplete` says that something else can decide.
 

@@ -1,6 +1,7 @@
 package graph
 
 import (
+	"maps"
 	"net/netip"
 	"path"
 	"slices"
@@ -67,6 +68,11 @@ func (b *builder) listen(l listener) Listen {
 	if out.Reach != reachLoopback && !b.vpns[out.Interface].Exempt && !b.opensItself(l) {
 		out.Firewall = b.verdict(l)
 	}
+	if out.Reach == reachVPN && out.Firewall != blocked {
+		out.LimitedTo = []string{out.Interface}
+	} else if out.Firewall == limited {
+		out.LimitedTo = b.accepted(l)
+	}
 	return out
 }
 
@@ -96,6 +102,9 @@ func (b *builder) published(p fact.PortMapping, c fact.Container) Listen {
 	// Without root, a program receives them on the machine like any other.
 	if c.User == "" && out.Reach != reachLoopback && addr.Is4() && len(filters) == 1 && slices.Contains(filters[0].Bypass, c.Runtime) {
 		out.Firewall = bypassed
+	}
+	if out.Reach == reachVPN {
+		out.LimitedTo = []string{out.Interface}
 	}
 	return out
 }
@@ -141,24 +150,56 @@ var tunnels = []string{"cloudflared", "newt", "ngrok", "frpc"}
 // maxPatterns limits the names with a star elsewhere than in front, such as "vault.*".
 const maxPatterns = 100
 
-// addReach tells who can reach the addresses where a proxy serves each domain: the
-// widest of all. Nothing is said when it is not sure.
-func (b *builder) addReach() {
-	merge := func(all map[string]int, key string, rank int) {
-		if old, ok := all[key]; !ok || rank == unknownReach || old != unknownReach && rank > old {
-			all[key] = rank
-		}
+// audience is who gets to a site.
+type audience struct {
+	rank    int  // in reaches, by its addresses alone
+	limited bool // to those in to: false also when it is not known
+	to      []string
+	by      []string // what limits it: "address", "firewall" or "proxy"
+}
+
+// maxSources limits what is listed. Beyond, it is more likely the network of a CDN,
+// which leads anyone there, than a few machines.
+const maxSources = 16
+
+// or adds another way in.
+func (a audience) or(other audience) audience {
+	if other.rank == unknownReach || a.rank != unknownReach && other.rank > a.rank {
+		a.rank = other.rank
 	}
-	known := map[fact.Endpoint]int{}      // finding out can take long
-	widest := map[string]int{}            // by name, as the proxies write it
-	anyHost := map[string]int{}           // by target, for routes that accept any name
+	a.to, a.by = union(a.to, other.to), union(a.by, other.by)
+	if a.limited = a.limited && other.limited && len(a.to) <= maxSources; !a.limited {
+		a.to, a.by = nil, nil
+	}
+	return a
+}
+
+func union(a, b []string) []string {
+	all := slices.Concat(a, b)
+	slices.Sort(all)
+	return slices.Compact(all)
+}
+
+// addReach tells who can get to each domain, by all the ways that its proxies serve
+// it. Nothing is said when it is not sure.
+func (b *builder) addReach() {
+	merge := func(all map[string]audience, key string, a audience) {
+		if old, ok := all[key]; ok {
+			a = old.or(a)
+		}
+		all[key] = a
+	}
+	known := map[fact.Endpoint]audience{} // finding out can take long
+	found := map[string]audience{}        // by name, as the proxies write it
+	empty := map[string]audience{}        // the same, where no one gets anything
+	anyHost := map[string]audience{}      // by target, for routes that accept any name
 	leads := map[string]map[string]bool{} // domains by target
 	for _, r := range b.routes {
 		proxy := b.ref(r.fact.By)
 		if proxy == nil {
 			continue
 		}
-		rank := unknownReach
+		who := audience{rank: unknownReach}
 		if r.fact.Through == "" && !b.behind[proxy.ID] {
 			for i, e := range r.fact.Listens {
 				one, ok := known[e]
@@ -166,21 +207,26 @@ func (b *builder) addReach() {
 					one = b.servedTo(e)
 					known[e] = one
 				}
-				if one == unknownReach {
-					rank = unknownReach
-					break
-				}
-				if i == 0 || one > rank {
-					rank = one
+				if i == 0 {
+					who = one
+				} else {
+					who = who.or(one)
 				}
 			}
+			if to, ok := b.sources(r.fact.From); ok && !who.limited {
+				who.limited, who.to, who.by = true, to, []string{"proxy"}
+			}
+		}
+		into := found
+		if r.fact.From != nil && len(r.fact.From) == 0 {
+			into = empty
 		}
 		for _, h := range r.fact.Hosts {
-			merge(widest, h, rank)
+			merge(into, h, who)
 		}
 		for _, target := range b.targets(r.fact) {
 			if len(r.fact.Hosts) == 0 {
-				merge(anyHost, target, rank)
+				merge(anyHost, target, who)
 				continue
 			}
 			if leads[target] == nil {
@@ -192,45 +238,227 @@ func (b *builder) addReach() {
 		}
 	}
 	// The same program answers whatever the name.
-	for target, rank := range anyHost {
+	for target, who := range anyHost {
 		for h := range leads[target] {
-			merge(widest, h, rank)
+			merge(found, h, who)
+		}
+	}
+	for h, who := range empty {
+		if _, ok := found[h]; !ok {
+			found[h] = who
 		}
 	}
 
 	var patterns []string
-	for h := range widest {
+	for h := range found {
 		if strings.Contains(strings.TrimPrefix(h, "*."), "*") {
 			patterns = append(patterns, h)
 		}
+	}
+	if len(patterns) > maxPatterns {
+		return
 	}
 	hidden := b.hasHiddenTunnel()
 	for _, n := range b.nodes {
 		if n.Kind != "domain" {
 			continue
 		}
-		rank, ok := widest[n.Name]
-		if !ok || len(patterns) > maxPatterns {
+		who, ok := found[n.Name]
+		if !ok {
 			continue
 		}
-		own := map[string]int{"": rank}
 		// A wildcard answers to the name too, maybe elsewhere.
 		for rest, more := n.Name, true; more; {
 			if _, rest, more = strings.Cut(rest, "."); more {
-				if rank, ok := widest["*."+rest]; ok {
-					merge(own, "", rank)
+				if other, ok := found["*."+rest]; ok {
+					who = who.or(other)
 				}
 			}
 		}
 		for _, p := range patterns {
 			if ok, err := path.Match(p, n.Name); ok || err != nil {
-				merge(own, "", widest[p])
+				who = who.or(found[p])
 			}
 		}
-		if rank = own[""]; rank != unknownReach && (reaches[rank] != reachVPN || !hidden) {
-			n.set("reach", reaches[rank])
+		if who.rank != unknownReach && (reaches[who.rank] != reachVPN || !hidden) {
+			n.set("reach", reaches[who.rank])
+		}
+		if who.limited && len(who.to) > 0 && !hidden {
+			n.set("limited_to", strings.Join(who.to, ","))
+			n.set("limited_by", strings.Join(who.by, ","))
+			b.giveAccess(who.to, n, Evidence{b.server(n), "limited by " + strings.Join(who.by, ", ")})
 		}
 	}
+}
+
+// server returns the collector that found a domain.
+func (b *builder) server(domain *Node) string {
+	name := ""
+	for _, r := range b.routes {
+		if slices.Contains(r.fact.Hosts, domain.Name) && (name == "" || r.collector < name) {
+			name = r.collector
+		}
+	}
+	return name
+}
+
+// addVPNs makes a node of each private network, with what is only open to it.
+func (b *builder) addVPNs() {
+	for name, v := range b.vpns {
+		n := b.node("vpn", name, name)
+		n.set("type", v.Tool)
+		if v.Peers != "" {
+			n.set("peers", v.Peers)
+		}
+		if by := b.ref(v.By); by != nil {
+			b.edge(by, provides, n, declared, Evidence{v.Tool, "interface " + name})
+		}
+	}
+	type port struct {
+		number   uint16
+		protocol string
+	}
+	for _, n := range slices.Collect(maps.Values(b.nodes)) {
+		open := map[port]bool{} // to others
+		for _, l := range n.Listens {
+			if l.Reach != reachLoopback && l.Firewall != blocked && len(l.LimitedTo) == 0 {
+				open[port{l.Port, l.Protocol}] = true
+			}
+		}
+		for _, l := range n.Listens {
+			if len(l.LimitedTo) > 0 && !open[port{l.Port, l.Protocol}] {
+				evidence := Evidence{"socket", address(fact.Endpoint{Host: l.Address, Port: l.Port})}
+				if l.Reach != reachVPN {
+					evidence = Evidence{b.filters[ipv4or6(l.Address)][0].Tool, "port " + strconv.Itoa(int(l.Port))}
+				}
+				b.giveAccess(l.LimitedTo, n, evidence)
+			}
+		}
+	}
+}
+
+func ipv4or6(host string) string {
+	if a, err := netip.ParseAddr(host); err == nil && a.Is6() && !a.Is4In6() {
+		return ipv6
+	}
+	return ipv4
+}
+
+// giveAccess links the VPNs among those that can reach a node to it.
+func (b *builder) giveAccess(to []string, n *Node, evidence Evidence) {
+	for _, name := range to {
+		if _, ok := b.vpns[name]; ok {
+			b.edge(b.node("vpn", name, name), givesAccess, n, declared, evidence)
+		}
+	}
+}
+
+// sources names those that a list of IPs and CIDRs lets in: by the interface for the
+// addresses of a VPN. ok is false when it says nothing, or lets in too many.
+func (b *builder) sources(from []string) (names []string, ok bool) {
+	if from == nil || len(from) > maxSources {
+		return nil, false
+	}
+	for _, s := range from {
+		name, ok := b.source(s)
+		if !ok {
+			return nil, false
+		}
+		if name != "" {
+			names = append(names, name)
+		}
+	}
+	return union(names, nil), true
+}
+
+// source is sources for one of them. The machine itself is "".
+func (b *builder) source(s string) (name string, ok bool) {
+	p, err := netip.ParsePrefix(s)
+	if err != nil {
+		a, err := netip.ParseAddr(s)
+		if err != nil {
+			return "", false
+		}
+		p = netip.PrefixFrom(a.WithZone(""), a.BitLen())
+	}
+	p = p.Masked()
+	switch {
+	case p.Addr().IsLoopback() && p.Bits() >= 8:
+		return "", true
+	case p.Bits() < 8: // a good part of the Internet
+		return "", false
+	}
+	for _, iface := range slices.Sorted(maps.Keys(b.vpns)) {
+		for _, n := range b.networks[iface] {
+			if n.Bits() <= p.Bits() && n.Contains(p.Addr()) {
+				return iface, true
+			}
+		}
+	}
+	if p.IsSingleIP() {
+		return p.Addr().String(), true
+	}
+	return p.String(), true
+}
+
+// accepted returns the only ones that the firewall lets reach a socket, or nil when
+// it cannot be said shortly. Rules that refuse are ignored: the list can be too long,
+// never too short.
+func (b *builder) accepted(l listener) (names []string) {
+	for family, filters := range b.filters {
+		if l.addr.Is4() && family != ipv4 || l.addr.IsValid() && !l.addr.IsUnspecified() && !l.addr.Is4() && family != ipv6 {
+			continue
+		}
+		certain := false
+		for _, r := range filters[0].Rules {
+			applies, always := matches(r, l)
+			certain = applies && always
+			if applies && (r.Action == "allow" || r.Action == "limit") {
+				name, ok := b.ruleSource(r)
+				if !ok {
+					return nil
+				}
+				if name != "" {
+					names = append(names, name)
+				}
+			}
+			if certain {
+				break
+			}
+		}
+		if !certain && filters[0].Incoming == "allow" {
+			return nil
+		}
+	}
+	for name, v := range b.vpns {
+		if v.Exempt && l.bound == "" {
+			names = append(names, name)
+		}
+	}
+	if names = union(names, nil); len(names) > maxSources {
+		return nil
+	}
+	return names
+}
+
+// ruleSource names those that a rule accepts. An interface that is not that of a VPN
+// can be the one of the Internet.
+func (b *builder) ruleSource(r fact.FirewallRule) (name string, ok bool) {
+	if _, vpn := b.vpns[r.Interface]; vpn {
+		return r.Interface, true
+	}
+	if r.Interface == "lo" {
+		return "", true
+	}
+	if r.From != "" {
+		return b.source(r.From)
+	}
+	if to, err := netip.ParseAddr(r.To); err == nil {
+		if iface, reach := b.reach(to.Unmap(), ""); reach == reachVPN {
+			return iface, true
+		}
+	}
+	return "", false
 }
 
 // targets returns what a route leads to: nodes, or addresses without a known owner.
@@ -270,38 +498,49 @@ func (b *builder) hasHiddenTunnel() bool {
 	return false
 }
 
-// servedTo tells who can reach an address where a proxy listens, as a rank of
-// reaches. From a container, that is where its port is published.
-func (b *builder) servedTo(e fact.Endpoint) int {
+// servedTo tells who can reach an address where a proxy listens. From a container,
+// that is where its port is published.
+func (b *builder) servedTo(e fact.Endpoint) audience {
 	addr, _ := netip.ParseAddr(e.Host) // invalid for "*"
 	addr = addr.Unmap()
 	ns := b.namespace(e.Vantage)
+	var ways []Listen
 	if ns == "" {
-		_, reach := b.reach(addr, "")
-		return slices.Index(reaches, reach)
-	}
-	widest := unknownReach
-	if !isWildcard(addr) {
-		return widest
-	}
-	for id, c := range b.containers {
-		if b.namespaces[id] != ns {
-			continue
+		ways = append(ways, b.listen(listener{host: e.Host, addr: addr, port: e.Port, protocol: "tcp"}))
+		// HTTP/3, for which the firewall can have other rules.
+		for _, l := range b.index.at[place{"", "udp", e.Port}] {
+			if l.addr == addr || isWildcard(l.addr) || isWildcard(addr) {
+				ways = append(ways, b.listen(l))
+			}
 		}
-		for _, p := range c.Ports {
-			if p.ContainerPort != e.Port || p.Protocol != "tcp" {
+	} else if isWildcard(addr) {
+		for id, c := range b.containers {
+			if b.namespaces[id] != ns {
 				continue
 			}
-			ip, _ := netip.ParseAddr(p.HostIP)
-			_, reach := b.reach(ip.Unmap(), "")
-			rank := slices.Index(reaches, reach)
-			if rank == unknownReach {
-				return rank
+			for _, p := range c.Ports {
+				if p.ContainerPort == e.Port {
+					ways = append(ways, b.published(p, c))
+				}
 			}
-			widest = max(widest, rank)
 		}
 	}
-	return widest
+	who := audience{rank: unknownReach}
+	for i, l := range ways {
+		one := audience{rank: slices.Index(reaches, l.Reach), limited: l.Firewall == blocked || len(l.LimitedTo) > 0, to: l.LimitedTo}
+		if len(l.LimitedTo) > 0 {
+			one.by = []string{"address"}
+			if l.Reach != reachVPN {
+				one.by = []string{"firewall"}
+			}
+		}
+		if i == 0 {
+			who = one
+		} else {
+			who = who.or(one)
+		}
+	}
+	return who
 }
 
 // verdict tells what the firewall does with a socket, or "" when it is not known.

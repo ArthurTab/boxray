@@ -5,7 +5,12 @@
       "VPN": {
         "Tool": "wireguard",
         "Interface": "office",
-        "Exempt": false
+        "Exempt": false,
+        "By": {
+          "Kind": "unit",
+          "ID": "wg-quick@office.service"
+        },
+        "Peers": "0"
       }
     },
     {
@@ -24,7 +29,12 @@
       "VPN": {
         "Tool": "wireguard",
         "Interface": "wg0",
-        "Exempt": false
+        "Exempt": false,
+        "By": {
+          "Kind": "unit",
+          "ID": "wg-quick@wg0.service"
+        },
+        "Peers": "2"
       }
     },
     {

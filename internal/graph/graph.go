@@ -52,6 +52,8 @@ type Listen struct {
 	Interface string `json:"interface,omitempty"`
 	Reach     string `json:"reach,omitempty"`
 	Firewall  string `json:"firewall,omitempty"`
+	// LimitedTo holds the only interfaces and addresses that can reach it.
+	LimitedTo []string `json:"limited_to,omitempty"`
 }
 
 // Firewall is a tool that filters what enters the machine, for one version of IP.
@@ -98,11 +100,13 @@ type Diagnostic struct {
 }
 
 const (
-	servedBy   = "served_by"
-	routesTo   = "routes_to"
-	connectsTo = "connects_to"
-	dependsOn  = "depends_on"
-	triggers   = "triggers"
+	servedBy    = "served_by"
+	routesTo    = "routes_to"
+	connectsTo  = "connects_to"
+	dependsOn   = "depends_on"
+	triggers    = "triggers"
+	provides    = "provides"
+	givesAccess = "gives_access_to"
 
 	datastore = "datastore" // an attribute
 
@@ -150,6 +154,7 @@ func Build(sources []Source, hostname string, keepAll bool) Graph {
 		b.unit(u.Name).State = u.State
 	}
 	b.addListeners()
+	b.addVPNs()
 	b.addRoutes()
 	b.addReach()
 	b.addDatastores()
@@ -684,7 +689,10 @@ func (b *builder) graph(pruned int) Graph {
 		slices.SortFunc(n.Listens, func(x, y Listen) int {
 			return cmp.Or(cmp.Compare(x.Port, y.Port), cmp.Compare(x.Protocol, y.Protocol), cmp.Compare(x.Address, y.Address), cmp.Compare(x.Interface, y.Interface))
 		})
-		n.Listens = slices.Compact(n.Listens)
+		n.Listens = slices.CompactFunc(n.Listens, func(x, y Listen) bool {
+			return slices.Equal(x.LimitedTo, y.LimitedTo) && x.Address == y.Address && x.Port == y.Port && x.Protocol == y.Protocol &&
+				x.Interface == y.Interface && x.Reach == y.Reach && x.Firewall == y.Firewall
+		})
 		g.Nodes = append(g.Nodes, *n)
 	}
 	for _, id := range slices.Sorted(maps.Keys(b.edges)) {

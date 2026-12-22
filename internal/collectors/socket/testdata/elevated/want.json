@@ -160,25 +160,29 @@
     {
       "HostAddress": {
         "IP": "127.0.0.1",
-        "Interface": "lo"
+        "Interface": "lo",
+        "Network": "127.0.0.0/8"
       }
     },
     {
       "HostAddress": {
         "IP": "172.17.0.2",
-        "Interface": "eth0"
+        "Interface": "eth0",
+        "Network": "172.17.0.0/16"
       }
     },
     {
       "HostAddress": {
         "IP": "172.19.0.1",
-        "Interface": "br-196684a9fa3f"
+        "Interface": "br-196684a9fa3f",
+        "Network": "172.19.0.0/16"
       }
     },
     {
       "HostAddress": {
         "IP": "fe80::42:fff:fe2f:f769",
-        "Interface": "br-196684a9fa3f"
+        "Interface": "br-196684a9fa3f",
+        "Network": "fe80::/64"
       }
     },
     {

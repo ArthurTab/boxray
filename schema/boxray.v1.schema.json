@@ -136,6 +136,7 @@
             "domain",
             "job",
             "guest",
+            "vpn",
             "external"
           ]
         },
@@ -212,6 +213,13 @@
             "bypassed"
           ],
           "description": "What the firewall of the machine does with the port. Absent when it is not known."
+        },
+        "limited_to": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The only ones that can reach the port: interfaces of VPNs, IPs and CIDRs. Absent when there are others, or when it is not known."
         }
       }
     },
@@ -243,7 +251,9 @@
             "routes_to",
             "connects_to",
             "depends_on",
-            "triggers"
+            "triggers",
+            "provides",
+            "gives_access_to"
           ]
         },
         "confidence": {

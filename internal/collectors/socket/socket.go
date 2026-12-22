@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"net/netip"
 	"regexp"
 	"slices"
 	"strconv"
@@ -271,7 +272,11 @@ func parseAddresses(data []byte) (facts []fact.Fact) {
 			continue
 		}
 		ip, _, _ := strings.Cut(fields[3], "/")
-		facts = append(facts, fact.HostAddress{IP: ip, Interface: fields[1]})
+		address := fact.HostAddress{IP: ip, Interface: fields[1]}
+		if n, err := netip.ParsePrefix(fields[3]); err == nil && !n.IsSingleIP() {
+			address.Network = n.Masked().String()
+		}
+		facts = append(facts, address)
 	}
 	return facts
 }

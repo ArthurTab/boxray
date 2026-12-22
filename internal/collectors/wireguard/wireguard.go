@@ -57,7 +57,14 @@ func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Res
 		}
 	}
 	for _, name := range slices.Sorted(maps.Keys(peers)) {
-		res.Facts = append(res.Facts, fact.VPN{Tool: "wireguard", Interface: name})
+		vpn := fact.VPN{Tool: "wireguard", Interface: name}
+		if units[name] != "" {
+			vpn.By = fact.Ref{Kind: fact.RefUnit, ID: units[name]}
+		}
+		if counted {
+			vpn.Peers = strconv.Itoa(peers[name])
+		}
+		res.Facts = append(res.Facts, vpn)
 		if units[name] != "" && counted {
 			res.Facts = append(res.Facts, fact.Detail{
 				At: fact.Ref{Kind: fact.RefUnit, ID: units[name]}, Name: fact.Peers, Values: []string{strconv.Itoa(peers[name])},

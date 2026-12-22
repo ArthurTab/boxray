@@ -74,6 +74,18 @@ A domain has the `reach` of the addresses where its proxy serves it, `Listens` o
 
 What boxray cannot see can still lead there: a proxy on another machine of the VPN, or one here whose configuration is not readable.
 
+### Who gets in
+
+`limited_to` names the only ones that reach a port or a domain. All VPNs are the same here: an interface, from a `VPN` fact. Nothing depends on the tool.
+
+- a port on the address of a VPN: that interface
+- a port that the firewall limits: the interface or the source of each rule that accepts. Rules that refuse are ignored, as the list may be too long, never too short
+- a domain: the same for the addresses where it is served, or else `From` of its routes, the rules of the proxy
+
+A source inside the network of a VPN gets the name of its interface. Nothing is said when a rule accepts anyone, an interface that is not a VPN, or a very large network, nor beyond 16 sources: that is a CDN rather than a few machines. The doubts of `reach` count too.
+
+A VPN that ends elsewhere, such as on a router, is not known. Its addresses are listed like any others.
+
 ## Direction of connections
 
 A connection is seen from both ends. The end whose local port has a listener is the server. Only the client end creates an edge, so clients outside the machine never appear: not the visitors of a site, nor the SSH session used by the scan.

@@ -58,11 +58,23 @@ func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Res
 	for _, f := range in.Known {
 		// Tailscale puts its own rules before those of other firewalls.
 		if a, ok := f.(fact.HostAddress); ok && a.Interface == device {
-			res.Facts = append(res.Facts, fact.VPN{Tool: "tailscale", Interface: device, Exempt: true})
+			res.Facts = append(res.Facts, fact.VPN{
+				Tool: "tailscale", Interface: device, Exempt: true, By: daemon(in), Networks: []string{"100.64.0.0/10", "fd7a:115c:a1e0::/48"},
+			})
 			break
 		}
 	}
 	return res, err
+}
+
+// daemon is the Tailscale of the machine itself.
+func daemon(in collector.Input) fact.Ref {
+	for _, inst := range collector.Instances(in, "tailscaled") {
+		if inst.Vantage == "" {
+			return inst.Ref
+		}
+	}
+	return fact.Ref{}
 }
 
 // config is the part of ipn.ServeConfig that says what goes where. Handlers can

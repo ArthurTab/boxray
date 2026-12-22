@@ -153,6 +153,7 @@ type Connection struct {
 type HostAddress struct {
 	IP        string
 	Interface string
+	Network   string `json:",omitempty"` // the addresses that are next to it, as a CIDR
 }
 
 type Unit struct {
@@ -211,6 +212,10 @@ type Route struct {
 	// Listens are the addresses where the proxy accepts requests for this route:
 	// an IP, or "*". Nil when any of them is not known.
 	Listens []Endpoint `json:",omitempty"`
+	// From holds the only addresses that the proxy itself lets in, as IPs or CIDRs: it
+	// can list too many, never too few. Nil means anyone, or not known. Without any, no
+	// one gets anything there, as from a redirection.
+	From []string `json:",omitzero"`
 }
 
 // Dependency is a declared link, e.g. found in DATABASE_URL.
@@ -265,6 +270,12 @@ type VPN struct {
 	Tool      string
 	Interface string
 	Exempt    bool // its tool may let traffic in before the firewall looks at it
+	// By is the program that makes the interface, or the zero Ref.
+	By Ref
+	// Peers is how many machines can use it, or "" when it is not known.
+	Peers string
+	// Networks are its addresses, as CIDRs, when those of the interface do not tell.
+	Networks []string `json:",omitempty"`
 }
 
 // Deployment says which platform manages a container, and under what names.
