@@ -1,0 +1,3 @@
+{
+  "/etc/varnish/default.vcl": "permission"
+}

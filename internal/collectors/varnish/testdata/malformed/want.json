@@ -1,0 +1,16 @@
+{
+  "status": "partial",
+  "facts": null,
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "parse_error",
+      "Message": "varnishd in varnish.service: its configuration was not fully understood"
+    },
+    {
+      "Level": "warning",
+      "Code": "unresolved_value",
+      "Message": "varnishd in varnish.service: 1 hosts or upstreams depend on values known only at run time"
+    }
+  ]
+}

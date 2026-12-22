@@ -1,0 +1,67 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "varnish.service"
+        },
+        "Hosts": null,
+        "Path": "",
+        "Upstreams": [
+          {
+            "Host": "127.0.0.1",
+            "Port": 8080,
+            "Vantage": ""
+          }
+        ],
+        "Through": ""
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "varnish.service"
+        },
+        "Hosts": null,
+        "Path": "",
+        "Upstreams": [
+          {
+            "Host": "",
+            "Port": 0,
+            "Vantage": "",
+            "Socket": "/run/app.sock"
+          }
+        ],
+        "Through": ""
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "varnish.service"
+        },
+        "Hosts": null,
+        "Path": "",
+        "Upstreams": [
+          {
+            "Host": "api.example.com",
+            "Port": 80,
+            "Vantage": ""
+          }
+        ],
+        "Through": ""
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "Level": "info",
+      "Code": "unresolved_value",
+      "Message": "varnishd in varnish.service: 1 upstreams are Unix sockets, which are only followed to PHP-FPM"
+    }
+  ]
+}
