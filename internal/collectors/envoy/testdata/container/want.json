@@ -1,0 +1,110 @@
+{
+  "status": "partial",
+  "facts": [
+    {
+      "Route": {
+        "By": {
+          "Kind": "container",
+          "ID": "0101010101010101010101010101010101010101010101010101010101010101"
+        },
+        "Hosts": [
+          "app.example.com",
+          "app.example.com"
+        ],
+        "Path": "/api",
+        "Upstreams": [
+          {
+            "Host": "192.0.2.10",
+            "Port": 8080,
+            "Vantage": "0101010101010101010101010101010101010101010101010101010101010101"
+          },
+          {
+            "Host": "",
+            "Port": 0,
+            "Vantage": "0101010101010101010101010101010101010101010101010101010101010101",
+            "Socket": "/run/local.sock"
+          }
+        ],
+        "Through": ""
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "container",
+          "ID": "0101010101010101010101010101010101010101010101010101010101010101"
+        },
+        "Hosts": [
+          "app.example.com",
+          "app.example.com"
+        ],
+        "Path": "/old",
+        "Upstreams": null,
+        "Through": ""
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "container",
+          "ID": "0101010101010101010101010101010101010101010101010101010101010101"
+        },
+        "Hosts": [
+          "app.example.com",
+          "app.example.com"
+        ],
+        "Path": "/",
+        "Upstreams": [
+          {
+            "Host": "web",
+            "Port": 3000,
+            "Vantage": "0101010101010101010101010101010101010101010101010101010101010101"
+          },
+          {
+            "Host": "web2",
+            "Port": 3000,
+            "Vantage": "0101010101010101010101010101010101010101010101010101010101010101"
+          }
+        ],
+        "Through": ""
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "container",
+          "ID": "0101010101010101010101010101010101010101010101010101010101010101"
+        },
+        "Hosts": [
+          "db.example.com"
+        ],
+        "Path": "",
+        "Upstreams": [
+          {
+            "Host": "::1",
+            "Port": 5432,
+            "Vantage": "0101010101010101010101010101010101010101010101010101010101010101"
+          }
+        ],
+        "Through": ""
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "unresolved_value",
+      "Message": "envoy in container edge: it gets a part of its configuration from another server, so some routes are not known"
+    },
+    {
+      "Level": "warning",
+      "Code": "unresolved_value",
+      "Message": "envoy in container edge: 1 hosts or upstreams depend on values known only at run time"
+    },
+    {
+      "Level": "info",
+      "Code": "unresolved_value",
+      "Message": "envoy in container edge: 1 upstreams are Unix sockets, which are only followed to PHP-FPM"
+    }
+  ]
+}

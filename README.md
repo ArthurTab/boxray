@@ -82,11 +82,11 @@ Without administrator rights the scan works, but misses parts of the machine and
 |---|---|
 | **Containers** | Docker, Podman, also without root; their health, restarts and volumes |
 | **Services** | systemd services, sockets and timers |
-| **Proxies** | Caddy, FrankenPHP, nginx, Traefik, Apache, HAProxy, and PHP-FPM behind them |
+| **Proxies** | Caddy, FrankenPHP, nginx, Traefik, Apache, HAProxy, Envoy, Varnish, Squid, and PHP-FPM behind them |
 | **Databases** | PostgreSQL, MySQL, MariaDB, Redis, MongoDB, RabbitMQ, Elasticsearch, MinIO and others |
 | **Jobs** | cron |
 | **Network** | Listening ports, who can reach them, open connections, UFW rules |
-| **Without an open port** | Cloudflare Tunnel, Tailscale serve and funnel |
+| **Without an open port** | Cloudflare Tunnel, Tailscale serve and funnel, ngrok, frp |
 | **Platforms** | Coolify projects, environments and resources; what Dokploy, CapRover, Dokku, CasaOS and Portainer deployed |
 
 Links come from three places: configurations, connections that are open during the scan, and the addresses in environment variables such as `DATABASE_URL`. Select anything in the diagram to see how boxray knows about it.

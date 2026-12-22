@@ -1,0 +1,22 @@
+[
+  {
+    "Process": {
+      "PID": 10,
+      "PPID": 1,
+      "User": "root",
+      "Name": "envoy",
+      "Unit": "envoy.service"
+    }
+  },
+  {
+    "Listener": {
+      "Endpoint": {
+        "Host": "0.0.0.0",
+        "Port": 10000,
+        "Vantage": ""
+      },
+      "Protocol": "tcp",
+      "PID": 10
+    }
+  }
+]

@@ -10,6 +10,7 @@ import (
 	"github.com/ArthurTab/boxray/internal/collectors/cron"
 	"github.com/ArthurTab/boxray/internal/collectors/datastore"
 	"github.com/ArthurTab/boxray/internal/collectors/docker"
+	"github.com/ArthurTab/boxray/internal/collectors/envoy"
 	"github.com/ArthurTab/boxray/internal/collectors/haproxy"
 	"github.com/ArthurTab/boxray/internal/collectors/nginx"
 	"github.com/ArthurTab/boxray/internal/collectors/phpfpm"
@@ -44,5 +45,6 @@ func All() []collector.Collector {
 		ufw.New(),
 		platform.New(),
 		phpfpm.New(),
+		envoy.New(),
 	}
 }

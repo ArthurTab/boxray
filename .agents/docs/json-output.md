@@ -93,7 +93,7 @@ JSON is the only output format. Other tools will parse it, so it is a public API
 | `datastore` | any node | 1.0 |
 | `schedule`, `user` | jobs: as written in the crontab, or `@daily` for `/etc/cron.daily` | 1.1 |
 | `managed_by`, `managed_project`, `environment`, `resource`, `resource_type` | containers that a platform such as `coolify` manages, and Compose projects for what all their containers share | 1.2 |
-| `through` | domains that need no open port: `cloudflare_tunnel`, `tailscale_funnel` (on the Internet), `tailscale_serve` (in the tailnet), sorted and separated by commas | 1.2 |
+| `through` | domains that need no open port: `cloudflare_tunnel`, `tailscale_funnel` (on the Internet), `tailscale_serve` (in the tailnet) and, since 1.3, `ngrok` and `frp` (on the Internet), sorted and separated by commas | 1.2 |
 | `health` | containers with a health check: `starting`, `healthy` or `unhealthy` | 1.3 |
 | `restarts` | containers that their runtime started again, how many times | 1.3 |
 | `volumes` | containers: named volumes and paths of the machine, sorted and separated by commas | 1.3 |

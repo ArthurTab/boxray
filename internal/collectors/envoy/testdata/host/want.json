@@ -1,0 +1,105 @@
+{
+  "status": "partial",
+  "facts": [
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "envoy.service"
+        },
+        "Hosts": [
+          "app.example.com",
+          "app.example.com"
+        ],
+        "Path": "/api",
+        "Upstreams": [
+          {
+            "Host": "192.0.2.10",
+            "Port": 8080,
+            "Vantage": ""
+          },
+          {
+            "Host": "",
+            "Port": 0,
+            "Vantage": "",
+            "Socket": "/run/local.sock"
+          }
+        ],
+        "Through": ""
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "envoy.service"
+        },
+        "Hosts": [
+          "app.example.com",
+          "app.example.com"
+        ],
+        "Path": "/old",
+        "Upstreams": null,
+        "Through": ""
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "envoy.service"
+        },
+        "Hosts": [
+          "app.example.com",
+          "app.example.com"
+        ],
+        "Path": "/",
+        "Upstreams": [
+          {
+            "Host": "web",
+            "Port": 3000,
+            "Vantage": ""
+          },
+          {
+            "Host": "web2",
+            "Port": 3000,
+            "Vantage": ""
+          }
+        ],
+        "Through": ""
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "envoy.service"
+        },
+        "Hosts": [
+          "db.example.com"
+        ],
+        "Path": "",
+        "Upstreams": [
+          {
+            "Host": "::1",
+            "Port": 5432,
+            "Vantage": ""
+          }
+        ],
+        "Through": ""
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "unresolved_value",
+      "Message": "envoy in envoy.service: 1 hosts or upstreams depend on values known only at run time"
+    },
+    {
+      "Level": "info",
+      "Code": "unresolved_value",
+      "Message": "envoy in envoy.service: 1 upstreams are Unix sockets, which are only followed to PHP-FPM"
+    }
+  ]
+}

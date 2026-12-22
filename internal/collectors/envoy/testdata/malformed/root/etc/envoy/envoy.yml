@@ -1,0 +1,4 @@
+static_resources:
+  listeners: BOXRAY_TEST_SECRET
+  clusters:
+    - name: [

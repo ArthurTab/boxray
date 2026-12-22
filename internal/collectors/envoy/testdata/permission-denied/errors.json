@@ -1,0 +1,5 @@
+{
+  "/etc/envoy/envoy.yaml": "permission",
+  "/etc/envoy/envoy.yml": "permission",
+  "/etc/envoy/envoy.json": "permission"
+}
