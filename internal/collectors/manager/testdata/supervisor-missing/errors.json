@@ -1,0 +1,4 @@
+{
+  "/etc/supervisor/supervisord.conf": "not_exist",
+  "/etc/supervisord.conf": "not_exist"
+}

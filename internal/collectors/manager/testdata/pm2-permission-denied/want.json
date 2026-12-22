@@ -1,0 +1,11 @@
+{
+  "status": "partial",
+  "facts": null,
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "permission_denied",
+      "Message": "what pm2 runs is not readable"
+    }
+  ]
+}

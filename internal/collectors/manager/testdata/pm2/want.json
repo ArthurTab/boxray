@@ -1,0 +1,22 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "App": {
+        "PID": 11,
+        "User": "alice",
+        "Name": "api",
+        "By": "pm2"
+      }
+    },
+    {
+      "App": {
+        "PID": 12,
+        "User": "alice",
+        "Name": "my-worker",
+        "By": "pm2"
+      }
+    }
+  ],
+  "diagnostics": null
+}

@@ -1,0 +1,29 @@
+[
+  {
+    "Process": {
+      "PID": 1,
+      "PPID": 1,
+      "User": "root",
+      "Name": "systemd"
+    }
+  },
+  {
+    "Process": {
+      "PID": 10,
+      "PPID": 1,
+      "User": "root",
+      "Name": "supervisord",
+      "ContainerID": "0101010101010101010101010101010101010101010101010101010101010101"
+    }
+  },
+  {
+    "Container": {
+      "ID": "0101010101010101010101010101010101010101010101010101010101010101",
+      "Name": "all-in-one",
+      "Image": "x",
+      "Runtime": "docker",
+      "State": "running",
+      "PID": 10
+    }
+  }
+]

@@ -1,0 +1,28 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "App": {
+        "PID": 11,
+        "User": "root",
+        "Name": "web",
+        "By": "supervisor"
+      }
+    },
+    {
+      "App": {
+        "PID": 14,
+        "User": "root",
+        "Name": "long",
+        "By": "supervisor"
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "Level": "info",
+      "Code": "unresolved_value",
+      "Message": "2 programs of supervisor run the same command as others, so which is which is not known"
+    }
+  ]
+}
