@@ -1,0 +1,11 @@
+{
+  "status": "ok",
+  "facts": null,
+  "diagnostics": [
+    {
+      "Level": "info",
+      "Code": "permission_denied",
+      "Message": "whether acme.sh has certificates in the homes that are not readable is not known; run with --sudo"
+    }
+  ]
+}

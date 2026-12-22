@@ -46,6 +46,7 @@ func TestCertificates(t *testing.T) {
 		fact.Certificate{Names: []string{"*.example.com"}, NotAfter: day(9), Tool: "acme.sh"},
 		fact.Certificate{Names: []string{"A.example.com"}, NotAfter: day(3), Tool: "certbot"},
 		fact.Certificate{Names: []string{"a.example.com"}, NotAfter: day(5), Tool: "certbot"},
+		fact.Certificate{Names: []string{"a.example.com", "b.example.com"}, NotAfter: day(30), Tool: "acme.sh", User: "bob"},
 		fact.Certificate{Names: []string{"alone.example.com"}, NotAfter: day(5), Tool: "certbot"},
 	}))
 	for id, want := range map[string]string{

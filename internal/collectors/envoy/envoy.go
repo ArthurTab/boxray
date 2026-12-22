@@ -4,6 +4,7 @@ package envoy
 import (
 	"context"
 	"net"
+	"slices"
 	"strconv"
 
 	"github.com/ArthurTab/boxray/internal/collector"
@@ -93,6 +94,9 @@ type virtualHost struct {
 	} `yaml:"routes"`
 }
 
+// maxServers limits one route: many can lead to the same large cluster.
+const maxServers = 200
+
 type destination struct {
 	Cluster  string `yaml:"cluster"`
 	Weighted struct {
@@ -120,9 +124,13 @@ func add(p *collector.Proxy, c config) {
 		for _, w := range d.Weighted.Clusters {
 			names = append(names, w.Name)
 		}
+		slices.Sort(names)
 		known := false
-		for _, name := range names {
+		for _, name := range slices.Compact(names) {
 			for _, a := range clusters[name] {
+				if len(found) >= maxServers {
+					break
+				}
 				known = true
 				to := a.Pipe.Path
 				if to == "" {

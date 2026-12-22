@@ -146,6 +146,10 @@ func newIndex(sources []Source) index {
 	for _, c := range containers {
 		if c.User != "" && mainPID[c.PID] != c.ID {
 			c.PID = 0 // not believed
+			c.Ports = nil
+		}
+		if c.User != "" {
+			c.Ports = slices.DeleteFunc(slices.Clone(c.Ports), func(p fact.PortMapping) bool { return !x.opened(sockets, p, c.User) })
 		}
 		x.containers[c.ID] = c
 	}
@@ -153,6 +157,19 @@ func newIndex(sources []Source) index {
 	x.assignNamespaces(sockets)
 	x.addListeners(sockets)
 	return x
+}
+
+// opened tells whether a process of a user listens on a port that a container of
+// that user claims to publish. The claim is in a file that the user can write.
+func (x *index) opened(sockets []fact.Listener, p fact.PortMapping, user string) bool {
+	return slices.ContainsFunc(sockets, func(s fact.Listener) bool {
+		if s.Endpoint.Vantage != "" || s.Endpoint.Port != p.HostPort || s.Protocol != p.Protocol || x.processes[s.PID].User != user {
+			return false
+		}
+		addr, _ := netip.ParseAddr(s.Endpoint.Host)
+		claimed, _ := netip.ParseAddr(p.HostIP)
+		return addr.Unmap() == claimed.Unmap() || isWildcard(addr) && isWildcard(claimed)
+	})
 }
 
 // assignContainers completes the container of each process.

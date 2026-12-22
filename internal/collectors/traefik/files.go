@@ -66,6 +66,7 @@ var errSyntax = errors.New("syntax error")
 type files struct {
 	protocols map[string]protocol // "http" and "tcp"
 	bad       bool                // some file was not understood
+	visits    int                 // of services, by find
 }
 
 // readFiles finds the files of routes, from the main configuration. When that is
@@ -170,12 +171,13 @@ func (f *files) find(p *collector.Proxy, protocol, name string, labels lookup, d
 		return labels(protocol + "/" + strings.ToLower(name))
 	}
 	s, ok := f.protocols[protocol].Services[name]
-	if !ok || provider != "" && provider != "file" || depth > 5 {
+	f.visits++
+	if !ok || provider != "" && provider != "file" || depth > 5 || f.visits > maxVisits {
 		return nil, false
 	}
 	servers = []fact.Endpoint{}
 	add := func(name string) {
-		if name == "" || p.Full() || len(servers) > maxServers {
+		if name == "" || p.Full() || len(servers) > maxServers || f.visits > maxVisits {
 			return
 		}
 		more, ok := f.find(p, protocol, name, labels, depth+1)
@@ -214,7 +216,10 @@ func (f *files) find(p *collector.Proxy, protocol, name string, labels lookup, d
 }
 
 // maxServers limits one service: weighted ones can list each other many times.
-const maxServers = 1000
+const maxServers = 200
+
+// maxVisits limits all of them: a list of services without servers never fills up.
+const maxVisits = 20000
 
 func (f *files) addRoutes(p *collector.Proxy, labels lookup) {
 	for _, protocol := range []string{"http", "tcp"} {

@@ -13,8 +13,11 @@ const (
 	// maxTOML and maxBrackets protect from the TOML parser, which calls itself
 	// for each bracket: a file of "[" would end the whole program, as no recover
 	// catches an exhausted stack.
-	maxTOML     = 512 << 10
-	maxBrackets = 64
+	maxTOML     = 128 << 10
+	maxBrackets = 16
+	// maxDots limits the parts of a key such as a.b.c, of which the parser keeps
+	// each beginning in memory.
+	maxDots = 10
 )
 
 var errSyntax = errors.New("syntax error")
@@ -24,7 +27,7 @@ var errSyntax = errors.New("syntax error")
 func Decode(name string, data []byte, into any) error {
 	var err error
 	if path.Ext(name) == ".toml" {
-		if len(data) > maxTOML || nesting(string(data)) > maxBrackets {
+		if len(data) > maxTOML || tooComplex(string(data)) {
 			return errSyntax
 		}
 		err = toml.Unmarshal(data, into)
@@ -37,11 +40,24 @@ func Decode(name string, data []byte, into any) error {
 	return nil
 }
 
+func tooComplex(s string) bool {
+	brackets, dots := nesting(s)
+	return brackets > maxBrackets || dots > maxDots
+}
+
 // nesting returns how deep the brackets of a TOML file go, those in strings and
-// comments aside.
-func nesting(s string) (deepest int) {
-	depth := 0
+// comments aside, and the most dots in one key.
+func nesting(s string) (deepest, dots int) {
+	depth, inKey := 0, 0
 	for i := 0; i < len(s); i++ {
+		switch c := s[i]; c {
+		case '.':
+			inKey++
+			dots = max(dots, inKey)
+			continue
+		case '\n', '=', ',', '[', '{', '#':
+			inKey = 0
+		}
 		switch c := s[i]; c {
 		case '[', '{':
 			depth++
@@ -51,7 +67,7 @@ func nesting(s string) (deepest int) {
 		case '#':
 			end := strings.IndexByte(s[i:], '\n')
 			if end < 0 {
-				return deepest
+				return deepest, dots
 			}
 			i += end
 		case '"', '\'':
@@ -73,5 +89,5 @@ func nesting(s string) (deepest int) {
 			}
 		}
 	}
-	return deepest
+	return deepest, dots
 }

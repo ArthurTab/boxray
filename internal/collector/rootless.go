@@ -18,6 +18,12 @@ import (
 // trip, and users make as many as they like.
 const maxRootless = 100
 
+// Their files are small. Larger ones are only meant to exhaust the memory.
+const (
+	maxDockerConfig = 256 << 10
+	maxPodmanList   = 2 << 20
+)
+
 // RootlessContainers describes the containers that users run without root. It reads
 // the files of the runtime: running its command as that user would create files,
 // and its socket can be anything that the user put there.
@@ -126,7 +132,7 @@ func dockerContainers(ctx context.Context, h host.Host, u User, left *int) (foun
 				Ports containerPorts
 			}
 		}
-		if json.Unmarshal(data, &c) != nil || json.Unmarshal(data, &ports) != nil || c.ID != path.Base(dir) {
+		if len(data) > maxDockerConfig || json.Unmarshal(data, &c) != nil || json.Unmarshal(data, &ports) != nil || c.ID != path.Base(dir) {
 			bad++
 			continue
 		}
@@ -184,7 +190,7 @@ func podmanContainers(ctx context.Context, h host.Host, u User, left *int) (foun
 		Names    []string `json:"names"`
 		Metadata string   `json:"metadata"` // JSON again
 	}
-	if json.Unmarshal(data, &list) != nil {
+	if len(data) > maxPodmanList || json.Unmarshal(data, &list) != nil {
 		return nil, 1
 	}
 	for _, c := range list {

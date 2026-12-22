@@ -13,8 +13,9 @@ func TestRootless(t *testing.T) {
 		container("web", 10, publish("0.0.0.0", 80, 80)), inContainer(10, "nginx", "web"),
 		fact.Process{PID: 20, PPID: 1, User: "alice", Name: "containerd-shim"},
 		fact.Process{PID: 21, PPID: 20, Name: "nginx"},
-		fact.Container{ID: "alice/web", User: "alice", Name: "web", Runtime: "docker", State: "running", PID: 21, Project: "alice/shop"},
-		fact.Container{ID: "bob/forged", User: "bob", Name: "forged", Runtime: "docker", State: "running", PID: 30, Ports: publish("0.0.0.0", 8080, 80)},
+		fact.Container{ID: "alice/web", User: "alice", Name: "web", Runtime: "docker", State: "running", PID: 21, Project: "alice/shop", Ports: append(publish("0.0.0.0", 8081, 80), publish("0.0.0.0", 3000, 80)...)},
+		fact.Process{PID: 22, PPID: 1, User: "alice", Name: "rootlesskit"}, listen("0.0.0.0", 8081, "", 22),
+		fact.Container{ID: "bob/forged", User: "bob", Name: "forged", Runtime: "docker", State: "running", PID: 30, Ports: publish("0.0.0.0", 3000, 80)},
 		service(30, "app"), listen("0.0.0.0", 3000, "", 30),
 		fact.Firewall{Tool: "ufw", Family: ipv4, Active: true, Incoming: "deny", Bypass: []string{"docker"}},
 	})
@@ -28,8 +29,11 @@ func TestRootless(t *testing.T) {
 	if l := nodes["unit:app.service"].Listens; len(l) != 1 {
 		t.Errorf("a forged PID took the port of a service: %+v", nodes)
 	}
-	if l := nodes["container:docker/bob/forged"].Listens; len(l) != 1 || l[0].Firewall != "" {
-		t.Errorf("a port that a user opens does not go around the firewall: %+v", l)
+	if l := nodes["container:docker/alice/web"].Listens; len(l) != 1 || l[0].Port != 8081 || l[0].Firewall != "" {
+		t.Errorf("a port that a user opens does not go around the firewall, and others are not theirs: %+v", l)
+	}
+	if l := nodes["container:docker/bob/forged"].Listens; len(l) != 0 {
+		t.Errorf("a user took the port of a service: %+v", l)
 	}
 }
 

@@ -36,6 +36,7 @@ Secrets are dropped where they are read, not filtered at the end. Fact types hav
 - `nft` and `firewall-cmd` can change rules: only `nft -j -t list ruleset` and `firewall-cmd --list-all-zones` are allowed, and only when a unit of that firewall is active. Comments and log prefixes of rules are dropped.
 - `fail2ban-client status` and `wg show all peers` are the only forms allowed: the others list addresses of people, or private keys. Of the keys of peers, only the number is kept.
 - Names of files are enough for the collections of CrowdSec, the guests of libvirt and the applications of PM2: `dump.pm2` has the whole environment of each. Of the SSH server and file shares, only settings and names are kept, not who may use them.
+- What a user writes is limited in size and number, and never replaces what root runs: a port that a rootless container claims counts only if a process of that user listens on it, and a certificate of a user only if root has none for the domain.
 - `--verbose` logs commands, never their output.
 
 ## Untrusted input

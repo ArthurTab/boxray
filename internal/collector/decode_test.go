@@ -35,3 +35,17 @@ func FuzzNesting(f *testing.F) {
 	f.Add("a = [\"]\", '''\n]''', \"\\\"]\"] # [")
 	f.Fuzz(func(_ *testing.T, s string) { nesting(s) })
 }
+
+// The parser keeps each beginning of a key in memory.
+func TestDecodeLongKeys(t *testing.T) {
+	var v map[string]any
+	for _, data := range []string{
+		"[" + strings.Repeat("a.", 40<<10) + "a]",
+		"x=1 # c\n" + strings.Repeat("a . ", 40<<10) + "a = 1",
+		"x={" + strings.Repeat("\"a\".", 40<<10) + "a = 1}",
+	} {
+		if Decode("x.toml", []byte(data), &v) == nil {
+			t.Errorf("%.20s... was accepted", data)
+		}
+	}
+}

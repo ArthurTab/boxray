@@ -46,7 +46,12 @@ var (
 )
 
 // maxVariables limits those of one program, whose owner may be hostile.
-const maxVariables = 1000
+const (
+	maxVariables    = 1000
+	maxVariable     = 2048 // bytes, as in host.ContainerInspectFormat
+	maxAddresses    = 32   // in one URL
+	maxDependencies = 1000
+)
 
 // HoldsAddress tells whether Dependencies looks at a "name=value" entry. For
 // containers, host.ContainerInspectFormat applies the same rule on the target.
@@ -71,7 +76,7 @@ func Dependencies(from fact.Ref, vantage string, env []string) (facts []fact.Fac
 		if len(vars) >= maxVariables {
 			break
 		}
-		if !HoldsAddress(entry) {
+		if len(entry) >= maxVariable || !HoldsAddress(entry) {
 			continue
 		}
 		if name, value, ok := strings.Cut(entry, "="); ok && variableName.MatchString(name) && !inbound.MatchString(strings.ToUpper(name)) {
@@ -104,7 +109,10 @@ func Dependencies(from fact.Ref, vantage string, env []string) (facts []fact.Fac
 			}
 			addresses = []string{value}
 		}
-		for _, address := range addresses {
+		for _, address := range addresses[:min(len(addresses), maxAddresses)] {
+			if len(facts) >= maxDependencies {
+				return facts
+			}
 			// A Proxy without an instance only serves to parse.
 			to, ok := new(Proxy).Upstream(address, found.port)
 			if !ok && found.port == 0 && !strings.Contains(value, "://") {

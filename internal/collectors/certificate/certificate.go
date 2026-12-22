@@ -55,7 +55,7 @@ func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Res
 		for _, u := range users {
 			// Not those of services, which are many.
 			if uid, err := strconv.Atoi(u.UID); err == nil && (uid == 0 || uid >= 1000 && uid < 65534) {
-				r.acme(in.Host, path.Join(u.Home, ".acme.sh"))
+				r.acme(in.Host, u)
 			}
 		}
 	}
@@ -64,6 +64,11 @@ func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Res
 	}
 	if r.denied {
 		r.warn("permission_denied", "the certificates of certbot are only readable by root; run with --sudo")
+	}
+	if r.private {
+		r.res.Diagnostics = append(r.res.Diagnostics, collector.Diagnostic{
+			Level: collector.LevelInfo, Code: "permission_denied", Message: "whether acme.sh has certificates in the homes that are not readable is not known; run with --sudo",
+		})
 	}
 	if r.bad > 0 {
 		r.warn("parse_error", fmt.Sprintf("%d certificates could not be read", r.bad))
@@ -78,11 +83,12 @@ func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Res
 }
 
 type reader struct {
-	ctx    context.Context
-	res    collector.Result
-	left   int
-	bad    int
-	denied bool
+	ctx     context.Context
+	res     collector.Result
+	left    int
+	bad     int
+	denied  bool // those of certbot
+	private bool // some home, which may have some
 }
 
 func (r *reader) warn(code, message string) {
@@ -96,21 +102,28 @@ func (r *reader) certbot(files host.FS, dir string) {
 	}
 	for _, name := range names {
 		if path.Base(name) != "README" {
-			r.read(files, name+"/cert.pem", "certbot")
+			r.read(files, name+"/cert.pem", "certbot", "")
 		}
 	}
 }
 
 // acme reads the directories "example.com" and "example.com_ecc" of one user. There
 // are others, for its scripts and accounts.
-func (r *reader) acme(files host.FS, dir string) {
+func (r *reader) acme(files host.FS, u collector.User) {
+	dir, owner := path.Join(u.Home, ".acme.sh"), u.Name
+	if u.UID == "0" {
+		owner = ""
+	}
 	names, err := files.Glob(r.ctx, dir+"/*")
+	if errors.Is(err, fs.ErrPermission) {
+		r.private = true
+	}
 	if err != nil {
 		return // most have none
 	}
 	for _, name := range names {
 		if domain := strings.TrimSuffix(path.Base(name), "_ecc"); looksLikeDomain.MatchString(domain) {
-			r.read(files, name+"/"+domain+".cer", "acme.sh")
+			r.read(files, name+"/"+domain+".cer", "acme.sh", owner)
 		}
 	}
 }
@@ -120,7 +133,7 @@ var (
 	notDomain       = regexp.MustCompile(`\.(sh|conf|env|csr|log|header)$`)
 )
 
-func (r *reader) read(files host.FS, name, tool string) {
+func (r *reader) read(files host.FS, name, tool, owner string) {
 	if tool == "acme.sh" && notDomain.MatchString(path.Dir(name)) {
 		return
 	}
@@ -136,7 +149,7 @@ func (r *reader) read(files host.FS, name, tool string) {
 		r.bad++
 		return
 	}
-	c.Tool = tool
+	c.Tool, c.User = tool, owner
 	r.res.Facts = append(r.res.Facts, c)
 }
 

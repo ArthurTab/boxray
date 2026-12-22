@@ -214,6 +214,7 @@ type Certificate struct {
 	Names    []string // may start with "*."
 	NotAfter time.Time
 	Tool     string
+	User     string // that obtained it without root, or ""
 }
 
 // Guest is a virtual machine or a system container, which has its own units.

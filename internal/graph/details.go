@@ -93,10 +93,14 @@ func (b *builder) addCertificates() {
 				same = same || strings.EqualFold(name, n.Name)
 				covers = covers || same || isUnder(n.Name, name)
 			}
-			if !covers || exact && !same {
+			if !covers || exact && !same && (c.User != "" || best.User == "") {
 				continue
 			}
-			if same && !exact || c.NotAfter.After(best.NotAfter) || c.NotAfter.Equal(best.NotAfter) && cmp.Less(c.Tool, best.Tool) {
+			// What a user can write never replaces what root has.
+			if c.User != "" && best.User == "" && !best.NotAfter.IsZero() {
+				continue
+			}
+			if c.User == "" && best.User != "" || same && !exact || c.NotAfter.After(best.NotAfter) || c.NotAfter.Equal(best.NotAfter) && cmp.Less(c.Tool, best.Tool) {
 				best, exact = c, same
 			}
 		}

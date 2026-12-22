@@ -118,6 +118,9 @@ type Endpoint struct {
 	Host    string // IP, hostname or Docker DNS name
 	Port    uint16
 	Vantage string // container ID, or "" for the host network namespace
+	// Socket is the path of a Unix socket, cleaned, instead of a host and a port. It
+	// is in the file system of whoever names it.
+	Socket string `json:",omitempty"`
 }
 
 type Process struct {
@@ -127,6 +130,7 @@ type Process struct {
 	Name        string // program name only, never the arguments
 	Unit        string // systemd unit owning the cgroup, if any
 	ContainerID string // container owning the cgroup, if any
+	Guest       string // virtual machine or system container, as "vm/100" or "container/web"
 }
 
 type Listener struct {
@@ -160,8 +164,9 @@ type Unit struct {
 }
 
 type Container struct {
-	ID       string
+	ID       string // for a rootless one, after the name of its user and "/"
 	Name     string
+	User     string // that runs it without root, or ""
 	Image    string
 	Runtime  string // "docker" or "podman"
 	State    string
@@ -171,8 +176,11 @@ type Container struct {
 	Ports    []PortMapping
 	Networks []Network
 	HostNet  bool
-	NetOf    string // ID of the container whose network it uses instead of its own
+	NetOf    string   // ID of the container whose network it uses instead of its own
 	Exposed  []uint16 // TCP ports that the image declares, published or not
+	Health   string   // "starting", "healthy", "unhealthy", or "" without a check
+	Restarts int      // by its restart policy
+	Volumes  []string // named volumes, and paths of the machine
 	// Labels can hold secrets. Runtime collectors fill it from an allowlist, for
 	// service collectors only. It is never written to the report.
 	Labels map[string]string
@@ -221,6 +229,7 @@ type Job struct {
 	User     string
 	Program  string // program name only, never the arguments
 	Source   string // file it was declared in
+	Backup   string // the backup tool that it runs, or ""
 }
 
 // Firewall is what one tool says about the traffic that enters the machine.
@@ -265,6 +274,60 @@ type Deployment struct {
 	Type        string // "application", "database", "service"..., as the platform calls it
 }
 
+// Detail is something worth knowing about a program that needs no type of its own.
+type Detail struct {
+	At     Ref
+	Name   DetailName
+	Values []string // checked by the collector: names and numbers, never free text
+}
+
+type DetailName string
+
+// The graph ignores a name that it does not know.
+const (
+	Jails         DetailName = "jails"          // of fail2ban
+	Collections   DetailName = "collections"    // of CrowdSec
+	Peers         DetailName = "peers"          // of a VPN: how many
+	Shares        DetailName = "shares"         // directories offered to the network
+	Backup        DetailName = "backup"         // the tool
+	RootLogin     DetailName = "root_login"     // over SSH: "yes", "no" or "key_only"
+	PasswordLogin DetailName = "password_login" // over SSH: "yes" or "no"
+)
+
+// Certificate is a TLS certificate that a tool keeps on the machine. Whether it is
+// the one that visitors get is not known.
+type Certificate struct {
+	Names    []string // may start with "*."
+	NotAfter time.Time
+	Tool     string
+	User     string // that obtained it without root, or ""
+}
+
+// Guest is a virtual machine or a system container, which has its own units.
+type Guest struct {
+	ID    string // as in Process.Guest: "100" or "web"
+	Name  string
+	Type  string // "vm" or "container"
+	Tool  string // "libvirt", "proxmox", "lxc", "incus" or "lxd"
+	State string // "running", "stopped", or "" when it is not known
+}
+
+// UnixSocket is a socket that a program listens on. Its path is in the file system
+// of At, which another container does not share.
+type UnixSocket struct {
+	At   Ref
+	Path string // cleaned, as in Endpoint.Socket
+}
+
+// App is a program that a process manager runs. All of them are in the unit of the
+// manager, which says little.
+type App struct {
+	PID  int
+	User string
+	Name string
+	By   string // "pm2" or "supervisor"
+}
+
 func (Process) isFact()    {}
 func (Listener) isFact()   {}
 func (Connection) isFact() {}
@@ -278,6 +341,11 @@ func (Job) isFact()        {}
 func (Firewall) isFact()   {}
 func (VPN) isFact()        {}
 func (Deployment) isFact() {}
+func (Detail) isFact() {}
+func (Certificate) isFact() {}
+func (Guest) isFact() {}
+func (UnixSocket) isFact() {}
+func (App) isFact() {}
 ```
 
 ## Host or container: `Instances`
