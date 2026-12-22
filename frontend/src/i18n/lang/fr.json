@@ -5,7 +5,9 @@
   "header": {
     "toLookAt": "{n} à regarder",
     "notDrawn": "{n} hors du schéma",
-    "openAnother": "Ouvrir un autre scan"
+    "openAnother": "Ouvrir un autre scan",
+    "firewallOn": "{tool} actif",
+    "firewallOff": "{tool} inactif"
   },
   "import": {
     "title": "Dépose un scan boxray ici",
@@ -45,7 +47,9 @@
     "restarting": "s'arrête en boucle : il attendait d'être relancé.",
     "dead": "est mort et n'a pas pu être supprimé.",
     "notElevated": "Ce scan a été fait sans droits administrateur : une partie de la machine manque. Relance-le avec --ask-sudo-password.",
-    "collectorFailed": "n'a pas pu être lu du tout."
+    "collectorFailed": "n'a pas pu être lu du tout.",
+    "firewallOff": "Le pare-feu est installé mais inactif : rien ne filtre ce qui entre sur cette machine, sauf un outil que boxray ne lit pas.",
+    "databaseOpen": "est une base qui écoute sur toutes les adresses, et aucune règle de pare-feu connue n'arrête les autres machines."
   },
   "node": {
     "open": "Ouvrir {url}",
@@ -56,7 +60,13 @@
       "image": "Image",
       "datastore": "Base",
       "schedule": "Horaire",
-      "user": "Utilisateur"
+      "user": "Utilisateur",
+      "managed_by": "Géré par",
+      "managed_project": "Projet",
+      "environment": "Environnement",
+      "resource": "Ressource",
+      "resource_type": "Type",
+      "through": "Publié par"
     }
   },
   "kinds": {
@@ -88,5 +98,37 @@
     "observed": "Vu en marche pendant le scan",
     "declared": "Écrit dans une configuration",
     "inferred": "Déduit d'un réglage"
+  },
+  "reach": {
+    "loopback": "Cette machine seulement",
+    "vpn": "Réseau privé (VPN)",
+    "interface": "Un seul réseau",
+    "private": "Réseau local",
+    "public": "Adresse publique",
+    "any": "Toutes les adresses de la machine"
+  },
+  "verdicts": {
+    "allowed": "Le pare-feu laisse passer",
+    "blocked": "Le pare-feu bloque",
+    "limited": "Le pare-feu laisse passer certains",
+    "bypassed": "Contourne le pare-feu"
+  },
+  "firewall": {
+    "title": "Pare-feu {tool}, {family}",
+    "inactive": "Installé, mais inactif.",
+    "otherwise": "Tout le reste : {action}",
+    "bypassed": "Les ports publiés par {by} contournent ces règles.",
+    "incomplete": "D'autres règles existent et n'ont pas pu être lues ou comprises.",
+    "anyPort": "tout port",
+    "from": "depuis {from}",
+    "sourcePorts": "port source {ports}",
+    "to": "vers {to}",
+    "on": "sur {device}",
+    "actions": {
+      "allow": "autoriser",
+      "deny": "bloquer",
+      "reject": "refuser",
+      "limit": "autoriser (débit limité)"
+    }
   }
 }

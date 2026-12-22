@@ -28,6 +28,46 @@
 			</ul>
 		</section>
 		<section
+			v-for="firewall in scanStore.scan?.firewalls"
+			:key="`${firewall.tool} ${firewall.family}`"
+		>
+			<h3 class="font-semibold">
+				{{ $t('firewall.title', {tool: firewall.tool.toUpperCase(), family: firewall.family === 'ipv6' ? 'IPv6' : 'IPv4'}) }}
+			</h3>
+			<p
+				v-if="!firewall.active"
+				class="mt-2 text-sm"
+			>
+				{{ $t('firewall.inactive') }}
+			</p>
+			<ul
+				v-else
+				class="mt-2 grid gap-1.5 text-sm wrap-anywhere"
+			>
+				<li
+					v-for="(rule, i) in firewall.rules"
+					:key="i"
+				>
+					{{ getRule(rule) }}
+				</li>
+				<li v-if="firewall.incoming">
+					{{ $t('firewall.otherwise', {action: getActionLabel(firewall.incoming)}) }}
+				</li>
+				<li
+					v-if="firewall.bypassed_by?.length"
+					class="border-s-3 border-destructive ps-3"
+				>
+					{{ $t('firewall.bypassed', {by: firewall.bypassed_by.join(', ')}) }}
+				</li>
+				<li
+					v-if="firewall.incomplete"
+					class="text-muted-foreground"
+				>
+					{{ $t('firewall.incomplete') }}
+				</li>
+			</ul>
+		</section>
+		<section
 			v-for="[kind, nodes] in groups"
 			:key="kind"
 		>
@@ -59,8 +99,10 @@
 
 <script setup lang="ts">
 import {computed} from 'vue'
+import {useI18n} from 'vue-i18n'
 import {useRouter} from 'vue-router'
 
+import type {ScanFirewall} from '@/client/scan'
 import SidePanel from '@/components/misc/SidePanel.vue'
 import {Button} from '@/components/ui/button'
 import {useLabels} from '@/composables/useLabels'
@@ -69,9 +111,21 @@ import {useScanStore} from '@/stores/scan'
 
 const router = useRouter()
 const scanStore = useScanStore()
-const {getKindLabel} = useLabels()
+const {t} = useI18n()
+const {getKindLabel, getActionLabel} = useLabels()
 
 const groups = computed(() => [...Map.groupBy(scanStore.diagram?.hidden ?? [], node => node.kind)])
+
+function getRule({action, protocol, ports, source_ports: sourcePorts, from, to, interface: device}: NonNullable<ScanFirewall['rules']>[number]): string {
+	return [
+		getActionLabel(action),
+		[ports ?? t('firewall.anyPort'), protocol].filter(Boolean).join('/'),
+		from && t('firewall.from', {from}),
+		sourcePorts && t('firewall.sourcePorts', {ports: sourcePorts}),
+		to && t('firewall.to', {to}),
+		device && t('firewall.on', {device}),
+	].filter(Boolean).join(' ')
+}
 
 function openNode(id: string) {
 	router.push({name: 'node.details', params: {id}})

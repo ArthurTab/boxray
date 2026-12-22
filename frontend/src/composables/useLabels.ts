@@ -12,6 +12,9 @@ export function useLabels() {
 		getKindLabel: (kind: string, plural = 1) => translate(`kinds.${kind}`, kind, plural),
 		getLinkLabel: (kind: string, direction: 'in' | 'out') => translate(`links.${direction}.${kind}`, direction === 'in' ? `${kind} (from)` : kind),
 		getConfidenceLabel: (confidence: string) => translate(`confidences.${confidence}`, confidence),
+		getReachLabel: (reach: string) => translate(`reach.${reach}`, reach),
+		getVerdictLabel: (verdict: string) => translate(`verdicts.${verdict}`, verdict),
+		getActionLabel: (action: string) => translate(`firewall.actions.${action}`, action),
 		getAttributeLabel: (name: string) => translate(`node.attributes.${name}`, name),
 	}
 }

@@ -15,6 +15,15 @@ it.each([
 	expect(isLocal(address)).toBe(local)
 })
 
+it('does not call a port open when the firewall blocks it', () => {
+	const listens = [
+		{address: '0.0.0.0', port: 22, protocol: 'tcp', firewall: 'limited'},
+		{address: '0.0.0.0', port: 5432, protocol: 'tcp', firewall: 'blocked'},
+		{address: '0.0.0.0', port: 8080, protocol: 'tcp', firewall: 'bypassed'},
+	]
+	expect(getPorts({listens} as ScanNode).filter(({open}) => open).map(({text}) => text)).toEqual(['22', '8080'])
+})
+
 it('gives each port once, open if any of its addresses is', () => {
 	const listens = [
 		{address: '127.0.0.1', port: 8080, protocol: 'tcp'},

@@ -6,6 +6,12 @@
 		<p class="me-auto text-sm text-muted-foreground">
 			{{ date }}
 		</p>
+		<Badge
+			v-if="firewall"
+			:variant="firewall.active ? 'secondary' : 'destructive'"
+		>
+			{{ $t(firewall.active ? 'header.firewallOn' : 'header.firewallOff', {tool: firewall.tool.toUpperCase()}) }}
+		</Badge>
 		<Button
 			variant="outline"
 			@click="$router.push({name: 'notDrawn'})"
@@ -48,6 +54,8 @@ const props = defineProps<{
 
 const {locale} = useI18n()
 const {pickFile} = useFilePicker()
+
+const firewall = computed(() => props.scan.firewalls.find(({active}) => active) ?? props.scan.firewalls[0])
 
 const date = computed(() => {
 	const started = new Date(props.scan.scan.started_at)

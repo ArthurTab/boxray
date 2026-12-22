@@ -1,5 +1,5 @@
 import type {Scan, ScanEdge, ScanNode} from '@/client/scan'
-import {getTitle} from '@/helpers/names'
+import {getProjectTitle, getTitle} from '@/helpers/names'
 import {getPorts, type Port} from '@/helpers/ports'
 import {getTrouble, type Trouble} from '@/helpers/problems'
 
@@ -68,7 +68,7 @@ export function buildDiagram(scan: Scan): Diagram {
 	const used = new Set([...cards.values()].map(card => card.group).filter(Boolean))
 	const isRow = (node: ScanNode) => (scan.out.get(node.id) ?? []).some(edge => edge.kind === 'served_by' && cards.has(edge.to))
 	return {
-		groups: [...used].map(id => ({id, title: id === SERVICES ? undefined : scan.nodes.get(id)?.name})),
+		groups: [...used].map(id => ({id, title: id === SERVICES ? undefined : getProjectTitle(scan.nodes.get(id)!)})),
 		cards,
 		lines: getLines(edges, cards),
 		hidden: [...scan.nodes.values()].filter(node => !cards.has(node.id) && !used.has(node.id) && !isRow(node)),

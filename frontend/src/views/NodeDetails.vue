@@ -37,6 +37,23 @@
 				</dd>
 			</div>
 		</dl>
+		<section v-if="node.listens.length > 0">
+			<h3 class="font-semibold">
+				{{ $t('node.listens') }}
+			</h3>
+			<ul>
+				<li
+					v-for="(listen, i) in node.listens"
+					:key="i"
+					class="mt-2 text-sm wrap-anywhere"
+				>
+					{{ getAddress(listen) }}
+					<p class="text-muted-foreground">
+						{{ getExposure(listen) }}
+					</p>
+				</li>
+			</ul>
+		</section>
 		<section
 			v-for="group in links"
 			:key="group.label"
@@ -83,7 +100,7 @@ import {useScanStore} from '@/stores/scan'
 const props = defineProps<{id: string}>()
 
 const {t} = useI18n()
-const {getKindLabel, getLinkLabel, getConfidenceLabel, getAttributeLabel} = useLabels()
+const {getKindLabel, getLinkLabel, getConfidenceLabel, getAttributeLabel, getReachLabel, getVerdictLabel} = useLabels()
 const scanStore = useScanStore()
 
 const node = computed(() => scanStore.scan?.nodes.get(props.id))
@@ -97,7 +114,6 @@ const facts = computed(() => {
 	const all: [label: string, value: string | undefined][] = [
 		[t('node.state'), state],
 		[t('node.project'), parent && (scanStore.scan?.nodes.get(parent)?.name ?? parent)],
-		[t('node.listens'), getAddresses(node.value)],
 		...Object.entries(attributes).map(([name, value]): [string, string] => [getAttributeLabel(name), String(value)]),
 	]
 	return all.filter(([, value]) => value)
@@ -118,10 +134,14 @@ function getLinks(direction: 'in' | 'out', edges: ScanEdge[] = []) {
 	}))
 }
 
-function getAddresses({listens}: ScanNode): string {
-	return listens
-		.map(({address, port, protocol}) => `${address.includes(':') ? `[${address}]` : address}:${port} ${protocol}`)
-		.join(', ')
+/** Where a port listens, then who can reach it and what the firewall says. */
+function getAddress({address, port, protocol}: ScanNode['listens'][number]): string {
+	return `${address.includes(':') ? `[${address}]` : address}:${port} ${protocol}`
+}
+
+function getExposure({reach, firewall, interface: device}: ScanNode['listens'][number]): string {
+	const who = reach && [getReachLabel(reach), device && `(${device})`].filter(Boolean).join(' ')
+	return [who, firewall && getVerdictLabel(firewall)].filter(Boolean).join(' · ')
 }
 
 /** How boxray knows about a link. */

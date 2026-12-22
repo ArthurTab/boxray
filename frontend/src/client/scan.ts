@@ -7,6 +7,7 @@ type Open<T, K extends keyof T> = Omit<T, K> & {[P in K]: string}
 export type ScanNode = Open<Required<Pick<BoxrayScanResult['nodes'][number], 'listens' | 'attributes'>>
 	& Omit<BoxrayScanResult['nodes'][number], 'listens' | 'attributes'>, 'kind'>
 export type ScanEdge = Open<Omit<BoxrayScanResult['edges'][number], 'domains'> & {domains: string[]}, 'kind' | 'confidence'>
+export type ScanFirewall = NonNullable<BoxrayScanResult['firewalls']>[number]
 export type ScanDiagnostic = BoxrayScanResult['diagnostics'][number]
 export type ScanCollector = BoxrayScanResult['collectors'][number]
 
@@ -18,6 +19,7 @@ export interface Scan {
 	edges: ScanEdge[]
 	out: Map<string, ScanEdge[]>
 	in: Map<string, ScanEdge[]>
+	firewalls: ScanFirewall[]
 	collectors: ScanCollector[]
 	diagnostics: ScanDiagnostic[]
 }

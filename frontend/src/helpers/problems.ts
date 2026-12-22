@@ -6,9 +6,15 @@ export interface Problem {
 	serious: boolean
 	node?: ScanNode
 	/** A key of `problems` in the translations, or the text that boxray wrote. */
-	key?: Trouble | 'notElevated' | 'collectorFailed'
+	key?: Trouble | 'notElevated' | 'collectorFailed' | 'firewallOff' | 'databaseOpen'
 	text?: string
 	collector?: string
+}
+
+/** A database that listens to everyone, where no rule is known to stop them. */
+function isOpenDatabase({attributes, listens}: ScanNode): boolean {
+	return Boolean(attributes.datastore) && listens.some(({reach, firewall}) =>
+		(reach === 'any' || reach === 'public') && firewall !== 'blocked' && firewall !== 'limited')
 }
 
 const TROUBLES: Record<string, Trouble> = {
@@ -35,6 +41,13 @@ export function getProblems(scan: Scan): Problem[] {
 		if (key) {
 			problems.push({serious: true, node, key})
 		}
+		if (isOpenDatabase(node)) {
+			problems.push({serious: true, node, key: 'databaseOpen'})
+		}
+	}
+	// One that is installed was probably meant to work, unless another took over.
+	if (scan.firewalls.length > 0 && !scan.firewalls.some(({active}) => active)) {
+		problems.push({serious: true, key: 'firewallOff'})
 	}
 	if (scan.scan.elevated === false) {
 		problems.push({serious: true, key: 'notElevated'})

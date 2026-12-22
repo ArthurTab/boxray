@@ -20,3 +20,14 @@ it('says when the scan could not see everything', () => {
 	const problems = getProblems(parseScan(example.replace('"elevated": true', '"elevated": false')))
 	expect(problems.map(({key}) => key)).toContain('notElevated')
 })
+
+it('points at databases that anyone can reach', () => {
+	const getKeys = (firewall?: string, active = true) => getProblems(parseScan(JSON.stringify({
+		schema_version: '1.2',
+		nodes: [{id: 'a', name: 'db', attributes: {datastore: 'postgres'}, listens: [{address: '0.0.0.0', port: 5432, protocol: 'tcp', reach: 'any', firewall}]}],
+		firewalls: [{tool: 'ufw', family: 'ipv4', active}],
+	}))).map(({key}) => key)
+	expect(getKeys('bypassed')).toEqual(['databaseOpen'])
+	expect(getKeys('blocked')).toEqual([])
+	expect(getKeys(undefined, false)).toEqual(['databaseOpen', 'firewallOff'])
+})

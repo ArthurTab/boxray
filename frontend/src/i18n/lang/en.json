@@ -5,7 +5,9 @@
   "header": {
     "toLookAt": "{n} to look at",
     "notDrawn": "{n} not drawn",
-    "openAnother": "Open another scan"
+    "openAnother": "Open another scan",
+    "firewallOn": "{tool} on",
+    "firewallOff": "{tool} off"
   },
   "import": {
     "title": "Drop a boxray scan here",
@@ -45,7 +47,9 @@
     "restarting": "keeps stopping: it was waiting to be started again.",
     "dead": "is dead and could not be removed.",
     "notElevated": "This scan ran without administrator rights, so parts of the machine are missing. Scan again with --ask-sudo-password.",
-    "collectorFailed": "could not be read at all."
+    "collectorFailed": "could not be read at all.",
+    "firewallOff": "The firewall is installed but not active: nothing filters what enters this machine, unless something that boxray does not read does.",
+    "databaseOpen": "is a database that listens on every address, and no known firewall rule stops other machines."
   },
   "node": {
     "open": "Open {url}",
@@ -56,7 +60,13 @@
       "image": "Image",
       "datastore": "Database",
       "schedule": "Schedule",
-      "user": "User"
+      "user": "User",
+      "managed_by": "Managed by",
+      "managed_project": "Project",
+      "environment": "Environment",
+      "resource": "Resource",
+      "resource_type": "Type",
+      "through": "Published by"
     }
   },
   "kinds": {
@@ -88,5 +98,37 @@
     "observed": "Seen working during the scan",
     "declared": "Written in a configuration",
     "inferred": "Deduced from a setting"
+  },
+  "reach": {
+    "loopback": "Only this machine",
+    "vpn": "Private network (VPN)",
+    "interface": "One network only",
+    "private": "Local network",
+    "public": "Public address",
+    "any": "Every address of the machine"
+  },
+  "verdicts": {
+    "allowed": "The firewall lets it in",
+    "blocked": "The firewall blocks it",
+    "limited": "The firewall lets some in",
+    "bypassed": "Goes around the firewall"
+  },
+  "firewall": {
+    "title": "Firewall {tool}, {family}",
+    "inactive": "Installed, but not active.",
+    "otherwise": "Everything else: {action}",
+    "bypassed": "The ports that {by} publishes go around these rules.",
+    "incomplete": "Other rules exist that could not be read or understood.",
+    "anyPort": "any port",
+    "from": "from {from}",
+    "sourcePorts": "source port {ports}",
+    "to": "to {to}",
+    "on": "on {device}",
+    "actions": {
+      "allow": "allow",
+      "deny": "block",
+      "reject": "refuse",
+      "limit": "allow (rate limited)"
+    }
   }
 }
