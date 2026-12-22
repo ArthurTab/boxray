@@ -48,8 +48,31 @@
     "running": "Scan en cours…",
     "failed": "Le scan a échoué",
     "tryTerminal": "S'il faut un mot de passe ou une confirmation, lance le scan dans un terminal, puis reviens :",
-    "refused": "Ça n'a pas marché : {reason}",
-    "noAnswer": "boxray ne répond plus. Relance boxray ui."
+    "hostExample": "utilisateur{'@'}serveur",
+    "errors": {
+      "scan_running": "Un scan de cette machine est en cours. Attends qu'il finisse, ou arrête-le.",
+      "bad_name": "Ce nom ne convient pas : seulement des lettres minuscules, des chiffres, « . », « - » et « _ ».",
+      "bad_host": "Ce n'est pas une adresse SSH. Donnes-en une sans espace, comme utilisateur{'@'}serveur.",
+      "not_a_scan": "Ce n'est pas un résultat que ce boxray sait lire.",
+      "too_large": "Ce fichier est trop gros, ou son envoi a été interrompu.",
+      "not_found": "Cette machine n'est plus enregistrée.",
+      "failed": "Ça n'a pas marché : {reason}",
+      "no_answer": "boxray ne répond plus. Relance boxray ui."
+    },
+    "reasons": {
+      "hostChanged": "L'identité de ce serveur a changé depuis la dernière fois. Il a peut-être été réinstallé, ou quelqu'un a pris sa place : vérifie avant de lui refaire confiance.",
+      "hostUnknown": "SSH ne connaît pas encore ce serveur. Connecte-toi une fois dans un terminal pour accepter sa clé.",
+      "sudoPassword": "sudo demande un mot de passe sur cette machine.",
+      "sudoMissing": "sudo n'est pas installé sur cette machine. Scanne-la sans droits administrateur.",
+      "denied": "Le serveur a refusé la connexion : vérifie l'utilisateur, et que ta clé SSH est acceptée sans mot de passe.",
+      "noSuchHost": "Aucune machine n'a ce nom. Vérifie l'adresse.",
+      "refused": "La machine répond, mais aucun serveur SSH ne répond à cette adresse et à ce port.",
+      "unreachable": "La machine ne répond pas. Vérifie qu'elle est allumée, et sur le même réseau ou VPN.",
+      "notLinux": "boxray ne scanne que des machines Linux.",
+      "sshMissing": "Le programme ssh n'est pas installé sur cet ordinateur.",
+      "otherMachine": "Ce nom est déjà celui d'une autre machine. Choisis-en un autre.",
+      "otherUser": "Le dossier où les scans sont gardés appartient à un autre utilisateur."
+    }
   },
   "diagram": {
     "label": "Schéma de la machine",
@@ -147,6 +170,13 @@
       "password_login": {
         "yes": "Accepté",
         "no": "Refusé"
+      },
+      "through": {
+        "cloudflare_tunnel": "Cloudflare Tunnel",
+        "tailscale_funnel": "Tailscale Funnel",
+        "tailscale_serve": "Tailscale Serve",
+        "ngrok": "ngrok",
+        "frp": "frp"
       }
     }
   },
@@ -231,5 +261,33 @@
       "reject": "refuser",
       "limit": "autoriser (débit limité)"
     }
+  },
+  "states": {
+    "running": "en marche",
+    "exited": "arrêté",
+    "dead": "arrêté",
+    "failed": "en échec",
+    "stopped": "arrêté",
+    "created": "créé",
+    "paused": "en pause",
+    "restarting": "redémarre",
+    "removing": "en cours de suppression",
+    "auto_restart": "relance en attente",
+    "listening": "à l'écoute",
+    "waiting": "en attente",
+    "active": "actif",
+    "inactive": "inactif",
+    "activating": "démarre",
+    "deactivating": "s'arrête",
+    "mounted": "monté",
+    "plugged": "branché",
+    "elapsed": "échéance passée",
+    "start": "démarre",
+    "start_pre": "démarre",
+    "start_post": "démarre",
+    "stop": "s'arrête",
+    "stop_sigterm": "s'arrête",
+    "stop_post": "s'arrête",
+    "reload": "se recharge"
   }
 }

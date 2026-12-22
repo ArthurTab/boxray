@@ -10,8 +10,8 @@ export const useMachinesStore = defineStore('machines', () => {
 	const machines = shallowRef<client.Machine[]>([])
 	/** False when there is no boxray behind the page: it can then only open files. */
 	const available = ref(false)
-	/** What went wrong, in the words of boxray. Empty when it does not answer. */
-	const error = ref<string>()
+	/** A key of `machines.errors`, and the words of boxray for what has no better text. */
+	const error = shallowRef<{code: string, reason?: string}>()
 	let timer: ReturnType<typeof setTimeout> | undefined
 
 	/** Reads the list, again and again while a scan runs. */
@@ -23,7 +23,7 @@ export const useMachinesStore = defineStore('machines', () => {
 			machines.value = list ?? []
 		} catch {
 			if (available.value) {
-				error.value = ''
+				error.value = {code: 'no_answer'}
 			}
 			return
 		}
@@ -39,8 +39,8 @@ export const useMachinesStore = defineStore('machines', () => {
 		try {
 			await action()
 		} catch (e) {
-			// fetch throws a TypeError when nobody answers.
-			error.value = e instanceof TypeError ? '' : (e as Error).message
+			// fetch throws something else when nobody answers.
+			error.value = e instanceof client.RefusedError ? {code: e.code, reason: e.message} : {code: 'no_answer'}
 			return false
 		}
 		await load()

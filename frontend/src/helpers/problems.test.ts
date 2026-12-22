@@ -14,7 +14,7 @@ it('puts what is broken first', () => {
 	expect(problems.map(({key, text, node, collector}) => [key ?? text, node?.name ?? collector])).toEqual([
 		['restarting', 'broken.service'],
 		['collectorFailed', 'podman'],
-		['1 listeners belong to no process', 'socket'],
+		['1 listeners belong to no process, such as those of the kernel: 51820/udp', 'socket'],
 	])
 })
 

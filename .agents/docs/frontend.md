@@ -17,6 +17,7 @@ The page of `boxray ui`: Vue 3, TypeScript, Vite, Pinia, Vue Router, Vue I18n, T
 | `src/helpers/` | Pure functions, one subject for each file. `helpers/diagram/` decides what is drawn and where |
 | `src/constants/` | Logos, colours, the route of an opened file |
 | `src/i18n/lang/` | Texts, one file for each language |
+| `src/i18n/messages/` | Translations of the sentences that boxray writes in results |
 | `src/styles/main.css` | Tailwind and the theme: all colours, light and dark |
 
 A scan goes one way: `client` reads it, `helpers/parseScan` checks it, the store keeps it, `helpers/diagram/buildDiagram` chooses what is drawn, `placeDiagram` finds the places (with ELK), components display.
@@ -39,12 +40,23 @@ pnpm generate:types      # after a change of schema/
 
 To develop with what boxray serves, start `boxray ui --no-open result.json` and give the address that it prints: `BOXRAY_URL=http://127.0.0.1:…/…/ pnpm dev`.
 
+## Languages
+
+The page is entirely in the language of the browser, or in English. The command line and the JSON stay in English: scripts read them, and errors are searched for on the web.
+
+- **Texts of the page, and words of the format** (kinds, states, codes): `i18n/lang/`.
+- **Sentences that boxray writes in a result** (diagnostics, evidence): `i18n/messages/`, where the key is the English text of the Go code, with its `%s` and `%d`. Values are `{0}`, `{1}`... in the translation. Results have the same format in every language, and old ones are translated too. A test in `frontend/` reads the Go code and fails for a message without a translation, or a translation without a message.
+- **Refusals of the API** have a `code`, in `machines.errors`.
+- **The output of a scan that failed** is shown as it is, after an explanation from `helpers/getFailure.ts`.
+
+Numbers in translated diagnostics go at the end ("Lines not understood: 3"), which avoids plurals.
+
 ## Common changes
 
 - **A component:** `pnpm dlx shadcn-vue@latest add <name>`, before writing one. Read the diff: it also changes `package.json`, where versions must stay exact. Delete those that nothing uses.
 - **A logo:** one line in `constants/logos.ts`.
 - **A node or link kind:** it already shows with its raw name. Add its words to each file of `i18n/lang/`.
-- **A language:** one file in `i18n/lang/` and its name in `i18n/index.ts`.
+- **A language:** one file in `i18n/lang/`, one in `i18n/messages/`, and both in `i18n/index.ts`. Tests compare them.
 
 ## Style
 

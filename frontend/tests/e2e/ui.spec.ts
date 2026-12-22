@@ -163,6 +163,22 @@ test.describe('in French', () => {
 	test.use({locale: 'fr-FR'})
 	test('speaks the language of the browser', async ({page, boxray}) => {
 		await page.goto(await boxray(FIXTURE))
-		await expect(page.getByRole('button', {name: '2 à regarder'})).toBeVisible()
+		await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
+		await page.getByRole('button', {name: '2 à regarder'}).click()
+		const panel = page.getByRole('dialog')
+		await expect(panel).toContainText('Ports ouverts qui n\'appartiennent à aucun programme')
+		await page.keyboard.press('Escape')
+		await page.getByRole('button', {name: /^api/}).click()
+		await expect(panel).toContainText('en marche')
+		await expect(panel).toContainText('Déduit d\'un réglage')
+	})
+
+	test('explains a scan that failed', async ({page, boxray}) => {
+		await page.goto(await boxray())
+		await page.getByRole('button', {name: 'Ajouter une machine'}).click()
+		await page.getByLabel('Nom').fill('pi')
+		await page.getByLabel('Adresse SSH').fill('ssh://127.0.0.1:1')
+		await page.getByRole('button', {name: 'Scanner'}).click()
+		await expect(page.getByRole('alert')).toContainText('aucun serveur SSH ne répond')
 	})
 })

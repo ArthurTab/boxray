@@ -1,10 +1,11 @@
 import {useI18n} from 'vue-i18n'
 
+import {translateMessage} from '@/i18n'
 import {humanize, TOOL_NAMES} from '@/helpers/names'
 
 /** Words for the values of a scan. One that is not known yet is shown as it is. */
 export function useLabels() {
-	const {t, te, d} = useI18n()
+	const {t, te, d, locale} = useI18n()
 
 	const translate = (key: string, value: string, plural = 1) => te(key) || te(key, 'en') ? t(key, plural) : humanize(value)
 
@@ -19,8 +20,10 @@ export function useLabels() {
 		if (name === 'type' && value in TOOL_NAMES) {
 			return TOOL_NAMES[value]!
 		}
-		const key = `node.values.${name}.${value}`
-		return te(key) || te(key, 'en') ? t(key) : value.replaceAll(',', ', ')
+		return value.split(',').map(part => {
+			const key = `node.values.${name}.${part}`
+			return te(key) || te(key, 'en') ? t(key) : part
+		}).join(', ')
 	}
 
 	return {
@@ -31,8 +34,13 @@ export function useLabels() {
 		getVerdictLabel: (verdict: string) => translate(`verdicts.${verdict}`, verdict),
 		getActionLabel: (action: string) => translate(`firewall.actions.${action}`, action),
 		getAttributeValue,
-		/** That of systemd or Docker, except where the word misleads. */
-		getStateLabel: (kind: string, state: string) => kind === 'unit' && state === 'exited' ? t('node.exitedUnit') : state,
+		getStateLabel: (kind: string, state: string) => {
+			const key = `states.${state.replace(/\W/g, '_')}`
+			// The word of systemd misleads there.
+			return kind === 'unit' && state === 'exited' ? t('node.exitedUnit') : te(key) || te(key, 'en') ? t(key) : state
+		},
+		/** A text that boxray wrote in English in the result. */
+		getMessage: (text: string) => translateMessage(text, locale.value),
 		getAttributeLabel: (name: string) => translate(`node.attributes.${name}`, name),
 	}
 }

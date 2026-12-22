@@ -23,7 +23,7 @@
 						{{ getShortName(problem.node) }}
 					</Button>
 					<strong v-if="problem.collector">{{ problem.collector }}</strong>
-					{{ problem.key ? $t(`problems.${problem.key}`) : problem.text }}
+					{{ problem.key ? $t(`problems.${problem.key}`) : getMessage(problem.text ?? '') }}
 				</li>
 			</ul>
 		</section>
@@ -112,7 +112,7 @@ import {useScanStore} from '@/stores/scan'
 const router = useRouter()
 const scanStore = useScanStore()
 const {t} = useI18n()
-const {getKindLabel, getActionLabel} = useLabels()
+const {getKindLabel, getActionLabel, getMessage} = useLabels()
 
 const groups = computed(() => [...Map.groupBy(scanStore.diagram?.hidden ?? [], node => node.kind)])
 

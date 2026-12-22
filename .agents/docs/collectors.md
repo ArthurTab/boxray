@@ -491,3 +491,5 @@ When a value cannot be resolved statically (an nginx variable, a regex host), em
 ## Diagnostic codes
 
 `permission_denied`, `command_missing`, `unsupported_output`, `parse_error`, `unresolved_value`, `timeout`, `collector_failed`, `not_running`. The graph builder adds `ambiguous_endpoint`, and also uses `unresolved_value`. Reuse these before adding one.
+
+The page translates each message: add a new or changed one to every file of `frontend/src/i18n/messages/`, with its `%s` and `%d`. `go test ./frontend` says what is missing.

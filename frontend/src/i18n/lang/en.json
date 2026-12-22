@@ -48,8 +48,31 @@
     "running": "Scanning…",
     "failed": "The scan failed",
     "tryTerminal": "When a password or a confirmation is needed, scan in a terminal, then come back:",
-    "refused": "This did not work: {reason}",
-    "noAnswer": "boxray no longer answers. Start boxray ui again."
+    "hostExample": "user{'@'}server",
+    "errors": {
+      "scan_running": "A scan of this machine is running. Wait for it, or stop it.",
+      "bad_name": "This name cannot be used: only lowercase letters, digits, \".\", \"-\" and \"_\".",
+      "bad_host": "This is not an SSH address. Give one without spaces, such as user{'@'}server.",
+      "not_a_scan": "This is not a result that this boxray can read.",
+      "too_large": "This file is too large, or its transfer was interrupted.",
+      "not_found": "This machine is not saved any more.",
+      "failed": "This did not work: {reason}",
+      "no_answer": "boxray no longer answers. Start boxray ui again."
+    },
+    "reasons": {
+      "hostChanged": "The identity of this server changed since the last time. It may have been reinstalled, or someone may be in its place: check before you trust it again.",
+      "hostUnknown": "SSH does not know this server yet. Connect to it once in a terminal to accept its key.",
+      "sudoPassword": "sudo needs a password on this machine.",
+      "sudoMissing": "sudo is not installed on this machine. Scan without administrator rights.",
+      "denied": "The server refused the connection: check the user, and that your SSH key is accepted without a password.",
+      "noSuchHost": "No machine has this name. Check the address.",
+      "refused": "The machine answers, but no SSH server does at this address and port.",
+      "unreachable": "The machine does not answer. Check that it is on, and on the same network or VPN.",
+      "notLinux": "boxray only scans Linux machines.",
+      "sshMissing": "The ssh program is not installed on this computer.",
+      "otherMachine": "This name is already that of another machine. Choose another one.",
+      "otherUser": "The folder where scans are kept belongs to another user."
+    }
   },
   "diagram": {
     "label": "Diagram of the machine",
@@ -147,6 +170,13 @@
       "password_login": {
         "yes": "Accepted",
         "no": "Refused"
+      },
+      "through": {
+        "cloudflare_tunnel": "Cloudflare Tunnel",
+        "tailscale_funnel": "Tailscale Funnel",
+        "tailscale_serve": "Tailscale Serve",
+        "ngrok": "ngrok",
+        "frp": "frp"
       }
     }
   },
@@ -231,5 +261,33 @@
       "reject": "refuse",
       "limit": "allow (rate limited)"
     }
+  },
+  "states": {
+    "running": "running",
+    "exited": "exited",
+    "dead": "dead",
+    "failed": "failed",
+    "stopped": "stopped",
+    "created": "created",
+    "paused": "paused",
+    "restarting": "restarting",
+    "removing": "removing",
+    "auto_restart": "auto-restart",
+    "listening": "listening",
+    "waiting": "waiting",
+    "active": "active",
+    "inactive": "inactive",
+    "activating": "activating",
+    "deactivating": "deactivating",
+    "mounted": "mounted",
+    "plugged": "plugged",
+    "elapsed": "elapsed",
+    "start": "start",
+    "start_pre": "start-pre",
+    "start_post": "start-post",
+    "stop": "stop",
+    "stop_sigterm": "stop-sigterm",
+    "stop_post": "stop-post",
+    "reload": "reload"
   }
 }

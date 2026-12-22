@@ -33,8 +33,8 @@ it.each([
 })
 
 it('tells why something was refused', async () => {
-	vi.stubGlobal('fetch', async () => new Response('a scan is running\n', {status: 409}))
+	vi.stubGlobal('fetch', async () => Response.json({code: 'scan_running', message: 'a scan is running'}, {status: 409}))
 	const store = useMachinesStore()
 	expect(await store.remove('pi')).toBe(false)
-	expect(store.error).toBe('a scan is running')
+	expect(store.error).toEqual({code: 'scan_running', reason: 'a scan is running'})
 })

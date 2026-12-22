@@ -109,7 +109,7 @@ import {useScanStore} from '@/stores/scan'
 const props = defineProps<{id: string}>()
 
 const {t} = useI18n()
-const {getKindLabel, getLinkLabel, getConfidenceLabel, getAttributeLabel, getAttributeValue, getReachLabel, getVerdictLabel, getStateLabel} = useLabels()
+const {getKindLabel, getLinkLabel, getConfidenceLabel, getAttributeLabel, getAttributeValue, getReachLabel, getVerdictLabel, getStateLabel, getMessage} = useLabels()
 const {getPortAccess, getSiteAccess} = useAccess()
 const scanStore = useScanStore()
 
@@ -165,7 +165,7 @@ function getExposure(listen: ScanNode['listens'][number]): string {
 
 /** How boxray knows about a link. */
 function getReason({confidence, evidence}: ScanEdge): string {
-	const details = evidence.map(({detail, collector}) => `${detail} (${collector})`).join(', ')
+	const details = evidence.map(({detail, collector}) => `${getMessage(detail)} (${collector})`).join(', ')
 	return [getConfidenceLabel(confidence), details].filter(Boolean).join(': ')
 }
 </script>

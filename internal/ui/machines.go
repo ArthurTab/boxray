@@ -73,7 +73,7 @@ func (s *Server) listMachines(w http.ResponseWriter, _ *http.Request) {
 func (s *Server) removeMachine(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("name")
 	if s.scans.running(name) {
-		http.Error(w, "a scan is running", http.StatusConflict)
+		refuse(w, http.StatusConflict, "scan_running", "a scan is running")
 		return
 	}
 	s.scans.stop(name)
@@ -106,7 +106,7 @@ func (s *Server) importScan(w http.ResponseWriter, r *http.Request) {
 	}
 	data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, store.MaxScan))
 	if err != nil {
-		http.Error(w, "too large, or interrupted", http.StatusBadRequest)
+		refuse(w, http.StatusBadRequest, "too_large", "too large, or interrupted")
 		return
 	}
 	at, err := s.Store.Import(name, data)
@@ -128,25 +128,25 @@ func (s *Server) startScan(w http.ResponseWriter, r *http.Request) {
 		Sudo bool   `json:"sudo"`
 	}
 	if json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&body) != nil {
-		http.Error(w, "not JSON", http.StatusBadRequest)
+		refuse(w, http.StatusBadRequest, "failed", "not JSON")
 		return
 	}
 	// ssh would take a leading "-" for an option.
 	if strings.HasPrefix(body.Host, "-") || strings.ContainsFunc(body.Host, func(c rune) bool { return unicode.IsControl(c) || unicode.IsSpace(c) }) {
-		http.Error(w, "not a destination", http.StatusBadRequest)
+		refuse(w, http.StatusBadRequest, "bad_host", "not a destination")
 		return
 	}
 	if body.Host == "" {
 		// Only "this machine" when it was saved as such, never by omission.
 		m, err := s.Store.Machine(name)
 		if err != nil || !m.Local && m.Host == "" {
-			http.Error(w, "a destination is needed", http.StatusBadRequest)
+			refuse(w, http.StatusBadRequest, "bad_host", "a destination is needed")
 			return
 		}
 		body.Host = m.Host // the machine may be removed before the scan reads it
 	}
 	if !s.scans.start(name, body.Host, body.Sudo, s.Run) {
-		http.Error(w, "a scan is running", http.StatusConflict)
+		refuse(w, http.StatusConflict, "scan_running", "a scan is running")
 		return
 	}
 	w.WriteHeader(http.StatusAccepted)
@@ -162,25 +162,32 @@ func (s *Server) stopScan(w http.ResponseWriter, r *http.Request) {
 // JSON, which a form of another website cannot send.
 func newName(w http.ResponseWriter, r *http.Request) (string, bool) {
 	if r.Header.Get("Content-Type") != "application/json" {
-		http.Error(w, "send application/json", http.StatusUnsupportedMediaType)
+		refuse(w, http.StatusUnsupportedMediaType, "failed", "send application/json")
 		return "", false
 	}
 	name := r.PathValue("name")
 	if !store.ValidName(name) {
-		http.Error(w, "not a name", http.StatusBadRequest)
+		refuse(w, http.StatusBadRequest, "bad_name", "not a name")
 		return "", false
 	}
 	return name, true
 }
 
 func fail(w http.ResponseWriter, err error) {
-	status := http.StatusInternalServerError
-	if errors.Is(err, fs.ErrNotExist) {
-		status = http.StatusNotFound
-	} else if errors.Is(err, store.ErrNotScan) {
-		status = http.StatusBadRequest
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		refuse(w, http.StatusNotFound, "not_found", err.Error())
+	case errors.Is(err, store.ErrNotScan):
+		refuse(w, http.StatusBadRequest, "not_a_scan", err.Error())
+	default:
+		refuse(w, http.StatusInternalServerError, "failed", err.Error())
 	}
-	http.Error(w, err.Error(), status)
+}
+
+// refuse gives a code, which the page translates, and a text for what it has no
+// words for. A new code goes to machines.errors in frontend/src/i18n/lang.
+func refuse(w http.ResponseWriter, status int, code, message string) {
+	writeJSON(w, status, map[string]string{"code": code, "message": message})
 }
 
 func writeScan(w http.ResponseWriter, scan []byte) {

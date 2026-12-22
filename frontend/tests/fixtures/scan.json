@@ -331,7 +331,7 @@
       "level": "info",
       "code": "unresolved_value",
       "collector": "socket",
-      "message": "1 listeners belong to no process"
+      "message": "1 listeners belong to no process, such as those of the kernel: 51820/udp"
     }
   ],
   "pruned": 41

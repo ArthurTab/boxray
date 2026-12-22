@@ -23,8 +23,8 @@
 				>{{ $t(`diagram.trouble.${card.trouble}`) }}</span>
 				<span
 					v-else-if="card.idle"
-					class="text-[13px] text-muted-foreground"
-				>{{ card.node.state }}</span>
+					class="truncate text-[13px] text-muted-foreground"
+				>{{ card.node.state && getStateLabel(card.node.kind, card.node.state) }}</span>
 				<span
 					v-else-if="card.note"
 					class="truncate text-[13px] text-muted-foreground"
@@ -100,7 +100,7 @@ const emit = defineEmits<{
 	reach: []
 }>()
 
-const {getKindLabel} = useLabels()
+const {getKindLabel, getStateLabel} = useLabels()
 
 /** A mouse and a keyboard both point at a card or at one of its sites. */
 function pointing(site?: string) {

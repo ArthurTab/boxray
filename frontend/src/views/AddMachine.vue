@@ -15,7 +15,7 @@
 					v-model="host"
 					required
 					pattern="[^\s\-]\S*"
-					placeholder="user@server"
+					:placeholder="$t('machines.hostExample')"
 					autocapitalize="none"
 					autocomplete="off"
 					spellcheck="false"

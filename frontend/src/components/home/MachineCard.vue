@@ -65,6 +65,9 @@
 				<CircleAlert />
 				<AlertTitle>{{ $t('machines.failed') }}</AlertTitle>
 				<AlertDescription>
+					<p v-if="reason">
+						{{ $t(`machines.reasons.${reason}`) }}
+					</p>
 					<pre class="max-h-40 max-w-full overflow-auto font-mono text-xs wrap-anywhere whitespace-pre-wrap">{{ machine.failure }}</pre>
 					<p>{{ $t('machines.tryTerminal') }}</p>
 					<code class="rounded-sm bg-muted px-1.5 py-0.5 font-mono wrap-anywhere text-foreground select-all">{{ getScanCommand(machine) }}</code>
@@ -85,6 +88,7 @@ import {Alert, AlertDescription, AlertTitle} from '@/components/ui/alert'
 import {Button} from '@/components/ui/button'
 import {Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle} from '@/components/ui/card'
 import {useDate} from '@/composables/useDate'
+import {getFailure} from '@/helpers/getFailure'
 import {getScanCommand} from '@/helpers/machines'
 import {useMachinesStore} from '@/stores/machines'
 
@@ -95,6 +99,7 @@ const machinesStore = useMachinesStore()
 const {t} = useI18n()
 const {formatDate} = useDate()
 
+const reason = computed(() => getFailure(props.machine.failure ?? ''))
 const latest = computed(() => props.machine.scans[0])
 
 async function scan() {

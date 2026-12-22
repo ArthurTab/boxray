@@ -53,6 +53,13 @@ export async function importScan(machine: string, text: string): Promise<SavedSc
 	return (await send('POST', `${machine}/scans`, text)).json()
 }
 
+/** Its code is a key of `machines.errors` in the translations. */
+export class RefusedError extends Error {
+	constructor(readonly code: string, message: string) {
+		super(message)
+	}
+}
+
 async function send(method: string, path: string, body?: string): Promise<Response> {
 	const response = await fetch(`api/v1/machines/${path}`, {
 		method,
@@ -60,7 +67,8 @@ async function send(method: string, path: string, body?: string): Promise<Respon
 		headers: body === undefined ? {} : {'Content-Type': 'application/json'},
 	})
 	if (!response.ok) {
-		throw new Error((await response.text()).trim())
+		const {code = 'failed', message = `HTTP ${response.status}`} = await response.json().catch(() => ({}))
+		throw new RefusedError(code, message)
 	}
 	return response
 }
