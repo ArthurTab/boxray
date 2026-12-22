@@ -30,6 +30,7 @@ There are exactly two phases. Within a phase, collectors run concurrently and ca
 | `cmd/boxray` | `main`, nothing else | `cli` |
 | `internal/cli` | Flags, exit codes, wiring | everything below |
 | `internal/ui` | HTTP server of `boxray ui` | `frontend` |
+| `internal/store` | Saved machines and their scans, and files that are replaced in one step | standard library |
 | `frontend` | The page, built and embedded | nothing |
 | `internal/host` | `Host` interface, local and SSH implementations, command policy | standard library |
 | `internal/host/hosttest` | Fake `Host` backed by fixtures | `host` |
@@ -81,6 +82,8 @@ A collector never imports another collector, `graph` or `report`. `graph` never 
 **Partial results are normal.** Missing permissions and unreadable files are expected. They appear in the output as diagnostics so that a reader can tell "nothing there" from "could not look".
 
 **Two parsers from outside.** `go.yaml.in/yaml/v3` and `github.com/BurntSushi/toml` read the files of Traefik, Envoy and frp. Both are pure Go without dependencies, and writing them again would be thousands of lines. Only `collector.Decode` may call them: it limits what a hostile file can do, and never returns their errors, which quote the file.
+
+**Saved scans are plain files.** One directory for each machine and one file for each scan, in the public format. No database: the list is short, files are easy to copy or delete, and any tool can read them.
 
 ## When to revisit
 

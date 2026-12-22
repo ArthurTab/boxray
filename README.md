@@ -64,6 +64,16 @@ Scan a server, then look at the result:
 ./boxray ui server.json
 ```
 
+Or keep the scans of your machines under a name. From the second time, the name is enough:
+
+```bash
+./boxray scan --save pi --host my-server --ask-sudo-password
+./boxray scan --save pi --ask-sudo-password
+./boxray machines
+```
+
+They are in `~/.local/share/boxray`, or in `$XDG_DATA_HOME/boxray`.
+
 `--host` takes anything that `ssh` accepts, including the names in your `~/.ssh/config`. Without it, boxray scans the Linux machine where it runs.
 
 | Option of `scan` | Effect |

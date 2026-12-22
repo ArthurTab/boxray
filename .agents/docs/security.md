@@ -4,7 +4,7 @@ boxray may run as root and reads files full of credentials. Its output will be s
 
 ## Read-only on the target
 
-- No writes, reloads, restarts, package installs or temporary files on the target. One exception: in a local scan, the file the user asked for with `-o`, and its temporary sibling.
+- No writes, reloads, restarts, package installs or temporary files on the target. One exception: in a local scan, the file the user asked for with `-o` or `--save`, and its temporary sibling.
 - No command that starts a stopped service, even indirectly: a client that connects to a socket held by systemd does.
 - `podman` has no daemon: each command takes locks, and may update the time of `storage.lock`. This is accepted, but only once Podman already ran since the machine started. Otherwise it would create its storage.
 - No `docker exec`, and no command that starts, stops or alters a container.
@@ -59,6 +59,13 @@ A container name, label, unit description or config file may be written by an at
 - Elevation is opt-in and applied per command, only where `Privileged` is set.
 - Access to the Docker socket is equivalent to root on the machine. Do not advise adding a user to the `docker` group as if it were harmless.
 - A scan without privileges must still succeed and say what is missing.
+
+## Saved machines
+
+- Directories are `0700` and files `0600`: they describe whole machines.
+- `machine.json` holds an address and whether to use `sudo`. Never a password, a key or a path to one: these stay with `ssh` and `sudo`.
+- Names are checked against a strict pattern before they become a path, and scans are named by a time that is parsed.
+- boxray refuses to write in a directory of another user: as root, it could be led elsewhere.
 
 ## The viewer
 

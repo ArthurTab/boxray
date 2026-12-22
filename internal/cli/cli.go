@@ -22,7 +22,10 @@ const (
 
 const usage = `Usage:
   boxray scan [flags]    scan a machine and write the result as JSON
-  boxray ui [file]       show a result in the browser
+  boxray ui [file]       show the saved machines, or a result, in the browser
+  boxray machines        list the machines saved with "boxray scan --save"
+  boxray machines remove <name>
+                         forget a machine and delete its scans
   boxray collectors      list collectors, their phase and summary
   boxray version
 
@@ -41,6 +44,8 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return runScan(ctx, rest, stdout, stderr)
 	case "ui":
 		return runUI(ctx, rest, stderr)
+	case "machines":
+		return runMachines(rest, stdout, stderr)
 	case "help", "-h", "--help":
 		_, _ = fmt.Fprint(stdout, usage)
 		return exitOK

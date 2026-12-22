@@ -6,6 +6,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
 	"log"
 	"slices"
 	"strings"
@@ -16,6 +17,7 @@ import (
 	"github.com/ArthurTab/boxray/internal/graph"
 	"github.com/ArthurTab/boxray/internal/host"
 	"github.com/ArthurTab/boxray/internal/report"
+	"github.com/ArthurTab/boxray/internal/store"
 )
 
 // collectorTimeout stops one stuck command from holding the whole scan.
@@ -23,8 +25,10 @@ const collectorTimeout = 60 * time.Second
 
 type options struct {
 	output      string // "" and "-" mean stdout
+	save        string // name of a saved machine, instead of output
 	host        string // "" means this machine
 	sudo        bool
+	sudoGiven   bool // even as --sudo=false, which wins over the saved setting
 	askPassword bool
 	sample      time.Duration
 	timeout     time.Duration
@@ -33,15 +37,25 @@ type options struct {
 	only        []string // service collectors; empty means all
 	skip        []string // collectors, wins over only
 	all         bool
+
+	store   *store.Store // with save
+	machine store.Machine
 }
 
 func parseScan(args []string, stderr io.Writer) (options, error) {
 	var o options
-	fs := flag.NewFlagSet("boxray scan", flag.ContinueOnError)
-	fs.SetOutput(stderr)
-	fs.StringVar(&o.output, "output", "", "write the JSON to this `path`; stdout without it, or with -")
-	fs.StringVar(&o.output, "o", "", "short for --output `path`")
-	fs.Func("host", "scan this `destination` over SSH instead of this machine", func(s string) error {
+	flags := flag.NewFlagSet("boxray scan", flag.ContinueOnError)
+	flags.SetOutput(stderr)
+	flags.StringVar(&o.output, "output", "", "write the JSON to this `path`; stdout without it, or with -")
+	flags.StringVar(&o.output, "o", "", "short for --output `path`")
+	flags.Func("save", "keep the result under the `name` of a machine, for boxray ui; its address is remembered", func(s string) error {
+		if !store.ValidName(s) {
+			return errors.New("not a name: use lowercase letters, digits, \".\", \"-\" and \"_\"")
+		}
+		o.save = s
+		return nil
+	})
+	flags.Func("host", "scan this `destination` over SSH instead of this machine", func(s string) error {
 		// An empty value, say from an unset variable, must not silently scan
 		// this machine. A leading "-" would be read as an option by ssh.
 		if s == "" || strings.HasPrefix(s, "-") {
@@ -50,30 +64,33 @@ func parseScan(args []string, stderr io.Writer) (options, error) {
 		o.host = s
 		return nil
 	})
-	fs.BoolVar(&o.sudo, "sudo", false, "run privileged commands through sudo -n")
-	fs.BoolVar(&o.askPassword, "ask-sudo-password", false, "as --sudo, prompting for the password")
+	flags.BoolVar(&o.sudo, "sudo", false, "run privileged commands through sudo -n")
+	flags.BoolVar(&o.askPassword, "ask-sudo-password", false, "as --sudo, prompting for the password")
 	service := func(c collector.Collector) bool { return c.Info().Phase == collector.Service }
 	every := func(collector.Collector) bool { return true }
-	fs.Func("only", "comma-separated `names` of the service collectors to run; base collectors always run", names(&o.only, service))
-	fs.Func("skip", "comma-separated `names` of collectors not to run", names(&o.skip, every))
-	fs.BoolVar(&o.all, "all", false, "keep the nodes that are normally pruned")
-	fs.DurationVar(&o.sample, "sample", 0, "watch connections for this long, e.g. 30s; 0 means one look")
-	fs.DurationVar(&o.timeout, "timeout", 0, "limit for the whole scan without --sample, e.g. 2m; 0 means none")
-	fs.BoolVar(&o.strict, "strict", false, "exit with code 3 if any collector was partial or failed")
+	flags.Func("only", "comma-separated `names` of the service collectors to run; base collectors always run", names(&o.only, service))
+	flags.Func("skip", "comma-separated `names` of collectors not to run", names(&o.skip, every))
+	flags.BoolVar(&o.all, "all", false, "keep the nodes that are normally pruned")
+	flags.DurationVar(&o.sample, "sample", 0, "watch connections for this long, e.g. 30s; 0 means one look")
+	flags.DurationVar(&o.timeout, "timeout", 0, "limit for the whole scan without --sample, e.g. 2m; 0 means none")
+	flags.BoolVar(&o.strict, "strict", false, "exit with code 3 if any collector was partial or failed")
 
 	const verbose = "log each command run on the target to stderr"
-	fs.BoolVar(&o.verbose, "verbose", false, verbose)
-	fs.BoolVar(&o.verbose, "v", false, "short for --verbose")
+	flags.BoolVar(&o.verbose, "verbose", false, verbose)
+	flags.BoolVar(&o.verbose, "v", false, "short for --verbose")
 
-	err := fs.Parse(args) // reports its own errors to stderr
+	err := flags.Parse(args) // reports its own errors to stderr
 	if err != nil {
 		return o, err
 	}
-	if fs.NArg() > 0 {
-		err = fmt.Errorf("unexpected argument %q", fs.Arg(0))
+	if flags.NArg() > 0 {
+		err = fmt.Errorf("unexpected argument %q", flags.Arg(0))
 	} else if o.timeout < 0 || o.sample < 0 {
 		err = errors.New("--timeout and --sample cannot be negative")
+	} else if o.save != "" && o.output != "" {
+		err = errors.New("--save chooses where the result goes: leave out --output")
 	}
+	flags.Visit(func(f *flag.Flag) { o.sudoGiven = o.sudoGiven || f.Name == "sudo" })
 	if err != nil {
 		logf(stderr, "%v", err)
 	}
@@ -112,6 +129,17 @@ func runScan(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		ctx, cancel = context.WithTimeout(ctx, o.timeout+o.sample)
 		defer cancel()
 	}
+	if o.save != "" {
+		if err := o.useMachine(); err != nil {
+			logf(stderr, "%v", err)
+			return exitNoResult
+		}
+		where := o.host
+		if where == "" {
+			where = "this machine"
+		}
+		logf(stderr, "scanning %s as %q", where, o.save)
+	}
 	h, closeHost, err := openHost(ctx, o, stderr)
 	if err != nil {
 		hint := ""
@@ -125,6 +153,35 @@ func runScan(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	}
 	defer closeHost()
 	return scan(ctx, o, h, collectors.All(), stdout, stderr)
+}
+
+// useMachine completes the options with what is saved about the machine, and
+// decides what to save. It never mixes the scans of two machines under one name.
+func (o *options) useMachine() error {
+	var err error
+	if o.store, err = store.Open(); err != nil {
+		return err
+	}
+	m, err := o.store.Machine(o.save)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		m = store.Machine{Name: o.save, Host: o.host, Local: o.host == ""}
+	case err != nil:
+		return err
+	case m.Host == "" && !m.Local: // only imported results so far
+		if o.host == "" {
+			return fmt.Errorf("the address of %q is not known: add --host <destination>", m.Name)
+		}
+		m.Host = o.host
+	case o.host != "" && o.host != m.Host:
+		return fmt.Errorf("%q is another machine, %s: choose another name, or remove it with: boxray machines remove %s", m.Name, m.Address(), m.Name)
+	}
+	if !o.sudoGiven && !o.askPassword {
+		o.sudo = m.Sudo
+	}
+	m.Sudo = o.sudo || o.askPassword
+	o.host, o.machine = m.Host, m
+	return nil
 }
 
 func openHost(ctx context.Context, o options, stderr io.Writer) (host.Host, func(), error) {
@@ -154,13 +211,22 @@ func scan(ctx context.Context, o options, h host.Host, cs []collector.Collector,
 		return exitNoResult
 	}
 	w, commit, where := stdout, func() error { return nil }, "stdout"
-	if o.output != "" && o.output != "-" {
-		f, err := createOutput(o.output)
+	start := time.Now()
+	switch {
+	case o.save != "":
+		f, err := o.store.Create(o.machine, start)
+		if err != nil {
+			return fail(fmt.Errorf("save the result: %w", err))
+		}
+		defer f.Discard()
+		w, commit, where = f, f.Commit, f.Path()
+	case o.output != "" && o.output != "-":
+		f, err := store.Create(o.output)
 		if err != nil {
 			return fail(fmt.Errorf("open output: %w", err))
 		}
-		defer f.discard()
-		w, commit, where = f, f.commit, o.output
+		defer f.Discard()
+		w, commit, where = f, f.Commit, o.output
 	}
 
 	var selected []collector.Collector
@@ -174,7 +240,6 @@ func scan(ctx context.Context, o options, h host.Host, cs []collector.Collector,
 			selected = append(selected, c)
 		}
 	}
-	start := time.Now()
 	runs, err := collector.RunAll(ctx, collector.Input{Host: h, Sample: o.sample}, selected, collectorTimeout+o.sample)
 	if err != nil {
 		return fail(err)

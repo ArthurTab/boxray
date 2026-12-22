@@ -76,6 +76,10 @@ func TestExitCodes(t *testing.T) {
 		{"scan --skip nope", exitUsage},
 		{"scan --only docker", exitUsage}, // a base collector
 		{"scan extra", exitUsage},
+		{"scan --save ../x", exitUsage},
+		{"scan --save pi -o x.json", exitUsage},
+		{"machines nope", exitUsage},
+		{"machines remove", exitUsage},
 		{"scan --timeout -1s", exitUsage},
 		{"scan --host=", exitUsage},
 		{"scan --host -oProxyCommand=x", exitUsage},

@@ -1,4 +1,4 @@
-package cli
+package store
 
 import (
 	"errors"
@@ -8,15 +8,15 @@ import (
 	"path/filepath"
 )
 
-// outputFile replaces path in one step, so that an interrupted scan neither
+// File replaces path in one step, so that an interrupted scan neither
 // leaves half a file nor destroys the previous result.
-type outputFile struct {
+type File struct {
 	*os.File
 	path string
 }
 
-// createOutput fails if path cannot be written, before any scanning is done.
-func createOutput(path string) (*outputFile, error) {
+// Create fails if path cannot be written, before any scanning is done.
+func Create(path string) (*File, error) {
 	// The rename would replace the target itself: a device when run as root, or
 	// a link rather than the file it points to.
 	st, err := os.Lstat(path)
@@ -31,18 +31,19 @@ func createOutput(path string) (*outputFile, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &outputFile{f, path}, nil
+	return &File{f, path}, nil
 }
 
-func (o *outputFile) commit() error {
+// Commit puts the file at its path.
+func (o *File) Commit() error {
 	if err := errors.Join(o.Sync(), o.Close()); err != nil {
 		return err
 	}
 	return os.Rename(o.Name(), o.path)
 }
 
-// discard removes the temporary file. It does nothing after commit.
-func (o *outputFile) discard() {
+// Discard removes the temporary file. It does nothing after Commit.
+func (o *File) Discard() {
 	_ = o.Close()
 	_ = os.Remove(o.Name())
 }

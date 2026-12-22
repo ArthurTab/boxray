@@ -3,6 +3,7 @@
 ```
 boxray scan [flags]
 boxray ui [flags] [result.json]
+boxray machines [remove <name>]
 boxray collectors      list collectors, their phase and summary
 boxray version
 ```
@@ -12,6 +13,7 @@ boxray version
 | Flag | Effect |
 |---|---|
 | `-o, --output <path>` | Write the JSON to this path. Without it, or with `-`, write to stdout. |
+| `--save <name>` | Keep the result under the name of a machine, instead of `-o`. See [saved machines](#saved-machines). |
 | `--host <destination>` | Scan this machine over SSH. Accepts anything `ssh` accepts, including config aliases. Without it, scan the current machine. |
 | `--sudo` | Run privileged commands through `sudo -n`. |
 | `--ask-sudo-password` | As `--sudo`, prompting for the password. |
@@ -36,6 +38,24 @@ The file is always written **on the machine where boxray runs**, including with 
 - An existing file is replaced. Anything else at that path (directory, device, symbolic link) is an error. A missing parent directory is an error; do not create it.
 - As root, write to a directory that only root can modify. In a directory shared without the sticky bit, another user can replace the result.
 - Check that the destination is writable before scanning, not after.
+
+## Saved machines
+
+`-o` exports a result to a file that belongs to the user. `--save` keeps it in a directory that boxray manages:
+
+```
+$XDG_DATA_HOME/boxray/           ~/.local/share/boxray/ by default, on Linux and macOS
+  pi/
+    machine.json                 {"host": "user@pi", "sudo": true}
+    2026-12-22T09-30-00Z.json    one for each scan, by when it started, in UTC
+```
+
+- The first scan needs `--host`, or saves the current machine. Later ones only need `--save pi`: the address and `--sudo` are remembered. `--sudo=false` changes the latter.
+- A name never changes machine: another `--host` is an error, so that a history is about one machine.
+- A machine is saved with its first complete scan. A scan that fails leaves nothing.
+- Names have lowercase letters, digits, `.`, `-` and `_`.
+- `boxray machines` lists them on stdout. `boxray machines remove <name>` deletes one and its scans, without asking.
+- Scans are never deleted on their own.
 
 ## `boxray ui`
 

@@ -3,7 +3,6 @@ package cli
 import (
 	"context"
 	"crypto/rand"
-	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -14,13 +13,11 @@ import (
 	"os/exec"
 	"runtime"
 	"strconv"
-	"strings"
 	"time"
 
+	"github.com/ArthurTab/boxray/internal/store"
 	"github.com/ArthurTab/boxray/internal/ui"
 )
-
-const maxScan = 64 << 20 // as in frontend/src/stores/scan.ts
 
 func runUI(ctx context.Context, args []string, stderr io.Writer) int {
 	fs := flag.NewFlagSet("boxray ui", flag.ContinueOnError)
@@ -74,18 +71,15 @@ func readScan(path string) ([]byte, error) {
 		return nil, err
 	}
 	defer func() { _ = f.Close() }()
-	data, err := io.ReadAll(io.LimitReader(f, maxScan+1))
+	data, err := io.ReadAll(io.LimitReader(f, store.MaxScan+1))
 	if err != nil {
 		return nil, err
 	}
-	var result struct {
-		Version string `json:"schema_version"`
+	if len(data) > store.MaxScan {
+		return nil, fmt.Errorf("%s is %w", path, store.ErrNotScan)
 	}
-	if len(data) > maxScan || json.Unmarshal(data, &result) != nil || result.Version == "" {
-		return nil, fmt.Errorf("%s is not a result of boxray scan", path)
-	}
-	if !strings.HasPrefix(result.Version, "1.") {
-		return nil, fmt.Errorf("%s has the format %q, this boxray reads format 1", path, result.Version)
+	if err := store.Check(data); err != nil {
+		return nil, fmt.Errorf("%s is %w", path, err)
 	}
 	return data, nil
 }
