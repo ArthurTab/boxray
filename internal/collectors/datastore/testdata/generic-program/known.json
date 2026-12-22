@@ -1,0 +1,66 @@
+[
+  {
+    "Process": {
+      "PID": 50,
+      "PPID": 1,
+      "Name": "beam.smp",
+      "ContainerID": "0101010101010101010101010101010101010101010101010101010101010101"
+    }
+  },
+  {
+    "Process": {
+      "PID": 60,
+      "PPID": 1,
+      "Name": "java",
+      "Unit": "elasticsearch.service"
+    }
+  },
+  {
+    "Process": {
+      "PID": 70,
+      "PPID": 1,
+      "Name": "java",
+      "Unit": "app.service"
+    }
+  },
+  {
+    "Container": {
+      "ID": "0101010101010101010101010101010101010101010101010101010101010101",
+      "Name": "mq",
+      "Image": "registry.example.com:5000/library/rabbitmq:4-management@sha256:0101010101010101010101010101010101010101010101010101010101010101",
+      "Runtime": "docker",
+      "PID": 50
+    }
+  },
+  {
+    "Container": {
+      "ID": "0202020202020202020202020202020202020202020202020202020202020202",
+      "Name": "exporter",
+      "Image": "acme/rabbitmq-exporter:1",
+      "Runtime": "docker",
+      "PID": 51
+    }
+  },
+  {
+    "Container": {
+      "ID": "0303030303030303030303030303030303030303030303030303030303030303",
+      "Name": "old",
+      "Image": "kafka",
+      "Runtime": "docker",
+      "PID": 0
+    }
+  },
+  {
+    "Unit": {
+      "Name": "elasticsearch.service",
+      "State": "running",
+      "MainPID": 60
+    }
+  },
+  {
+    "Unit": {
+      "Name": "kafka.service",
+      "State": "dead"
+    }
+  }
+]

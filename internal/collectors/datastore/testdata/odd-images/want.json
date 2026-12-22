@@ -1,0 +1,15 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Datastore": {
+        "At": {
+          "Kind": "container",
+          "ID": "0606060606060606060606060606060606060606060606060606060606060606"
+        },
+        "Engine": "kafka"
+      }
+    }
+  ],
+  "diagnostics": null
+}

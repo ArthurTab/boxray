@@ -1,0 +1,24 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Datastore": {
+        "At": {
+          "Kind": "unit",
+          "ID": "elasticsearch.service"
+        },
+        "Engine": "elasticsearch"
+      }
+    },
+    {
+      "Datastore": {
+        "At": {
+          "Kind": "container",
+          "ID": "0101010101010101010101010101010101010101010101010101010101010101"
+        },
+        "Engine": "rabbitmq"
+      }
+    }
+  ],
+  "diagnostics": null
+}
