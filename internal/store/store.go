@@ -119,7 +119,11 @@ func (s *Store) Remove(name string) error {
 	if _, err := s.Machine(name); err != nil {
 		return err
 	}
-	return os.RemoveAll(filepath.Join(s.dir, name))
+	dir := filepath.Join(s.dir, name)
+	if err := checkOwner(dir, os.Geteuid()); err != nil {
+		return err
+	}
+	return os.RemoveAll(dir)
 }
 
 // Scans lists when a machine was scanned, the latest first.
@@ -167,30 +171,59 @@ func (s *Store) Create(m Machine, at time.Time) (*ScanFile, error) {
 		return nil, fmt.Errorf("%q cannot be the name of a machine", m.Name)
 	}
 	dir := filepath.Join(s.dir, m.Name)
-	if err := os.MkdirAll(dir, 0o700); err != nil {
+	if err := checkOwner(dir, os.Geteuid()); err != nil {
 		return nil, err
 	}
-	// Through sudo, root may get the directory of a user, who could then lead what
-	// root writes elsewhere.
-	for _, d := range []string{s.dir, dir} {
-		st, err := os.Stat(d)
-		if err != nil {
-			return nil, err
-		}
-		if sys, ok := st.Sys().(*syscall.Stat_t); !ok || int(sys.Uid) != os.Geteuid() {
-			return nil, fmt.Errorf("%s belongs to another user", d)
-		}
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return nil, err
 	}
 	f, err := Create(s.path(m.Name, at))
 	if err != nil {
 		return nil, err
 	}
-	return &ScanFile{f, m}, nil
+	return &ScanFile{f, s, m}, nil
+}
+
+// checkOwner refuses to change dir, the directory of a machine, or the store above
+// it if they belong to someone else. What does not exist yet is fine.
+//
+// For root, that goes for the whole path, and for links: whoever can change a part
+// of it could lead what root writes or deletes elsewhere. With the HOME of a user,
+// as sudo may leave it, root would also create files that this user cannot read.
+func checkOwner(dir string, uid int) error {
+	store := filepath.Dir(dir)
+	for d := dir; ; d = filepath.Dir(d) {
+		stat := os.Stat
+		if uid == 0 {
+			stat = os.Lstat
+		}
+		st, err := stat(d)
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+		if err == nil {
+			sys, ok := st.Sys().(*syscall.Stat_t)
+			if !ok || int(sys.Uid) != uid {
+				return fmt.Errorf("%s belongs to another user", d)
+			}
+			link := st.Mode()&fs.ModeSymlink != 0
+			if link && (d == dir || d == store) {
+				return fmt.Errorf("%s is a link, which root does not follow", d)
+			}
+			if uid == 0 && !link && st.Mode().Perm()&0o022 != 0 && st.Mode()&fs.ModeSticky == 0 {
+				return fmt.Errorf("others can write in %s", d)
+			}
+		}
+		if d == filepath.Dir(d) || uid != 0 && d == store {
+			return nil
+		}
+	}
 }
 
 // ScanFile is a scan that is being written.
 type ScanFile struct {
 	*File
+	store   *Store
 	machine Machine
 }
 
@@ -199,6 +232,18 @@ func (f *ScanFile) Path() string { return f.path }
 
 // Commit saves the scan and its machine.
 func (f *ScanFile) Commit() error {
+	// Another scan or import may have saved this name since this one started.
+	now, err := f.store.Machine(f.machine.Name)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	if known := now.Host != "" || now.Local; known {
+		if f.machine.Host == "" && !f.machine.Local { // an import
+			f.machine = now
+		} else if f.machine.Host != now.Host || f.machine.Local != now.Local {
+			return fmt.Errorf("%q was saved as another machine meanwhile, %s", now.Name, now.Address())
+		}
+	}
 	data, err := json.Marshal(f.machine)
 	if err != nil {
 		return err

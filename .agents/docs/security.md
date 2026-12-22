@@ -65,13 +65,13 @@ A container name, label, unit description or config file may be written by an at
 - Directories are `0700` and files `0600`: they describe whole machines.
 - `machine.json` holds an address and whether to use `sudo`. Never a password, a key or a path to one: these stay with `ssh` and `sudo`.
 - Names are checked against a strict pattern before they become a path, and scans are named by a time that is parsed.
-- boxray refuses to write in a directory of another user: as root, it could be led elsewhere.
+- boxray refuses to write or delete in a directory of another user. As root, this goes for the whole path, and it follows no link there: `sudo` that keeps the `HOME` of a user is refused. Use `-o`, or an `XDG_DATA_HOME` that belongs to root.
 
 ## The viewer
 
 `boxray ui` shows descriptions of whole machines, with text that others chose, such as container names. It can also scan, with the SSH access of the user.
 
-- It listens on `127.0.0.1` only. Other users of the machine can reach that port, so the page is under a random token, and everything else answers 404. The command that opens a browser is visible in the process list, so it gets another address, which leads to the page once. If someone else is faster, the page does not open: stop boxray.
+- It listens on `127.0.0.1` only. Other users of the machine can reach that port, so the page is under a random token, and everything else answers 404. The command that opens a browser is visible in the process list, so it gets another address, which leads to the page once, within 30 seconds, and no more once the page was shown. If someone else is faster, the page does not open: stop boxray.
 - It refuses a `Host` other than `127.0.0.1` or `localhost`, so that a website cannot make its own domain lead there.
 - The `Content-Security-Policy` only allows the script and style of the page, by hash, and requests to boxray itself. Never add `unsafe-inline`, `unsafe-eval` or another origin.
 - In `frontend/`, never use `v-html`, nor a value of the scan as an address without checking it.

@@ -78,6 +78,64 @@ func TestStore(t *testing.T) {
 	}
 }
 
+func TestCheckOwner(t *testing.T) {
+	const other = 12345
+	dir := t.TempDir()
+	mine := filepath.Join(dir, "boxray", "pi")
+	if err := os.MkdirAll(mine, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(dir, "link")
+	if err := os.Symlink(filepath.Join(dir, "boxray"), link); err != nil {
+		t.Fatal(err)
+	}
+	for _, tt := range []struct {
+		dir string
+		uid int
+		ok  bool
+	}{
+		{mine, os.Getuid(), true},
+		{filepath.Join(link, "pi"), os.Getuid(), true}, // the user may put it on another disk
+		{mine, other, false},
+		{"/usr/missing/boxray/pi", 0, true},
+		{"/tmp/missing/boxray/pi", 0, true}, // only sticky directories may be shared
+	} {
+		if err := checkOwner(tt.dir, tt.uid); (err == nil) != tt.ok {
+			t.Errorf("%s for %d: %v", tt.dir, tt.uid, err)
+		}
+	}
+	if os.Getuid() != 0 {
+		// Root must not write below what a user controls, even if nothing is there yet.
+		if err := checkOwner(filepath.Join(dir, "missing", "pi"), 0); err == nil {
+			t.Error("root would write in the directory of a user")
+		}
+	}
+}
+
+func TestNameTakenMeanwhile(t *testing.T) {
+	s := At(t.TempDir())
+	slow, err := s.Create(Machine{Name: "pi", Host: "a"}, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer slow.Discard()
+	imported, err := s.Create(Machine{Name: "pi"}, time.Now().Add(time.Hour))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer imported.Discard()
+	save(t, s, Machine{Name: "pi", Host: "b"}, time.Now().Add(2*time.Hour))
+	if err := slow.Commit(); err == nil {
+		t.Error("two machines under one name")
+	}
+	if err := imported.Commit(); err != nil {
+		t.Error(err)
+	}
+	if m, err := s.Machine("pi"); err != nil || m.Host != "b" {
+		t.Errorf("got %+v, %v", m, err)
+	}
+}
+
 func TestDiscardLeavesNothing(t *testing.T) {
 	dir := t.TempDir()
 	f, err := At(dir).Create(Machine{Name: "pi"}, time.Now())
