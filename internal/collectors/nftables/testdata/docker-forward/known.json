@@ -12,7 +12,13 @@
       "Image": "x",
       "Runtime": "docker",
       "State": "running",
-      "PID": 0
+      "PID": 0,
+      "Networks": [
+        {
+          "Name": "bridge",
+          "IP": "172.17.0.2"
+        }
+      ]
     }
   }
 ]

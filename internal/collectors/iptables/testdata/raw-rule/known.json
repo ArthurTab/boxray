@@ -1,0 +1,8 @@
+[
+  {
+    "Unit": {
+      "Name": "netfilter-persistent.service",
+      "State": "exited"
+    }
+  }
+]

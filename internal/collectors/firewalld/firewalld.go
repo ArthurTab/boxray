@@ -6,7 +6,9 @@ import (
 	"encoding/xml"
 	"errors"
 	"io/fs"
+	"path"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/ArthurTab/boxray/internal/collector"
@@ -138,6 +140,8 @@ type reader struct {
 // other notes files that hold rules out of the zones.
 func (r *reader) other(pattern string) {
 	files, err := r.in.Host.Glob(r.ctx, pattern)
+	// That of Docker is for what goes to containers.
+	files = slices.DeleteFunc(files, func(f string) bool { return path.Base(f) == "docker-forwarding.xml" })
 	r.unsure = r.unsure || len(files) > 0 || err != nil && !errors.Is(err, fs.ErrNotExist)
 }
 

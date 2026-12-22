@@ -56,8 +56,8 @@ func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Res
 		return unknown("unsupported_output", "nft did not give its rules as JSON, so what the firewall does with each port is not known")
 	}
 	docker := collector.DockerPublishes(ctx, in)
-	v4, v6 := rs.firewall("ipv4", docker), rs.firewall("ipv6", docker)
-	return collector.FirewallResult(ctx, in, v4, v6, rs.filtersForwarded()), nil
+	v4, v6 := rs.firewall("ipv4", docker, in.Known), rs.firewall("ipv6", docker, in.Known)
+	return collector.FirewallResult(ctx, in, v4, v6, rs.filtersForwarded() || !rs.redirects()), nil
 }
 
 type chain struct {
@@ -103,7 +103,7 @@ var bans = []string{"f2b-table", "crowdsec", "crowdsec6"}
 
 // firewall describes what enters the machine by one version of IP. A packet goes
 // through each chain, and any can drop it: only one may have something to say.
-func (rs ruleset) firewall(family string, docker bool) fact.Firewall {
+func (rs ruleset) firewall(family string, docker bool, known []fact.Fact) fact.Firewall {
 	f := fact.Firewall{Tool: "nftables", Family: family, Active: true, Incoming: "allow"}
 	deciding := 0
 	for _, c := range rs {
@@ -114,6 +114,9 @@ func (rs ruleset) firewall(family string, docker bool) fact.Firewall {
 		var rules []fact.FirewallRule
 		understood := true
 		for _, expr := range c.rules {
+			if c.Hook == "prerouting" && forContainers(expr, known) {
+				continue
+			}
 			more, kind := translate(expr, family)
 			understood = understood && kind != collector.UnknownRule
 			rules = append(rules, more...)
@@ -130,14 +133,33 @@ func (rs ruleset) firewall(family string, docker bool) fact.Firewall {
 			}
 			f.Incomplete = f.Incomplete || !understood || deciding > 1
 		case "prerouting", "ingress":
-			// Docker redirects ports, and protects the addresses of containers.
-			if docker && c.Family != "netdev" && (c.Type == "nat" && c.onlyJumpsTo("DOCKER") || c.Table == "raw" && c.Policy != "drop") {
+			if docker && c.Type == "nat" && c.onlyJumpsTo("DOCKER") {
 				continue
 			}
 			f.Incomplete = f.Incomplete || !understood || len(rules) > 0 || c.Policy == "drop"
 		}
 	}
 	return f
+}
+
+// forContainers recognises rules that Docker adds to protect containers.
+func forContainers(expr []map[string]json.RawMessage, known []fact.Fact) bool {
+	return slices.ContainsFunc(expr, func(e map[string]json.RawMessage) bool {
+		var m match
+		if e["match"] == nil || json.Unmarshal(e["match"], &m) != nil || m.Op != "==" || m.field() != "ip daddr" {
+			return false
+		}
+		values := m.values()
+		return len(values) == 1 && collector.ForContainers(known, values[0])
+	})
+}
+
+// redirects tells whether the rules of Docker are there. Loading other rules can
+// remove them, and iptables-legacy hides them from nft.
+func (rs ruleset) redirects() bool {
+	return slices.ContainsFunc(rs, func(c *chain) bool {
+		return c.Family == "ip" && c.Type == "nat" && c.Hook == "prerouting" && len(c.rules) > 0 && c.onlyJumpsTo("DOCKER")
+	})
 }
 
 // filtersForwarded tells whether something else than Docker looks at what the
@@ -155,7 +177,7 @@ func (rs ruleset) filtersForwarded() bool {
 			})
 		}
 		// Docker, or iptables for it, has its own chain there.
-		dockers := c.Table == "filter" && c.Family == "ip" && slices.ContainsFunc(rs, func(o *chain) bool {
+		dockers := c.Name == "FORWARD" && c.Table == "filter" && c.Family == "ip" && slices.ContainsFunc(rs, func(o *chain) bool {
 			return o.Family == c.Family && o.Table == c.Table && o.Name == "DOCKER"
 		})
 		return c.Hook == "forward" && !dockers && !slices.Contains(bans, c.Table) && (c.Policy == "drop" || len(c.rules) > 0)

@@ -68,7 +68,7 @@ func (r *reader) fill(f *fact.Firewall, file string, loaded bool, others ...stri
 		}
 		r.denied = r.denied || errors.Is(err, fs.ErrPermission)
 		if err == nil {
-			p := parse(string(data))
+			p := parse(string(data), r.in.Known)
 			f.Rules, f.Incoming, f.Incomplete = p.rules, p.incoming, p.unknown
 			r.docker = r.docker || p.docker
 		}
@@ -87,7 +87,7 @@ type parsed struct {
 var word = regexp.MustCompile(`"(?:[^"\\]|\\.)*"|\S+`)
 
 // parse reads the format of iptables-save. A machine without rules accepts all.
-func parse(s string) parsed {
+func parse(s string, known []fact.Fact) parsed {
 	p := parsed{incoming: "allow"}
 	table := ""
 	for line := range strings.Lines(s) {
@@ -135,10 +135,12 @@ func parse(s string) parsed {
 		case name == "PREROUTING" && target == "DOCKER", name == "OUTPUT", name == "POSTROUTING", name == "FORWARD":
 		case name == "PREROUTING" || name == "INPUT":
 			// Redirecting changes which port the rules see. Docker protects the
-			// addresses of its containers in the table raw.
+			// addresses of its containers.
+			if options[0] == "-d" && collector.ForContainers(known, options[1]) {
+				continue
+			}
 			_, kind := collector.ParseIptables(options)
-			protects := table == "raw" && len(options) >= 7 && options[0] == "-d" && options[2] == "!" && options[3] == "-i" && target == "DROP"
-			p.unknown = p.unknown || kind != collector.IrrelevantRule && !protects
+			p.unknown = p.unknown || kind != collector.IrrelevantRule
 		}
 	}
 	return p

@@ -137,6 +137,20 @@ func DockerPublishes(ctx context.Context, in Input) bool {
 	return err == nil && json.Unmarshal(data, &c) == nil && (c.Iptables == nil || *c.Iptables) && c.Backend != "nftables"
 }
 
+// ForContainers tells whether an address is only used inside the machine: loopback,
+// or that of a container. Rules about it, as Docker adds, say nothing about the
+// ports of the machine.
+func ForContainers(known []fact.Fact, address string) bool {
+	address = strings.TrimSuffix(address, "/32")
+	if addr, err := netip.ParseAddr(address); err == nil && addr.IsLoopback() {
+		return true
+	}
+	return slices.ContainsFunc(known, func(f fact.Fact) bool {
+		c, ok := f.(fact.Container)
+		return ok && slices.ContainsFunc(c.Networks, func(n fact.Network) bool { return n.IP != "" && n.IP == address })
+	})
+}
+
 // Loaded tells whether a unit that loads rules, then often exits, did so.
 func Loaded(known []fact.Fact, unit string) bool {
 	return slices.ContainsFunc(known, func(f fact.Fact) bool {
@@ -150,7 +164,7 @@ const MaxRules = 1000
 
 // FirewallResult finishes the description of a firewall for both versions of IP:
 // it limits the rules, and says when nothing can be concluded. filtered means that
-// there are rules for the ports that Docker publishes.
+// something may filter the ports that Docker publishes.
 func FirewallResult(ctx context.Context, in Input, v4, v6 fact.Firewall, filtered bool) (res Result) {
 	for _, f := range []*fact.Firewall{&v4, &v6} {
 		if len(f.Rules) > MaxRules {
@@ -165,7 +179,7 @@ func FirewallResult(ctx context.Context, in Input, v4, v6 fact.Firewall, filtere
 	if !v4.Incomplete && DockerPublishes(ctx, in) {
 		if filtered {
 			res.Diagnostics = append(res.Diagnostics, Diagnostic{
-				Level: LevelInfo, Code: "unresolved_value", Message: "there are rules for the ports that Docker publishes, which are not read: whether those ports are filtered is not known",
+				Level: LevelInfo, Code: "unresolved_value", Message: "whether the firewall filters the ports that Docker publishes is not known",
 			})
 		} else {
 			v4.Bypass = []string{"docker"}

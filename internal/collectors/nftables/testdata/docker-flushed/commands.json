@@ -1,0 +1,14 @@
+[
+  {
+    "args": [
+      "nft",
+      "-j",
+      "-t",
+      "list",
+      "ruleset"
+    ],
+    "stdout": "{\"nftables\": [{\"chain\": {\"family\": \"inet\", \"table\": \"f2b-table\", \"name\": \"f2b-chain\", \"type\": \"filter\", \"hook\": \"input\", \"prio\": -1, \"policy\": \"accept\"}}, {\"rule\": {\"family\": \"inet\", \"table\": \"f2b-table\", \"chain\": \"f2b-chain\", \"expr\": [{\"match\": {\"op\": \"==\", \"left\": {\"payload\": {\"protocol\": \"ip\", \"field\": \"saddr\"}}, \"right\": \"@addr-set-sshd\"}}, {\"reject\": null}]}}, {\"chain\": {\"family\": \"inet\", \"table\": \"filter\", \"name\": \"input\", \"type\": \"filter\", \"hook\": \"input\", \"prio\": 0, \"policy\": \"drop\"}}, {\"rule\": {\"family\": \"inet\", \"table\": \"filter\", \"chain\": \"input\", \"expr\": [{\"match\": {\"op\": \"==\", \"left\": {\"payload\": {\"protocol\": \"tcp\", \"field\": \"dport\"}}, \"right\": 22}}, {\"accept\": null}]}}]}",
+    "stderr": "",
+    "exit_code": 0
+  }
+]

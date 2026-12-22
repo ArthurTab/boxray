@@ -1,0 +1,4 @@
+*raw
+:PREROUTING ACCEPT [0:0]
+-A PREROUTING -d 192.0.2.5/32 ! -i wg0 -j DROP
+COMMIT
