@@ -1,0 +1,110 @@
+[
+  {
+    "Process": {
+      "PID": 10,
+      "PPID": 1,
+      "Name": "ferretdb",
+      "Unit": "ferretdb.service"
+    }
+  },
+  {
+    "Process": {
+      "PID": 11,
+      "PPID": 1,
+      "Name": "garage",
+      "Unit": "garage.service"
+    }
+  },
+  {
+    "Process": {
+      "PID": 12,
+      "PPID": 1,
+      "Name": "loki",
+      "Unit": "loki.service"
+    }
+  },
+  {
+    "Process": {
+      "PID": 13,
+      "PPID": 1,
+      "Name": "milvus",
+      "Unit": "milvus.service"
+    }
+  },
+  {
+    "Process": {
+      "PID": 14,
+      "PPID": 1,
+      "Name": "prometheus",
+      "Unit": "prometheus.service"
+    }
+  },
+  {
+    "Process": {
+      "PID": 15,
+      "PPID": 1,
+      "Name": "redpanda",
+      "Unit": "redpanda.service"
+    }
+  },
+  {
+    "Process": {
+      "PID": 16,
+      "PPID": 1,
+      "Name": "weed",
+      "Unit": "weed.service"
+    }
+  },
+  {
+    "Process": {
+      "PID": 17,
+      "PPID": 1,
+      "Name": "victoria-metric",
+      "Unit": "victoria-metric.service"
+    }
+  },
+  {
+    "Process": {
+      "PID": 18,
+      "PPID": 1,
+      "Name": "weaviate",
+      "Unit": "weaviate.service"
+    }
+  },
+  {
+    "Process": {
+      "PID": 40,
+      "PPID": 1,
+      "Name": "java",
+      "ContainerID": "0101010101010101010101010101010101010101010101010101010101010101"
+    }
+  },
+  {
+    "Container": {
+      "ID": "0101010101010101010101010101010101010101010101010101010101010101",
+      "Name": "broker",
+      "Image": "apachepulsar/pulsar:4.0.1",
+      "Runtime": "docker",
+      "State": "running",
+      "PID": 40
+    }
+  },
+  {
+    "Process": {
+      "PID": 50,
+      "PPID": 1,
+      "Name": "postgres",
+      "ContainerID": "0202020202020202020202020202020202020202020202020202020202020202"
+    }
+  },
+  {
+    "Container": {
+      "ID": "0202020202020202020202020202020202020202020202020202020202020202",
+      "Name": "series",
+      "Image": "timescale/timescaledb:latest-pg17",
+      "Runtime": "docker",
+      "State": "running",
+      "PID": 50
+    }
+  }
+]
