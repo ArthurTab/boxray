@@ -149,6 +149,7 @@ func Build(sources []Source, hostname string, keepAll bool) Graph {
 	}
 	b.addListeners()
 	b.addRoutes()
+	b.addReach()
 	b.addDatastores()
 	b.addDeployments()
 	b.addGuests()

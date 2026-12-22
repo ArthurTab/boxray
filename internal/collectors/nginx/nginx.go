@@ -80,32 +80,37 @@ func (c *config) walk(ds []directive) {
 			if c.Full() {
 				return
 			}
-			if s.name == "server" && c.listen(s.block, d.name == "http") {
+			if s.name != "server" {
+				continue
+			}
+			if addresses, ok := c.listen(s.block, d.name == "http"); ok {
+				before := len(c.Routes())
 				c.server(s.block, upstreams, vars)
+				c.ServedOn(before, collector.Addresses(addresses, 80))
 			}
 		}
 	}
 }
 
-// listen records the ports of a server block. It returns false for one that uses
+// listen records the ports of a server block, and returns its addresses, or false for one that uses
 // UDP: routes are about TCP.
-func (c *config) listen(ds []directive, isHTTP bool) bool {
-	found := false
+func (c *config) listen(ds []directive, isHTTP bool) (addresses []string, ok bool) {
 	for _, d := range ds {
 		if d.name != "listen" || len(d.args) == 0 {
 			continue
 		}
 		if !isHTTP && slices.Contains(d.args[1:], "udp") {
 			c.Unresolved()
-			return false
+			return nil, false
 		}
-		found = true
+		addresses = append(addresses, d.args[0])
 		c.Listen(d.args[0], 80)
 	}
-	if !found && isHTTP {
+	if len(addresses) == 0 && isHTTP {
+		addresses = []string{"80"}
 		c.Listen("80", 0)
 	}
-	return true
+	return addresses, true
 }
 
 // server adds the routes of a server block. One without a proxy, such as a

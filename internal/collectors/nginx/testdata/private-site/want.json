@@ -1,0 +1,99 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "nginx.service"
+        },
+        "Hosts": [
+          "vault.example.com"
+        ],
+        "Path": "/",
+        "Upstreams": [
+          {
+            "Host": "127.0.0.1",
+            "Port": 8082,
+            "Vantage": ""
+          }
+        ],
+        "Through": "",
+        "Listens": [
+          {
+            "Host": "10.8.0.1",
+            "Port": 443,
+            "Vantage": ""
+          },
+          {
+            "Host": "10.8.0.1",
+            "Port": 80,
+            "Vantage": ""
+          }
+        ]
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "nginx.service"
+        },
+        "Hosts": [
+          "example.com"
+        ],
+        "Path": "",
+        "Upstreams": null,
+        "Through": "",
+        "Listens": [
+          {
+            "Host": "*",
+            "Port": 443,
+            "Vantage": ""
+          },
+          {
+            "Host": "::",
+            "Port": 443,
+            "Vantage": ""
+          }
+        ]
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "nginx.service"
+        },
+        "Hosts": [
+          "unknown.example.com"
+        ],
+        "Path": "",
+        "Upstreams": null,
+        "Through": ""
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "nginx.service"
+        },
+        "Hosts": [
+          "default.example.com"
+        ],
+        "Path": "",
+        "Upstreams": null,
+        "Through": "",
+        "Listens": [
+          {
+            "Host": "*",
+            "Port": 80,
+            "Vantage": ""
+          }
+        ]
+      }
+    }
+  ],
+  "diagnostics": null
+}

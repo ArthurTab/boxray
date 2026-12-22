@@ -93,10 +93,18 @@ func CollectProxies(ctx context.Context, in Input, read func(ctx context.Context
 			p = Proxy{}
 		}
 		total += min(p.size, maxRoutes)
+		// What is missing could open a site to more people.
+		partial := err != nil || p.denied > 0 || p.missing > 0 || p.Full()
 		for _, r := range p.routes {
 			r.By = inst.Ref
 			for i := range r.Upstreams {
 				r.Upstreams[i].Vantage = inst.Vantage
+			}
+			if partial {
+				r.Listens = nil
+			}
+			for i := range r.Listens { // routes can share them
+				r.Listens[i].Vantage = inst.Vantage
 			}
 			res.Facts = append(res.Facts, r)
 		}
@@ -197,6 +205,53 @@ func (p *Proxy) Listen(address string, defaultPort uint16) {
 		p.ports = map[uint16]bool{}
 	}
 	p.ports[uint16(port)] = true
+}
+
+// maxListens limits what each route repeats.
+const maxListens = 16
+
+// Addresses reads those that a route is served on, for fact.Route.Listens: "port",
+// ":port", "host:port", or "host" when defaultPort is not 0. It returns nil unless
+// all are understood: a site must not look private because of one that is not.
+func Addresses(list []string, defaultPort uint16) (found []fact.Endpoint) {
+	for _, s := range list {
+		name, portText, err := net.SplitHostPort(s)
+		if i := strings.LastIndexByte(s, ':'); err != nil && defaultPort == 0 && i >= 0 && !strings.Contains(s, "[") {
+			name, portText = s[:i], s[i+1:] // ":::443", as HAProxy accepts
+		} else if err != nil {
+			name, portText = strings.Trim(s, "[]"), strconv.Itoa(int(defaultPort))
+			if _, err := strconv.ParseUint(s, 10, 16); err == nil {
+				name, portText = "", s
+			}
+		}
+		port, err := strconv.ParseUint(portText, 10, 16)
+		if err != nil || port == 0 {
+			return nil
+		}
+		if name == "" {
+			name = "*"
+		}
+		if ip, err := netip.ParseAddr(name); err == nil {
+			name = ip.String()
+		} else if name != "*" {
+			return nil
+		}
+		e := fact.Endpoint{Host: name, Port: uint16(port)}
+		if !slices.Contains(found, e) {
+			found = append(found, e)
+		}
+		if len(found) > maxListens {
+			return nil
+		}
+	}
+	return found
+}
+
+// ServedOn completes the routes that were added after the first n.
+func (p *Proxy) ServedOn(n int, listens []fact.Endpoint) {
+	for i := range p.routes[n:] {
+		p.routes[n+i].Listens = listens
+	}
 }
 
 // matches tells whether the instance can be running the configuration that was

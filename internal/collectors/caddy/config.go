@@ -36,7 +36,8 @@ func parse(data []byte, p *collector.Proxy) error {
 		Apps struct {
 			HTTP struct {
 				Servers map[string]struct {
-					Routes []route `json:"routes"`
+					Listen []string `json:"listen"`
+					Routes []route  `json:"routes"`
 					Errors struct {
 						Routes []route `json:"routes"`
 					} `json:"errors"`
@@ -49,8 +50,15 @@ func parse(data []byte, p *collector.Proxy) error {
 	c := config{p}
 	for _, name := range slices.Sorted(maps.Keys(doc.Apps.HTTP.Servers)) {
 		server := doc.Apps.HTTP.Servers[name]
+		before := len(c.Routes())
 		c.walk(server.Routes, nil, "")
 		c.walk(server.Errors.Routes, nil, "")
+		for i, address := range server.Listen { // "tcp/host:port"
+			if network, rest, ok := strings.Cut(address, "/"); ok && (network == "tcp" || network == "tcp4" || network == "tcp6") {
+				server.Listen[i] = rest
+			}
+		}
+		c.ServedOn(before, collector.Addresses(server.Listen, 0))
 	}
 	return err
 }

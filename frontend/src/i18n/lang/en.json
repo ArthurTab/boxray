@@ -43,7 +43,8 @@
       "restarting": "Keeps stopping",
       "dead": "Dead",
       "unhealthy": "Unhealthy"
-    }
+    },
+    "privateSite": "Only served on a private network (VPN)"
   },
   "notDrawn": {
     "title": "Outside the diagram",
@@ -91,7 +92,8 @@
       "shares": "Shares",
       "backup": "Backs up with",
       "root_login": "Root login",
-      "password_login": "Password"
+      "password_login": "Password",
+      "reach": "Reachable from"
     },
     "values": {
       "health": {

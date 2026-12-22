@@ -41,11 +41,12 @@ const (
 )
 
 type apiRouter struct {
-	Name     string `json:"name"` // with "@" and the provider
-	Provider string `json:"provider"`
-	Rule     string `json:"rule"`
-	Service  string `json:"service"`
-	Status   string `json:"status"`
+	Name     string   `json:"name"` // with "@" and the provider
+	Provider string   `json:"provider"`
+	Rule     string   `json:"rule"`
+	Service  string   `json:"service"`
+	Status   string   `json:"status"`
+	Using    []string `json:"using"` // names of entry points
 }
 
 type apiService struct {
@@ -63,6 +64,7 @@ var errAPI = errors.New("unexpected answer")
 // readAPI returns false when there is no API. It does not ask for /api/rawdata,
 // which also holds the middlewares, and with them password hashes.
 func readAPI(ctx context.Context, p *collector.Proxy) (ok bool, err error) {
+	var entryPoints map[string]string
 	for _, protocol := range []string{"http", "tcp"} {
 		var routers []apiRouter
 		var services []apiService
@@ -84,12 +86,44 @@ func readAPI(ctx context.Context, p *collector.Proxy) (ok bool, err error) {
 			p.Warn("only its first routers and services are known")
 			routers, services = routers[:min(perPage, len(routers))], services[:min(perPage, len(services))]
 		}
-		addAPI(p, routers, services)
+		if entryPoints == nil {
+			entryPoints = readEntryPoints(ctx, p)
+		}
+		addAPI(p, routers, services, entryPoints)
 	}
 	return true, nil
 }
 
-func addAPI(p *collector.Proxy, routers []apiRouter, services []apiService) {
+// readEntryPoints returns addresses by name. Without them, routes are still known.
+func readEntryPoints(ctx context.Context, p *collector.Proxy) map[string]string {
+	addresses := map[string]string{}
+	data, err := p.Get(ctx, apiPort, "localhost", "/api/entrypoints")
+	if err != nil {
+		return addresses
+	}
+	var list []struct {
+		Name    string `json:"name"`
+		Address string `json:"address"` // ":443", or ":443/udp"
+	}
+	if json.Unmarshal(data, &list) == nil {
+		for _, e := range list {
+			addresses[e.Name] = strings.TrimSuffix(e.Address, "/tcp")
+		}
+	}
+	return addresses
+}
+
+// listens returns where a router answers. An unknown entry point has the address
+// "", which makes all of them unknown.
+func (r apiRouter) listens(entryPoints map[string]string) []fact.Endpoint {
+	var addresses []string
+	for _, name := range r.Using {
+		addresses = append(addresses, entryPoints[name])
+	}
+	return collector.Addresses(addresses, 0)
+}
+
+func addAPI(p *collector.Proxy, routers []apiRouter, services []apiService, entryPoints map[string]string) {
 	byName := map[string]apiService{}
 	for _, s := range services {
 		byName[s.Name] = s
@@ -124,11 +158,11 @@ func addAPI(p *collector.Proxy, routers []apiRouter, services []apiService) {
 		}
 		if strings.HasSuffix(service, "@internal") { // its dashboard, a redirection
 			if len(hosts) > 0 {
-				p.Add(fact.Route{Hosts: hosts, Path: path})
+				p.Add(fact.Route{Hosts: hosts, Path: path, Listens: r.listens(entryPoints)})
 			}
 			continue
 		}
-		route := fact.Route{Hosts: hosts, Path: path, Upstreams: []fact.Endpoint{}}
+		route := fact.Route{Hosts: hosts, Path: path, Upstreams: []fact.Endpoint{}, Listens: r.listens(entryPoints)}
 		if lb := byName[service].LoadBalancer; lb != nil {
 			for _, server := range lb.Servers {
 				var e fact.Endpoint

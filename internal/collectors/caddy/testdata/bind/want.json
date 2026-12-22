@@ -1,0 +1,81 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "caddy.service"
+        },
+        "Hosts": [
+          "vault.example.com"
+        ],
+        "Path": "",
+        "Upstreams": [
+          {
+            "Host": "127.0.0.1",
+            "Port": 8082,
+            "Vantage": ""
+          }
+        ],
+        "Through": "",
+        "Listens": [
+          {
+            "Host": "10.8.0.1",
+            "Port": 443,
+            "Vantage": ""
+          }
+        ]
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "caddy.service"
+        },
+        "Hosts": [
+          "example.com"
+        ],
+        "Path": "",
+        "Upstreams": [
+          {
+            "Host": "127.0.0.1",
+            "Port": 3000,
+            "Vantage": ""
+          }
+        ],
+        "Through": "",
+        "Listens": [
+          {
+            "Host": "203.0.113.10",
+            "Port": 443,
+            "Vantage": ""
+          }
+        ]
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "caddy.service"
+        },
+        "Hosts": [
+          "www.example.com"
+        ],
+        "Path": "",
+        "Upstreams": null,
+        "Through": "",
+        "Listens": [
+          {
+            "Host": "*",
+            "Port": 443,
+            "Vantage": ""
+          }
+        ]
+      }
+    }
+  ],
+  "diagnostics": null
+}

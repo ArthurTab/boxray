@@ -126,6 +126,107 @@ func (b *builder) reach(addr netip.Addr, bound string) (iface, reach string) {
 	return iface, reachPublic
 }
 
+// reaches sorts the values of reach from the fewest people to the most.
+var reaches = []string{reachLoopback, reachVPN, reachPrivate, reachInterface, reachPublic, reachAny}
+
+// addReach tells who can reach the addresses where a proxy serves each domain: the
+// widest of all. Nothing is said when any of them is not known, nor for a proxy that
+// something else on the machine leads to, nor for loopback, which means the same.
+func (b *builder) addReach() {
+	const unknown = -1
+	behind := map[string]bool{}
+	for _, e := range b.edges {
+		if e.Kind == routesTo {
+			behind[e.To] = true
+		}
+	}
+	known := map[fact.Endpoint]int{} // finding out can take long
+	widest := map[string]int{}       // by domain
+	merge := func(host string, rank int) {
+		if old, ok := widest[host]; ok && (old == unknown || rank != unknown && rank < old) {
+			return
+		}
+		widest[host] = rank
+	}
+	for _, r := range b.routes {
+		if len(r.fact.Hosts) == 0 {
+			continue
+		}
+		proxy := b.ref(r.fact.By)
+		if proxy == nil {
+			continue
+		}
+		rank := unknown
+		if r.fact.Through == "" && !behind[proxy.ID] {
+			for _, e := range r.fact.Listens {
+				one, ok := known[e]
+				if !ok {
+					one = slices.Index(reaches, b.servedTo(e)) // -1 when it is not known
+					known[e] = one
+				}
+				if rank = max(rank, one); one == unknown {
+					rank = unknown
+					break
+				}
+			}
+		}
+		for _, h := range r.fact.Hosts {
+			merge(h, rank)
+		}
+	}
+	for _, n := range b.nodes {
+		if n.Kind != "domain" {
+			continue
+		}
+		// A wildcard answers to the name too, maybe elsewhere.
+		for rest := n.Name; ; {
+			_, parent, ok := strings.Cut(rest, ".")
+			if !ok {
+				break
+			}
+			if rank, ok := widest["*."+parent]; ok && "*."+parent != n.Name {
+				merge(n.Name, rank)
+			}
+			rest = parent
+		}
+		if rank := widest[n.Name]; rank > 0 {
+			n.set("reach", reaches[rank])
+		}
+	}
+}
+
+// servedTo tells who can reach an address where a proxy listens, or "". From a
+// container, that is where its port is published.
+func (b *builder) servedTo(e fact.Endpoint) string {
+	addr, _ := netip.ParseAddr(e.Host) // invalid for "*"
+	addr = addr.Unmap()
+	ns := b.namespace(e.Vantage)
+	if ns == "" {
+		_, reach := b.reach(addr, "")
+		return reach
+	}
+	if !isWildcard(addr) {
+		return ""
+	}
+	widest := -1
+	for id, c := range b.containers {
+		if b.namespaces[id] != ns {
+			continue
+		}
+		for _, p := range c.Ports {
+			if p.ContainerPort == e.Port && p.Protocol == "tcp" {
+				ip, _ := netip.ParseAddr(p.HostIP)
+				_, reach := b.reach(ip.Unmap(), "")
+				widest = max(widest, slices.Index(reaches, reach))
+			}
+		}
+	}
+	if widest < 0 {
+		return ""
+	}
+	return reaches[widest]
+}
+
 // verdict tells what the firewall does with a socket, or "" when it is not known.
 func (b *builder) verdict(l listener) string {
 	families := []string{ipv4, ipv6}

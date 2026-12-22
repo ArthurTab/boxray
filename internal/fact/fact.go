@@ -122,6 +122,9 @@ type Route struct {
 	// Through names the network that brings visitors to the proxy without an open
 	// port, such as "cloudflare_tunnel", or "".
 	Through string
+	// Listens are the addresses where the proxy accepts requests for this route:
+	// an IP, or "*". Nil when any of them is not known.
+	Listens []Endpoint `json:",omitempty"`
 }
 
 // Dependency is a declared link, e.g. found in DATABASE_URL.

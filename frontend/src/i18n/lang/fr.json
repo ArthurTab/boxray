@@ -43,7 +43,8 @@
       "restarting": "S'arrête en boucle",
       "dead": "Mort",
       "unhealthy": "En mauvaise santé"
-    }
+    },
+    "privateSite": "Servi seulement sur un réseau privé (VPN)"
   },
   "notDrawn": {
     "title": "Hors du schéma",
@@ -91,7 +92,8 @@
       "shares": "Partage",
       "backup": "Sauvegarde avec",
       "root_login": "Connexion de root",
-      "password_login": "Mot de passe"
+      "password_login": "Mot de passe",
+      "reach": "Accessible depuis"
     },
     "values": {
       "health": {

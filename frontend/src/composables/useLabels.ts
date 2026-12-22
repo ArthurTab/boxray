@@ -13,6 +13,9 @@ export function useLabels() {
 		if (name === 'certificate_expires' && !Number.isNaN(Date.parse(value))) {
 			return d(new Date(value), {dateStyle: 'long'})
 		}
+		if (name === 'reach') {
+			return translate(`reach.${value}`, value)
+		}
 		const key = `node.values.${name}.${value}`
 		return te(key) || te(key, 'en') ? t(key) : value.replaceAll(',', ', ')
 	}

@@ -50,11 +50,19 @@
 			>
 				<button
 					type="button"
-					class="size-full truncate rounded-md px-2 text-end text-[13px] hover:bg-accent"
+					class="flex size-full items-center justify-end gap-1.5 rounded-md px-2 text-[13px] hover:bg-accent"
 					v-bind="pointing(site.id)"
 					@click="$emit('select', site.id)"
 				>
-					{{ site.name }}
+					<LockKeyhole
+						v-if="isPrivate(site)"
+						role="img"
+						class="size-3 shrink-0 text-muted-foreground"
+						:aria-label="$t('diagram.privateSite')"
+					>
+						<title>{{ $t('diagram.privateSite') }}</title>
+					</LockKeyhole>
+					<span class="truncate">{{ site.name }}</span>
 				</button>
 			</li>
 		</ul>
@@ -62,11 +70,14 @@
 </template>
 
 <script setup lang="ts">
+import {LockKeyhole} from '@lucide/vue'
+
 import {Card} from '@/components/ui/card'
 import {useLabels} from '@/composables/useLabels'
 import type {DiagramCard} from '@/helpers/diagram/buildDiagram'
 import type {Target} from '@/helpers/diagram/getHighlight'
 import {PORT_STYLES} from '@/constants/portStyles'
+import {isPrivate} from '@/helpers/ports'
 import {MAX_PORTS} from '@/helpers/diagram/placeDiagram'
 
 import NodeIcon from './NodeIcon.vue'

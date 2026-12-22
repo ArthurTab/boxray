@@ -62,6 +62,17 @@ Each port of `listens` says who can reach it and what the firewall does with it.
 5. `*` needs both versions of IP, and is `limited` if they differ. `::` may be for IPv6 only: nothing if they differ.
 6. With an `Exempt` VPN, a socket on all addresses that is `blocked` becomes `limited`, and one on another address of the machine gets nothing: the VPN may lead there.
 
+### Of domains
+
+A domain has the `reach` of the addresses where its proxy serves it, `Listens` of the route: the widest, over all routes for that name and for wildcards that cover it. A wrong "private" is worse than no answer, so nothing is said when:
+
+- an address is not known, or a file of the configuration is missing or not understood
+- a tunnel publishes the domain, or something on the machine routes to the proxy
+- the proxy only listens on loopback: visitors must come through something else
+- the proxy is in a container that does not publish the port. Else, the address on the machine counts
+
+A proxy on another machine can still lead there, for instance through the VPN.
+
 ## Direction of connections
 
 A connection is seen from both ends. The end whose local port has a listener is the server. Only the client end creates an edge, so clients outside the machine never appear: not the visitors of a site, nor the SSH session used by the scan.

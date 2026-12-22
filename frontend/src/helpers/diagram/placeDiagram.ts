@@ -1,5 +1,7 @@
 import ELK, {type ElkNode, type ElkPort} from 'elkjs/lib/elk.bundled.js'
 
+import {isPrivate} from '@/helpers/ports'
+
 import {SERVICES, type Diagram, type DiagramCard} from './buildDiagram'
 import {getRoundedPath} from './getRoundedPath'
 
@@ -101,7 +103,7 @@ function getWidth({title, ports, sites}: DiagramCard, measure: Measure): number 
 	const needed = Math.max(
 		measure(title, 'title') + 76,
 		measure(portTexts.join('  '), 'small') + (ports.length > MAX_PORTS ? 108 : 78),
-		...sites.map(site => measure(site.name, 'small') + 34),
+		...sites.map(site => measure(site.name, 'small') + (isPrivate(site) ? 52 : 34)),
 	)
 	return Math.ceil(Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, needed)))
 }

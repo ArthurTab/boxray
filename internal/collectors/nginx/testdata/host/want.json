@@ -24,7 +24,14 @@
             "Vantage": ""
           }
         ],
-        "Through": ""
+        "Through": "",
+        "Listens": [
+          {
+            "Host": "*",
+            "Port": 443,
+            "Vantage": ""
+          }
+        ]
       }
     },
     {
@@ -45,7 +52,14 @@
             "Vantage": ""
           }
         ],
-        "Through": ""
+        "Through": "",
+        "Listens": [
+          {
+            "Host": "*",
+            "Port": 443,
+            "Vantage": ""
+          }
+        ]
       }
     },
     {
@@ -66,7 +80,14 @@
             "Vantage": ""
           }
         ],
-        "Through": ""
+        "Through": "",
+        "Listens": [
+          {
+            "Host": "*",
+            "Port": 443,
+            "Vantage": ""
+          }
+        ]
       }
     },
     {
@@ -88,7 +109,14 @@
             "Socket": "/run/php/php-fpm.sock"
           }
         ],
-        "Through": ""
+        "Through": "",
+        "Listens": [
+          {
+            "Host": "*",
+            "Port": 443,
+            "Vantage": ""
+          }
+        ]
       }
     },
     {
@@ -109,7 +137,14 @@
             "Vantage": ""
           }
         ],
-        "Through": ""
+        "Through": "",
+        "Listens": [
+          {
+            "Host": "*",
+            "Port": 443,
+            "Vantage": ""
+          }
+        ]
       }
     },
     {
@@ -124,7 +159,14 @@
         ],
         "Path": "",
         "Upstreams": null,
-        "Through": ""
+        "Through": "",
+        "Listens": [
+          {
+            "Host": "*",
+            "Port": 80,
+            "Vantage": ""
+          }
+        ]
       }
     },
     {
@@ -144,7 +186,14 @@
             "Vantage": ""
           }
         ],
-        "Through": ""
+        "Through": "",
+        "Listens": [
+          {
+            "Host": "*",
+            "Port": 80,
+            "Vantage": ""
+          }
+        ]
       }
     },
     {
@@ -158,7 +207,14 @@
         ],
         "Path": "/x/",
         "Upstreams": [],
-        "Through": ""
+        "Through": "",
+        "Listens": [
+          {
+            "Host": "*",
+            "Port": 80,
+            "Vantage": ""
+          }
+        ]
       }
     },
     {
@@ -172,7 +228,14 @@
         ],
         "Path": "/y/",
         "Upstreams": [],
-        "Through": ""
+        "Through": "",
+        "Listens": [
+          {
+            "Host": "*",
+            "Port": 80,
+            "Vantage": ""
+          }
+        ]
       }
     }
   ],

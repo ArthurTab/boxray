@@ -1,0 +1,94 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "apache2.service"
+        },
+        "Hosts": [
+          "vault.example.com"
+        ],
+        "Path": "/",
+        "Upstreams": [
+          {
+            "Host": "127.0.0.1",
+            "Port": 8082,
+            "Vantage": ""
+          }
+        ],
+        "Through": "",
+        "Listens": [
+          {
+            "Host": "10.8.0.1",
+            "Port": 80,
+            "Vantage": ""
+          }
+        ]
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "apache2.service"
+        },
+        "Hosts": [
+          "wiki.example.com"
+        ],
+        "Path": "",
+        "Upstreams": null,
+        "Through": "",
+        "Listens": [
+          {
+            "Host": "10.8.0.1",
+            "Port": 443,
+            "Vantage": ""
+          }
+        ]
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "apache2.service"
+        },
+        "Hosts": [
+          "example.com"
+        ],
+        "Path": "",
+        "Upstreams": null,
+        "Through": "",
+        "Listens": [
+          {
+            "Host": "*",
+            "Port": 80,
+            "Vantage": ""
+          },
+          {
+            "Host": "::1",
+            "Port": 80,
+            "Vantage": ""
+          }
+        ]
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "apache2.service"
+        },
+        "Hosts": [
+          "unknown.example.com"
+        ],
+        "Path": "",
+        "Upstreams": null,
+        "Through": ""
+      }
+    }
+  ],
+  "diagnostics": null
+}

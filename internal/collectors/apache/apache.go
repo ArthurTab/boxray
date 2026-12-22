@@ -4,9 +4,11 @@ package apache
 import (
 	"context"
 	"errors"
+	"net/netip"
 	"path"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/ArthurTab/boxray/internal/collector"
@@ -59,7 +61,8 @@ type config struct {
 	root      string            // ServerRoot
 	vars      map[string]string // from Define; those of envvars are not known
 	balancers map[string][]string
-	main      vhost // outside any <VirtualHost>
+	listens   []string // the addresses of Listen
+	main      vhost    // outside any <VirtualHost>
 	vhosts    []*vhost
 	bad       bool
 
@@ -74,8 +77,9 @@ type section struct {
 }
 
 type vhost struct {
-	hosts  []string
-	routes []route
+	address string // of <VirtualHost>: several are separated by spaces
+	hosts   []string
+	routes  []route
 }
 
 type route struct {
@@ -146,7 +150,7 @@ func (c *config) open(line string) {
 		s.skip = s.skip || defined == negated
 	case "virtualhost":
 		if !s.skip {
-			c.vhosts = append(c.vhosts, &vhost{})
+			c.vhosts = append(c.vhosts, &vhost{address: s.arg})
 		}
 	}
 	c.sections = append(c.sections, s)
@@ -191,6 +195,7 @@ func (c *config) directive(name string, args []string, depth int) {
 		}
 	case "listen":
 		c.Listen(args[0], 0)
+		c.listens = append(c.listens, args[0])
 	case "serverroot":
 		if path.IsAbs(args[0]) {
 			c.root = args[0]
@@ -255,11 +260,13 @@ func (c *config) proxy(path, target string) {
 
 // finish adds the routes, once all balancers are known.
 func (c *config) finish() {
+	listens := collector.Addresses(c.listens, 0)
 	for _, v := range c.vhosts {
 		slices.Sort(v.hosts)
 		v.hosts = slices.Compact(v.hosts)
 		// Those of the main server apply to every virtual host.
 		routes := slices.Concat(v.routes, c.main.routes)
+		before := len(c.Routes())
 		for _, r := range routes {
 			if c.Full() {
 				return
@@ -269,6 +276,7 @@ func (c *config) finish() {
 		if len(routes) == 0 && len(v.hosts) > 0 {
 			c.Add(fact.Route{Hosts: v.hosts})
 		}
+		c.ServedOn(before, c.addresses(v.address, listens))
 	}
 	// With virtual hosts, the name of the main server is that of the machine, by
 	// custom.
@@ -279,7 +287,42 @@ func (c *config) finish() {
 			}
 			c.Add(fact.Route{Hosts: c.main.hosts, Path: r.path, Upstreams: c.upstreams(r.target)})
 		}
+		c.ServedOn(0, listens)
 	}
+}
+
+// addresses returns where a virtual host answers: on its own address, or on those
+// of Listen that have its port. nil when it is not sure.
+func (c *config) addresses(address string, listens []fact.Endpoint) (found []fact.Endpoint) {
+	if len(listens) == 0 {
+		return nil
+	}
+	for a := range strings.FieldsSeq(address) {
+		name, port := strings.TrimSuffix(a, ":*"), ""
+		if i := strings.LastIndexByte(name, ':'); i >= 0 && !strings.HasSuffix(name, "]") {
+			name, port = name[:i], name[i+1:]
+		}
+		before := len(found)
+		for _, l := range listens {
+			if port != "" && port != strconv.Itoa(int(l.Port)) {
+				continue
+			}
+			if name != "*" && !strings.EqualFold(name, "_default_") {
+				ip, err := netip.ParseAddr(strings.Trim(name, "[]"))
+				if err != nil {
+					return nil
+				}
+				l.Host = ip.String()
+			}
+			if !slices.Contains(found, l) {
+				found = append(found, l)
+			}
+		}
+		if len(found) == before || len(found) > len(listens)*4 {
+			return nil
+		}
+	}
+	return found
 }
 
 // authority matches the part of a URL that says where it goes. What follows can

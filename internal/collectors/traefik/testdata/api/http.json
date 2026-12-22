@@ -22,5 +22,11 @@
     "path": "/api/tcp/services",
     "status": 200,
     "body": "[]"
+  },
+  {
+    "address": "172.20.0.2:8080",
+    "path": "/api/entrypoints",
+    "status": 200,
+    "body": "[{\"address\":\":8080\",\"http\":{\"sanitizePath\":true},\"name\":\"traefik\"},{\"address\":\":80\",\"http\":{\"sanitizePath\":true},\"name\":\"web\"}]"
   }
 ]

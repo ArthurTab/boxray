@@ -23,6 +23,11 @@ function getAccess({address, reach, firewall}: ScanNode['listens'][number]): Acc
 	return reach === 'vpn' || firewall === 'limited' ? 'limited' : 'open'
 }
 
+/** Is a site only for a VPN? "private" is not enough: hosting providers often lead a public address to one. */
+export function isPrivate({attributes}: ScanNode): boolean {
+	return attributes.reach === 'vpn'
+}
+
 /** The ports of a node, once each: "::" and "0.0.0.0" are the same to a reader. */
 export function getPorts(node: ScanNode): Port[] {
 	const found = new Map<string, Access>()

@@ -1,0 +1,85 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "haproxy.service"
+        },
+        "Hosts": [
+          "vault.example.com"
+        ],
+        "Path": "",
+        "Upstreams": [
+          {
+            "Host": "127.0.0.1",
+            "Port": 8082,
+            "Vantage": ""
+          }
+        ],
+        "Through": "",
+        "Listens": [
+          {
+            "Host": "10.8.0.1",
+            "Port": 443,
+            "Vantage": ""
+          }
+        ]
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "haproxy.service"
+        },
+        "Hosts": [
+          "example.com"
+        ],
+        "Path": "",
+        "Upstreams": [
+          {
+            "Host": "127.0.0.1",
+            "Port": 8082,
+            "Vantage": ""
+          }
+        ],
+        "Through": "",
+        "Listens": [
+          {
+            "Host": "*",
+            "Port": 80,
+            "Vantage": ""
+          },
+          {
+            "Host": "::",
+            "Port": 443,
+            "Vantage": ""
+          }
+        ]
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "haproxy.service"
+        },
+        "Hosts": [
+          "unknown.example.com"
+        ],
+        "Path": "",
+        "Upstreams": [
+          {
+            "Host": "127.0.0.1",
+            "Port": 8082,
+            "Vantage": ""
+          }
+        ],
+        "Through": ""
+      }
+    }
+  ],
+  "diagnostics": null
+}

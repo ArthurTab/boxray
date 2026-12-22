@@ -208,6 +208,9 @@ type Route struct {
 	// Through names the network that brings visitors to the proxy without an open
 	// port, such as "cloudflare_tunnel", or "".
 	Through string
+	// Listens are the addresses where the proxy accepts requests for this route:
+	// an IP, or "*". Nil when any of them is not known.
+	Listens []Endpoint `json:",omitempty"`
 }
 
 // Dependency is a declared link, e.g. found in DATABASE_URL.
@@ -437,7 +440,7 @@ Order has no effect on the result.
 | `podman` | Base | `podman inspect`, with the format used for Docker | Of containers that other users run, the files of their storage only give the name, image and PID. For those of root: Podman creates its directories and database the first time it runs, so it is only run if `/run/libpod/alive` shows that it already did since the machine started. Stopped containers are missing until then. `--remote=false` ignores a `CONTAINER_HOST` that points to another machine. |
 | `caddy` | Service | Admin API, then `autosave.json` | FrankenPHP is a Caddy, and read the same way. The admin API of a container is not reachable from the host. With several Caddys, only the one that listens on port 2019 is asked. `caddy adapt` is not used: it runs a program of the target, with another environment than that of the server. A custom `XDG_CONFIG_HOME` or admin address is missed. |
 | `nginx` | Service | Config files, following `include` | The files of Nginx Proxy Manager are found like any others; those of the LinuxServer images, such as SWAG, are under `/config`. `nginx -T` is not used: it runs the config test, which can touch log files. `upstream` blocks and variables with a single static value are resolved, `map` is not. |
-| `traefik` | Service | API on port 8080, else its files and the labels of containers | Never asks for `/api/rawdata`, which holds password hashes. Without the API, files are found from `/etc/traefik/traefik.yml`. When the main configuration is in arguments, those under `/etc/traefik`, `/traefik/dynamic` and `/dynamic` are taken: this suits Coolify and Dokploy. Files that are Go templates are only read if they are valid as they are. `exposedByDefault` is not used: routes of containers without `traefik.enable` come with a diagnostic. Without a port in the labels, the lowest one that the image declares is used, as Traefik does. |
+| `traefik` | Service | API on port 8080, else its files and the labels of containers | Where a site is served is only known from the API. Never asks for `/api/rawdata`, which holds password hashes. Without the API, files are found from `/etc/traefik/traefik.yml`. When the main configuration is in arguments, those under `/etc/traefik`, `/traefik/dynamic` and `/dynamic` are taken: this suits Coolify and Dokploy. Files that are Go templates are only read if they are valid as they are. `exposedByDefault` is not used: routes of containers without `traefik.enable` come with a diagnostic. Without a port in the labels, the lowest one that the image declares is used, as Traefik does. |
 | `apache` | Service | Vhosts, `ProxyPass`, `ProxyPassMatch`, `RewriteRule [P]`, balancers | Debian, RHEL, Alpine and official image layouts differ. `IfModule` is assumed true. |
 | `haproxy` | Service | `haproxy.cfg` and `conf.d` | Resolves `use_backend` and `default_backend`; ACLs on the `Host` header or TLS name give the hosts. Map files are not read. |
 | `phpfpm` | Service | Files of pools | Only `listen` is read: pools also set variables, with passwords. Which pool gets a request does not matter, as all are one program. A web server in another container that shares the socket is not linked. |

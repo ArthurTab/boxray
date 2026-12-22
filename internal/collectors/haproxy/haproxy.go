@@ -46,6 +46,7 @@ type section struct {
 	uses     []use
 	fallback string // default_backend
 	servers  []fact.Endpoint
+	binds    []string // addresses, "" for one that is not understood
 }
 
 // acl gathers the lines that share a name: any of them is enough.
@@ -104,6 +105,10 @@ func parse(data []byte, p *collector.Proxy) {
 			if len(w) > 1 && s.frontend {
 				for a := range strings.SplitSeq(w[1], ",") {
 					p.Listen(address(a), 0)
+					if slices.Contains(w, "interface") {
+						a = ""
+					}
+					s.binds = append(s.binds, address(a))
 				}
 			}
 		case "acl":
@@ -148,37 +153,43 @@ func parse(data []byte, p *collector.Proxy) {
 		if !s.frontend {
 			continue
 		}
-		if len(s.servers) > 0 {
-			p.Add(fact.Route{Upstreams: s.servers})
+		s.addRoutes(backends, p)
+	}
+}
+
+func (s *section) addRoutes(backends map[string]*section, p *collector.Proxy) {
+	before := len(p.Routes())
+	defer func() { p.ServedOn(before, collector.Addresses(s.binds, 0)) }()
+	if len(s.servers) > 0 {
+		p.Add(fact.Route{Upstreams: s.servers})
+	}
+	if s.fallback != "" {
+		s.uses = append(s.uses, use{backend: s.fallback})
+	}
+	for _, u := range s.uses {
+		if p.Full() {
+			return
 		}
-		if s.fallback != "" {
-			s.uses = append(s.uses, use{backend: s.fallback})
+		if u.backend == "" {
+			if hosts, path := s.match(u, p); len(hosts) > 0 {
+				p.Add(fact.Route{Hosts: hosts, Path: path})
+			}
+			continue
 		}
-		for _, u := range s.uses {
-			if p.Full() {
-				return
-			}
-			if u.backend == "" {
-				if hosts, path := s.match(u, p); len(hosts) > 0 {
-					p.Add(fact.Route{Hosts: hosts, Path: path})
-				}
-				continue
-			}
-			b := backends[u.backend]
-			if b == nil {
-				p.Unresolved() // %[req.hdr(host),map(...)]
-				continue
-			}
-			hosts, path := s.match(u, p)
-			// Cloned: the caller of parse modifies the upstreams of each route.
-			p.Add(fact.Route{Hosts: hosts, Path: path, Upstreams: append([]fact.Endpoint{}, b.servers...)})
+		b := backends[u.backend]
+		if b == nil {
+			p.Unresolved() // %[req.hdr(host),map(...)]
+			continue
 		}
+		hosts, path := s.match(u, p)
+		// Cloned: the caller of parse modifies the upstreams of each route.
+		p.Add(fact.Route{Hosts: hosts, Path: path, Upstreams: append([]fact.Endpoint{}, b.servers...)})
 	}
 }
 
 // address removes what HAProxy accepts before a network address.
 func address(s string) string {
-	for _, prefix := range []string{"ipv4@", "ipv6@", "tcp4@", "tcp6@", "tcp@"} {
+	for _, prefix := range []string{"ipv4@", "ipv6@", "tcp4@", "tcp6@", "tcp@", "quic4@", "quic6@"} {
 		s = strings.TrimPrefix(s, prefix)
 	}
 	return strings.Replace(s, "unix@", "unix:/", 1)
