@@ -87,7 +87,7 @@ Without administrator rights the scan works, but misses parts of the machine and
 | **Jobs** | cron |
 | **Network** | Listening ports, who can reach them, open connections, UFW rules |
 | **Without an open port** | Cloudflare Tunnel, Tailscale serve and funnel |
-| **Platforms** | Coolify projects, environments and resources |
+| **Platforms** | Coolify projects, environments and resources; what Dokploy, CapRover, Dokku, CasaOS and Portainer deployed |
 
 Links come from three places: configurations, connections that are open during the scan, and the addresses in environment variables such as `DATABASE_URL`. Select anything in the diagram to see how boxray knows about it.
 

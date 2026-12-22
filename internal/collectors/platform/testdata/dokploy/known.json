@@ -1,0 +1,93 @@
+[
+  {
+    "Container": {
+      "ID": "0404040404040404040404040404040404040404040404040404040404040404",
+      "Name": "dokploy.1.x",
+      "Image": "dokploy/dokploy:v0.26.0",
+      "Runtime": "docker",
+      "State": "running",
+      "PID": 4,
+      "Labels": {
+        "com.docker.swarm.service.name": "dokploy"
+      },
+      "Networks": [
+        {
+          "Name": "dokploy-network"
+        }
+      ]
+    }
+  },
+  {
+    "Container": {
+      "ID": "0505050505050505050505050505050505050505050505050505050505050505",
+      "Name": "dokploy-postgres.1.x",
+      "Image": "postgres:16",
+      "Runtime": "docker",
+      "State": "running",
+      "PID": 5,
+      "Labels": {
+        "com.docker.swarm.service.name": "dokploy-postgres"
+      },
+      "Networks": [
+        {
+          "Name": "dokploy-network"
+        }
+      ]
+    }
+  },
+  {
+    "Container": {
+      "ID": "0606060606060606060606060606060606060606060606060606060606060606",
+      "Name": "shop-web-a1b2c3.1.y",
+      "Image": "shop-web-a1b2c3:latest",
+      "Runtime": "docker",
+      "State": "running",
+      "PID": 6,
+      "Labels": {
+        "com.docker.swarm.service.name": "shop-web-a1b2c3"
+      },
+      "Networks": [
+        {
+          "Name": "dokploy-network"
+        }
+      ]
+    }
+  },
+  {
+    "Container": {
+      "ID": "0707070707070707070707070707070707070707070707070707070707070707",
+      "Name": "other.1.z",
+      "Image": "redis",
+      "Runtime": "docker",
+      "State": "running",
+      "PID": 7,
+      "Labels": {
+        "com.docker.swarm.service.name": "other"
+      },
+      "Networks": [
+        {
+          "Name": "ingress"
+        }
+      ]
+    }
+  },
+  {
+    "Container": {
+      "ID": "0808080808080808080808080808080808080808080808080808080808080808",
+      "Name": "blog-app-1",
+      "Image": "ghost:5",
+      "Runtime": "docker",
+      "State": "running",
+      "PID": 8,
+      "Labels": {
+        "com.docker.compose.project.working_dir": "/etc/dokploy/compose/blog-x1y2/code"
+      },
+      "Networks": [
+        {
+          "Name": "dokploy-network"
+        }
+      ],
+      "Project": "blog-x1y2"
+    }
+  }
+]

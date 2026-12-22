@@ -1,0 +1,25 @@
+{
+  "status": "partial",
+  "facts": [
+    {
+      "Deployment": {
+        "At": {
+          "Kind": "container",
+          "ID": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        "By": "dokku",
+        "Project": "",
+        "Environment": "",
+        "Resource": "blog",
+        "Type": "application"
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "parse_error",
+      "Message": "some labels of containers do not look like names and were ignored"
+    }
+  ]
+}

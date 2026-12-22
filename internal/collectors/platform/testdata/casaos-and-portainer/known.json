@@ -1,0 +1,75 @@
+[
+  {
+    "Container": {
+      "ID": "1313131313131313131313131313131313131313131313131313131313131313",
+      "Name": "portainer",
+      "Image": "docker.io/portainer/portainer-ce:lts@sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "Runtime": "docker",
+      "State": "running",
+      "PID": 13,
+      "Labels": {},
+      "Networks": []
+    }
+  },
+  {
+    "Container": {
+      "ID": "1414141414141414141414141414141414141414141414141414141414141414",
+      "Name": "jellyfin",
+      "Image": "linuxserver/jellyfin:10",
+      "Runtime": "docker",
+      "State": "running",
+      "PID": 14,
+      "Labels": {
+        "com.docker.compose.project.working_dir": "/var/lib/casaos/apps/jellyfin"
+      },
+      "Networks": [],
+      "Project": "jellyfin"
+    }
+  },
+  {
+    "Container": {
+      "ID": "1515151515151515151515151515151515151515151515151515151515151515",
+      "Name": "media-db-1",
+      "Image": "postgres:17",
+      "Runtime": "docker",
+      "State": "running",
+      "PID": 15,
+      "Labels": {
+        "com.docker.compose.project.working_dir": "/data/compose/12"
+      },
+      "Networks": [],
+      "Project": "media"
+    }
+  },
+  {
+    "Container": {
+      "ID": "1616161616161616161616161616161616161616161616161616161616161616",
+      "Name": "mine",
+      "Image": "x",
+      "Runtime": "docker",
+      "State": "running",
+      "PID": 16,
+      "Labels": {
+        "com.docker.compose.project.working_dir": "/srv/mine"
+      },
+      "Networks": [],
+      "Project": "mine"
+    }
+  },
+  {
+    "Container": {
+      "ID": "1717171717171717171717171717171717171717171717171717171717171717",
+      "Name": "shared",
+      "Image": "y",
+      "Runtime": "docker",
+      "State": "running",
+      "PID": 17,
+      "Labels": {
+        "coolify.managed": "true",
+        "com.docker.compose.project.working_dir": "/data/compose/4"
+      },
+      "Networks": [],
+      "Project": "z"
+    }
+  }
+]

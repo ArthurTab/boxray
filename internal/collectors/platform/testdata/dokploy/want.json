@@ -1,0 +1,32 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Deployment": {
+        "At": {
+          "Kind": "container",
+          "ID": "0606060606060606060606060606060606060606060606060606060606060606"
+        },
+        "By": "dokploy",
+        "Project": "",
+        "Environment": "",
+        "Resource": "shop-web-a1b2c3",
+        "Type": "application"
+      }
+    },
+    {
+      "Deployment": {
+        "At": {
+          "Kind": "container",
+          "ID": "0808080808080808080808080808080808080808080808080808080808080808"
+        },
+        "By": "dokploy",
+        "Project": "",
+        "Environment": "",
+        "Resource": "blog-x1y2",
+        "Type": "compose"
+      }
+    }
+  ],
+  "diagnostics": null
+}

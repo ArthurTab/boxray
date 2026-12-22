@@ -1,0 +1,30 @@
+[
+  {
+    "Container": {
+      "ID": "0909090909090909090909090909090909090909090909090909090909090909",
+      "Name": "captain-captain.1.x",
+      "Image": "caprover/caprover:1.14.0",
+      "Runtime": "docker",
+      "State": "running",
+      "PID": 9,
+      "Labels": {
+        "com.docker.swarm.service.name": "captain-captain"
+      },
+      "Networks": []
+    }
+  },
+  {
+    "Container": {
+      "ID": "1010101010101010101010101010101010101010101010101010101010101010",
+      "Name": "srv-captain--blog.1.y",
+      "Image": "img-captain-blog:3",
+      "Runtime": "docker",
+      "State": "running",
+      "PID": 10,
+      "Labels": {
+        "com.docker.swarm.service.name": "srv-captain--blog"
+      },
+      "Networks": []
+    }
+  }
+]

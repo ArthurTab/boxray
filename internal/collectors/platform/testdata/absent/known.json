@@ -1,0 +1,43 @@
+[
+  {
+    "Container": {
+      "ID": "0101010101010101010101010101010101010101010101010101010101010101",
+      "Name": "web",
+      "Image": "nginx:1",
+      "Runtime": "docker",
+      "State": "running",
+      "PID": 1,
+      "Labels": {},
+      "Networks": []
+    }
+  },
+  {
+    "Container": {
+      "ID": "0202020202020202020202020202020202020202020202020202020202020202",
+      "Name": "a",
+      "Image": "nginx",
+      "Runtime": "docker",
+      "State": "running",
+      "PID": 2,
+      "Labels": {
+        "com.docker.compose.project.working_dir": "/data/compose/3"
+      },
+      "Networks": [],
+      "Project": "a"
+    }
+  },
+  {
+    "Container": {
+      "ID": "0303030303030303030303030303030303030303030303030303030303030303",
+      "Name": "b",
+      "Image": "nginx",
+      "Runtime": "docker",
+      "State": "running",
+      "PID": 3,
+      "Labels": {
+        "com.docker.swarm.service.name": "srv-captain--x"
+      },
+      "Networks": []
+    }
+  }
+]

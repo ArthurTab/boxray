@@ -1,0 +1,32 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Deployment": {
+        "At": {
+          "Kind": "container",
+          "ID": "1414141414141414141414141414141414141414141414141414141414141414"
+        },
+        "By": "casaos",
+        "Project": "",
+        "Environment": "",
+        "Resource": "jellyfin",
+        "Type": "application"
+      }
+    },
+    {
+      "Deployment": {
+        "At": {
+          "Kind": "container",
+          "ID": "1515151515151515151515151515151515151515151515151515151515151515"
+        },
+        "By": "portainer",
+        "Project": "",
+        "Environment": "",
+        "Resource": "media",
+        "Type": "stack"
+      }
+    }
+  ],
+  "diagnostics": null
+}

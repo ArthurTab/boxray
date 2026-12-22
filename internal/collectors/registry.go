@@ -12,6 +12,7 @@ import (
 	"github.com/ArthurTab/boxray/internal/collectors/docker"
 	"github.com/ArthurTab/boxray/internal/collectors/haproxy"
 	"github.com/ArthurTab/boxray/internal/collectors/nginx"
+	"github.com/ArthurTab/boxray/internal/collectors/platform"
 	"github.com/ArthurTab/boxray/internal/collectors/podman"
 	"github.com/ArthurTab/boxray/internal/collectors/process"
 	"github.com/ArthurTab/boxray/internal/collectors/socket"
@@ -40,5 +41,6 @@ func All() []collector.Collector {
 		tailscale.New(),
 		coolify.New(),
 		ufw.New(),
+		platform.New(),
 	}
 }

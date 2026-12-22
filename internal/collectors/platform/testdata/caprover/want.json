@@ -1,0 +1,19 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Deployment": {
+        "At": {
+          "Kind": "container",
+          "ID": "1010101010101010101010101010101010101010101010101010101010101010"
+        },
+        "By": "caprover",
+        "Project": "",
+        "Environment": "",
+        "Resource": "blog",
+        "Type": "application"
+      }
+    }
+  ],
+  "diagnostics": null
+}
