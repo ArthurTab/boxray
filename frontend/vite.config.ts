@@ -1,5 +1,6 @@
 import {fileURLToPath, URL} from 'node:url'
 
+import tailwindcss from '@tailwindcss/vite'
 import vue from '@vitejs/plugin-vue'
 import {viteSingleFile} from 'vite-plugin-singlefile'
 import {defineConfig} from 'vitest/config'
@@ -10,7 +11,7 @@ const boxray = process.env.BOXRAY_URL
 export default defineConfig({
 	// One file with everything inside: embed.go embeds it, and it also works when
 	// opened from a disk or put on any web server.
-	plugins: [vue(), viteSingleFile()],
+	plugins: [tailwindcss(), vue(), viteSingleFile()],
 	define: {
 		__VUE_OPTIONS_API__: false,
 		__VUE_I18N_FULL_INSTALL__: true,

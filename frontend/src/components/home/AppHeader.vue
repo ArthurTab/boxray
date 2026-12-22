@@ -1,30 +1,41 @@
 <template>
-	<header>
-		<h1>{{ scan.host.name }}</h1>
-		<p class="has-text-light">
+	<header class="flex flex-wrap items-center gap-x-3 gap-y-2 border-b bg-card px-5 py-3">
+		<h1 class="text-xl font-semibold wrap-anywhere">
+			{{ scan.host.name }}
+		</h1>
+		<p class="me-auto text-sm text-muted-foreground">
 			{{ date }}
 		</p>
-		<BaseButton
-			class="not-drawn"
+		<Button
+			variant="outline"
 			@click="$router.push({name: 'notDrawn'})"
 		>
-			<template v-if="serious > 0">
-				<strong>{{ $t('header.toLookAt', {n: serious}) }}</strong>,
-			</template>
+			<Badge
+				v-if="serious > 0"
+				variant="destructive"
+			>
+				{{ $t('header.toLookAt', {n: serious}) }}
+			</Badge>
 			{{ $t('header.notDrawn', {n: hidden}) }}
-		</BaseButton>
-		<BaseButton @click="pickFile()">
+		</Button>
+		<Button
+			variant="outline"
+			@click="pickFile()"
+		>
+			<FolderOpen />
 			{{ $t('header.openAnother') }}
-		</BaseButton>
+		</Button>
 	</header>
 </template>
 
 <script setup lang="ts">
+import {FolderOpen} from '@lucide/vue'
 import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 
 import type {Scan} from '@/client/scan'
-import BaseButton from '@/components/base/BaseButton.vue'
+import {Badge} from '@/components/ui/badge'
+import {Button} from '@/components/ui/button'
 import {useFilePicker} from '@/composables/useFilePicker'
 
 const props = defineProps<{
@@ -46,29 +57,3 @@ const date = computed(() => {
 	return new Intl.DateTimeFormat(locale.value, {dateStyle: 'medium', timeStyle: 'short'}).format(started)
 })
 </script>
-
-<style scoped>
-header {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 0.5rem 0.75rem;
-	padding: 0.75rem 1.25rem;
-	border-block-end: 1px solid var(--border);
-	background: var(--surface);
-}
-
-h1 {
-	font-size: 1.375rem;
-	overflow-wrap: anywhere;
-}
-
-.not-drawn {
-	margin-inline-start: auto;
-}
-
-strong {
-	color: var(--danger);
-	font-weight: 600;
-}
-</style>

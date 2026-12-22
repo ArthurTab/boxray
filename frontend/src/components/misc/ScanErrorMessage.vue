@@ -1,24 +1,21 @@
 <template>
-	<p
+	<Alert
 		v-if="scanStore.error"
-		class="error"
-		role="alert"
+		variant="destructive"
+		class="w-auto"
 	>
-		{{ $t(`import.errors.${scanStore.error.code}`, {version: scanStore.error.version}) }}
-	</p>
+		<CircleAlert />
+		<AlertDescription>
+			{{ $t(`import.errors.${scanStore.error.code}`, {version: scanStore.error.version}) }}
+		</AlertDescription>
+	</Alert>
 </template>
 
 <script setup lang="ts">
+import {CircleAlert} from '@lucide/vue'
+
+import {Alert, AlertDescription} from '@/components/ui/alert'
 import {useScanStore} from '@/stores/scan'
 
 const scanStore = useScanStore()
 </script>
-
-<style scoped>
-.error {
-	padding: 0.6rem 0.9rem;
-	border: 1px solid var(--danger);
-	border-radius: 8px;
-	color: var(--danger);
-}
-</style>

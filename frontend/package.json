@@ -19,9 +19,16 @@
   },
   "dependencies": {
     "@fontsource-variable/instrument-sans": "5.3.1",
+    "@lucide/vue": "1.94.0",
+    "@vueuse/core": "15.1.0",
+    "class-variance-authority": "0.7.1",
+    "cn": "^0.5.2",
     "elkjs": "0.12.2",
     "pinia": "4.1.1",
+    "reka-ui": "2.12.0",
     "simple-icons": "16.41.0",
+    "tailwindcss": "4.3.5",
+    "tw-animate-css": "1.5.0",
     "vue": "3.5.48",
     "vue-i18n": "11.5.3",
     "vue-router": "5.7.6"
@@ -29,6 +36,7 @@
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.66.1",
+    "@tailwindcss/vite": "4.3.5",
     "@types/node": "26.6.12",
     "@vitejs/plugin-vue": "6.1.2",
     "@vue/eslint-config-typescript": "14.9.0",

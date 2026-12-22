@@ -35,7 +35,7 @@ test('shows the diagram, and text of the scan stays text', async ({page, boxray}
 	await page.goto(await boxray(FIXTURE))
 	await expect(page.getByRole('heading', {name: 'testhost'})).toBeVisible()
 	await expect(page.getByRole('heading', {name: 'myapp'})).toBeVisible()
-	await expect(page.locator('article')).toHaveCount(9)
+	await expect(page.locator('[data-slot=card]')).toHaveCount(9)
 	await expect(page.getByText('<img src=x onerror=alert(1)>')).toBeVisible()
 	await expect(page.locator('img')).toHaveCount(0)
 })
@@ -43,7 +43,7 @@ test('shows the diagram, and text of the scan stays text', async ({page, boxray}
 test('points out the way of a site', async ({page, boxray}) => {
 	await page.goto(await boxray(FIXTURE))
 	await page.getByRole('button', {name: 'app.example.com'}).hover()
-	await expect(page.locator('article.is-lit .title')).toHaveText(['caddy', 'web', 'api', 'db'])
+	await expect(page.locator('[data-slot=card][data-lit] [data-slot=diagram-card-title]')).toHaveText(['caddy', 'web', 'api', 'db'])
 })
 
 test('opens panels that "back" and a reload respect', async ({page, boxray}) => {

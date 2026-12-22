@@ -1,48 +1,56 @@
 <template>
-	<article
-		class="card"
-		:class="{'is-broken': card.trouble, 'is-idle': card.idle}"
+	<!-- The sizes must agree with helpers/diagram/placeDiagram.ts. -->
+	<Card
+		class="gap-0 border-[1.5px] py-0 shadow-xs"
+		:class="{'border-destructive': card.trouble, 'border-dashed': card.idle}"
 	>
 		<button
 			type="button"
-			class="main"
+			class="flex h-[53px] w-full shrink-0 items-center gap-2.5 rounded-xl ps-2 pe-3 text-start hover:bg-accent"
 			:title="`${getKindLabel(card.node.kind)} ${card.node.name}`"
 			v-bind="pointing()"
 			@click="$emit('select', card.node.id)"
 		>
 			<NodeIcon :node="card.node" />
-			<span class="texts">
-				<span class="title">{{ card.title }}</span>
+			<span class="grid min-w-0 leading-tight">
+				<span
+					data-slot="diagram-card-title"
+					class="truncate text-[15px] font-semibold"
+				>{{ card.title }}</span>
 				<span
 					v-if="card.trouble"
-					class="small trouble"
+					class="text-[13px] font-semibold whitespace-nowrap text-destructive"
 				>{{ $t(`diagram.trouble.${card.trouble}`) }}</span>
 				<span
 					v-else-if="card.idle"
-					class="small"
+					class="text-[13px] text-muted-foreground"
 				>{{ card.node.state }}</span>
 				<span
 					v-else-if="card.ports.length > 0"
-					class="small"
+					class="flex gap-2 text-[13px] whitespace-nowrap text-muted-foreground"
 				>
 					<span
 						v-for="port in card.ports.slice(0, MAX_PORTS)"
 						:key="port.text"
-						:class="{'is-open-port': port.open}"
+						:class="{'font-semibold text-open': port.open}"
 						:title="port.open ? $t('diagram.openPort') : $t('diagram.localPort')"
 					>{{ port.text }}</span>
 					<span v-if="card.ports.length > MAX_PORTS">+{{ card.ports.length - MAX_PORTS }}</span>
 				</span>
 			</span>
 		</button>
-		<ul v-if="card.sites.length > 0">
+		<ul
+			v-if="card.sites.length > 0"
+			class="border-t px-1"
+		>
 			<li
 				v-for="site in card.sites"
 				:key="site.id"
+				class="h-[30px] py-px"
 			>
 				<button
 					type="button"
-					class="site"
+					class="size-full truncate rounded-md px-2 text-end text-[13px] hover:bg-accent"
 					v-bind="pointing(site.id)"
 					@click="$emit('select', site.id)"
 				>
@@ -50,10 +58,11 @@
 				</button>
 			</li>
 		</ul>
-	</article>
+	</Card>
 </template>
 
 <script setup lang="ts">
+import {Card} from '@/components/ui/card'
 import {useLabels} from '@/composables/useLabels'
 import type {DiagramCard} from '@/helpers/diagram/buildDiagram'
 import type {Target} from '@/helpers/diagram/getHighlight'
@@ -89,88 +98,3 @@ function pointing(site?: string) {
 	}
 }
 </script>
-
-<style scoped>
-/* The heights must agree with helpers/diagram/placeDiagram.ts. */
-.card {
-	display: flex;
-	flex-direction: column;
-	border: 1.5px solid var(--border);
-	border-radius: 12px;
-	background: var(--surface);
-}
-
-.is-idle {
-	border-style: dashed;
-}
-
-.is-broken {
-	border-color: var(--danger);
-}
-
-.main,
-.site {
-	inline-size: 100%;
-	border: 0;
-	background: none;
-
-	&:hover {
-		background: var(--hover);
-	}
-}
-
-.main {
-	display: flex;
-	flex: none;
-	align-items: center;
-	gap: 10px;
-	block-size: 53px;
-	padding-inline: 9px 12px;
-	border-radius: 11px;
-	text-align: start;
-}
-
-.texts {
-	display: grid;
-	min-inline-size: 0;
-	line-height: 1.3;
-}
-
-.title {
-	overflow: hidden;
-	font-size: 15px;
-	font-weight: 600;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-.small {
-	display: flex;
-	gap: 8px;
-	color: var(--text-light);
-	font-size: 13px;
-	white-space: nowrap;
-}
-
-.trouble {
-	color: var(--danger);
-	font-weight: 600;
-}
-
-ul {
-	padding-inline: 4px;
-	border-block-start: 1px solid var(--border);
-}
-
-.site {
-	overflow: hidden;
-	block-size: 28px;
-	margin-block: 1px;
-	padding-inline: 9px;
-	border-radius: 7px;
-	font-size: 13px;
-	text-align: end;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-</style>

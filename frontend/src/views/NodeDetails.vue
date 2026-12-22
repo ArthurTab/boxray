@@ -4,44 +4,60 @@
 		:title="getShortName(node)"
 		@close="$router.push({name: 'home'})"
 	>
-		<p class="has-text-light kind">
-			{{ getKindLabel(node.kind) }}
-		</p>
-		<p v-if="url">
-			<a
-				:href="url"
-				target="_blank"
-				rel="noreferrer noopener"
-			>{{ $t('node.open', {url}) }}</a>
-		</p>
-		<dl v-if="facts.length > 0">
+		<template #subtitle>
+			<Badge variant="secondary">
+				{{ getKindLabel(node.kind) }}
+			</Badge>
+		</template>
+		<Button
+			v-if="url"
+			as="a"
+			variant="outline"
+			:href="url"
+			target="_blank"
+			rel="noreferrer noopener"
+		>
+			<ExternalLink />
+			{{ $t('node.open', {url: node.name}) }}
+		</Button>
+		<dl
+			v-if="facts.length > 0"
+			class="grid gap-2 text-sm"
+		>
 			<div
 				v-for="[label, value] in facts"
 				:key="label"
+				class="grid grid-cols-[6rem_1fr] gap-3"
 			>
-				<dt class="has-text-light">
+				<dt class="text-muted-foreground">
 					{{ label }}
 				</dt>
-				<dd>{{ value }}</dd>
+				<dd class="wrap-anywhere">
+					{{ value }}
+				</dd>
 			</div>
 		</dl>
 		<section
 			v-for="group in links"
 			:key="group.label"
 		>
-			<h3>{{ group.label }}</h3>
+			<h3 class="font-semibold">
+				{{ group.label }}
+			</h3>
 			<ul>
 				<li
 					v-for="{edge, other} in group.links"
 					:key="edge.id"
+					class="mt-2"
 				>
-					<BaseButton
-						variant="text"
+					<Button
+						variant="link"
+						class="h-auto p-0 text-start wrap-anywhere whitespace-normal"
 						@click="$router.push({name: 'node.details', params: {id: other.id}})"
 					>
 						{{ getShortName(other) }}
-					</BaseButton>
-					<p class="has-text-light reason">
+					</Button>
+					<p class="text-sm wrap-anywhere text-muted-foreground">
 						{{ getReason(edge) }}
 					</p>
 				</li>
@@ -51,12 +67,14 @@
 </template>
 
 <script setup lang="ts">
+import {ExternalLink} from '@lucide/vue'
 import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 
 import type {ScanEdge, ScanNode} from '@/client/scan'
-import BaseButton from '@/components/base/BaseButton.vue'
 import SidePanel from '@/components/misc/SidePanel.vue'
+import {Badge} from '@/components/ui/badge'
+import {Button} from '@/components/ui/button'
 import {useLabels} from '@/composables/useLabels'
 import {getSiteUrl} from '@/helpers/getSiteUrl'
 import {getShortName} from '@/helpers/names'
@@ -112,34 +130,3 @@ function getReason({confidence, evidence}: ScanEdge): string {
 	return [getConfidenceLabel(confidence), details].filter(Boolean).join(': ')
 }
 </script>
-
-<style scoped>
-.kind {
-	margin-block-start: -1rem;
-}
-
-dl {
-	display: grid;
-	gap: 0.5rem;
-
-	div {
-		display: grid;
-		grid-template-columns: 6rem 1fr;
-		gap: 0.75rem;
-	}
-}
-
-a,
-dd,
-.reason {
-	overflow-wrap: anywhere;
-}
-
-li {
-	margin-block-start: 0.6rem;
-}
-
-.reason {
-	font-size: 0.9rem;
-}
-</style>

@@ -5,7 +5,7 @@
 			:serious="scanStore.problems.filter(problem => problem.serious).length"
 			:hidden="scanStore.diagram.hidden.length"
 		/>
-		<ScanErrorMessage class="error" />
+		<ScanErrorMessage class="mx-5 my-3" />
 		<DiagramCanvas
 			:diagram="scanStore.diagram"
 			@select="$router.push({name: 'node.details', params: {id: $event}})"
@@ -24,9 +24,3 @@ import {useScanStore} from '@/stores/scan'
 
 const scanStore = useScanStore()
 </script>
-
-<style scoped>
-.error {
-	margin: 0.75rem 1.25rem;
-}
-</style>

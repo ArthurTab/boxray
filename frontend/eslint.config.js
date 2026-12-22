@@ -3,7 +3,8 @@ import vueTsEslintConfig from '@vue/eslint-config-typescript'
 import pluginVue from 'eslint-plugin-vue'
 
 export default [
-	{ignores: ['dist/**', 'src/client/generated/**', 'test-results/**']},
+	// components/ui comes from the shadcn-vue command, in its own style.
+	{ignores: ['dist/**', 'src/components/ui/**', 'src/client/generated/**', 'test-results/**']},
 	js.configs.recommended,
 	...pluginVue.configs['flat/recommended'],
 	...vueTsEslintConfig(),

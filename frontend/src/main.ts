@@ -1,8 +1,7 @@
 import '@fontsource-variable/instrument-sans'
 import {createApp} from 'vue'
 
-import '@/styles/theme.css'
-import '@/styles/global.css'
+import '@/styles/main.css'
 
 import App from './App.vue'
 import {i18n} from './i18n'

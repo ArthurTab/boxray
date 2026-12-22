@@ -1,7 +1,7 @@
 <template>
 	<div
-		class="app"
-		:class="{'is-dropping': isDropping}"
+		class="flex h-dvh flex-col data-dropping:outline-4 data-dropping:-outline-offset-8 data-dropping:outline-ring data-dropping:outline-dashed"
+		:data-dropping="isDropping || undefined"
 		@dragover.prevent="isDropping = true"
 		@dragleave.self="isDropping = false"
 		@drop.prevent="onDrop"
@@ -31,16 +31,3 @@ function onDrop(event: DragEvent) {
 	openFile(event.dataTransfer?.files[0])
 }
 </script>
-
-<style scoped>
-.app {
-	display: flex;
-	flex-direction: column;
-	block-size: 100dvh;
-}
-
-.is-dropping {
-	outline: 4px dashed var(--primary);
-	outline-offset: -8px;
-}
-</style>

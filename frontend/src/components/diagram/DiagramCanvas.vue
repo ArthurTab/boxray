@@ -1,7 +1,7 @@
 <template>
 	<main
 		ref="frame"
-		class="frame"
+		class="relative min-h-0 flex-1 cursor-grab touch-none overflow-hidden bg-muted/60 bg-[radial-gradient(var(--border)_1px,transparent_1.5px)] bg-size-[22px_22px] select-none active:cursor-grabbing"
 		:aria-label="$t('diagram.label')"
 		@wheel.prevent="onWheel"
 		@pointerdown="onPointerDown"
@@ -9,25 +9,28 @@
 	>
 		<p
 			v-if="failed || diagram.cards.size === 0"
-			class="message has-text-light"
+			class="p-8 text-muted-foreground"
 		>
 			{{ failed ? $t('diagram.failed') : $t('diagram.empty') }}
 		</p>
 		<div
 			v-if="shown"
-			class="sheet"
-			:class="{'is-pointing': highlight}"
+			class="group/sheet absolute origin-top-left [--group:var(--muted-foreground)]"
+			:data-pointing="highlight ? true : undefined"
 			:style="{inlineSize: `${shown.placed.width}px`, blockSize: `${shown.placed.height}px`, transform}"
 		>
 			<section
 				v-for="group in shown.diagram.groups"
 				:key="group.id"
-				class="group"
+				class="absolute rounded-2xl border-[1.5px] border-group/45 bg-group/8"
 				:style="[getBoxStyle(group.id), getColorStyle(group.id)]"
 			>
-				<h2>{{ group.title ?? $t('diagram.services') }}</h2>
+				<h2 class="px-4.5 py-3 text-[15px] font-semibold text-[color-mix(in_oklab,var(--group)_75%,var(--foreground))]">
+					{{ group.title ?? $t('diagram.services') }}
+				</h2>
 			</section>
 			<svg
+				class="pointer-events-none absolute inset-0 overflow-visible"
 				:width="shown.placed.width"
 				:height="shown.placed.height"
 				aria-hidden="true"
@@ -36,15 +39,16 @@
 					v-for="line in shown.diagram.lines"
 					:key="line.id"
 					:d="shown.placed.paths.get(line.id)"
-					:class="{'is-lit': highlight?.lines.has(line.id)}"
+					class="fill-none stroke-group stroke-2 transition-opacity group-data-pointing/sheet:not-data-lit:opacity-10 data-lit:stroke-3"
+					:data-lit="highlight?.lines.has(line.id) || undefined"
 					:style="getColorStyle(shown.diagram.cards.get(line.to)?.group) ?? getColorStyle(shown.diagram.cards.get(line.from)?.group)"
 				/>
 			</svg>
 			<DiagramCard
 				v-for="[id, card] in shown.diagram.cards"
 				:key="id"
-				class="card"
-				:class="{'is-lit': highlight?.cards.has(id)}"
+				class="absolute transition-opacity group-data-pointing/sheet:not-data-lit:opacity-30 data-lit:border-group"
+				:data-lit="highlight?.cards.has(id) || undefined"
 				:style="[getBoxStyle(id), getColorStyle(card.group)]"
 				:card="card"
 				@point="target = $event"
@@ -53,7 +57,7 @@
 			/>
 		</div>
 		<DiagramTools
-			class="tools"
+			class="absolute end-4 bottom-4"
 			@pointerdown.stop
 			@zoom="zoomBy($event)"
 			@fit="fit()"
@@ -103,7 +107,7 @@ const hues = computed(() => new Map(
 /** A line has the colour of the frame that it goes to. */
 function getColorStyle(group = '') {
 	const hue = hues.value.get(group)
-	return hue === undefined ? undefined : {'--group': `light-dark(oklch(0.55 0.13 ${hue}), oklch(0.72 0.13 ${hue}))`}
+	return hue === undefined ? undefined : {'--group': `oklch(var(--group-lightness) 0.13 ${hue})`}
 }
 
 function getBoxStyle(id: string) {
@@ -111,88 +115,3 @@ function getBoxStyle(id: string) {
 	return {left: `${x}px`, top: `${y}px`, inlineSize: `${width}px`, blockSize: `${height}px`}
 }
 </script>
-
-<style scoped>
-.frame {
-	position: relative;
-	flex: 1;
-	overflow: hidden;
-	min-block-size: 0;
-	background: radial-gradient(var(--dots) 1px, transparent 1.5px) 0 0 / 22px 22px;
-	cursor: grab;
-	touch-action: none;
-	user-select: none;
-
-	&:active {
-		cursor: grabbing;
-	}
-}
-
-.message {
-	padding: 2rem;
-}
-
-.sheet {
-	--group: var(--text-light);
-
-	position: absolute;
-	transform-origin: 0 0;
-}
-
-svg {
-	position: absolute;
-	inset: 0;
-	overflow: visible;
-	pointer-events: none;
-}
-
-path {
-	fill: none;
-	stroke: var(--group);
-	stroke-linecap: round;
-	stroke-width: 2;
-	transition: opacity 0.12s;
-}
-
-.group {
-	position: absolute;
-	border: 1.5px solid color-mix(in oklab, var(--group) 45%, transparent);
-	border-radius: 18px;
-	background: color-mix(in oklab, var(--group) 8%, var(--background));
-
-	h2 {
-		padding: 13px 18px;
-		color: color-mix(in oklab, var(--group) 75%, var(--text));
-		font-size: 15px;
-	}
-}
-
-.card {
-	position: absolute;
-	transition: opacity 0.12s;
-}
-
-.is-pointing {
-	path:not(.is-lit) {
-		opacity: 0.12;
-	}
-
-	path.is-lit {
-		stroke-width: 3;
-	}
-
-	.card:not(.is-lit) {
-		opacity: 0.3;
-	}
-
-	.card.is-lit {
-		border-color: var(--group);
-	}
-}
-
-.tools {
-	position: absolute;
-	inset-inline-end: 1rem;
-	inset-block-end: 1rem;
-}
-</style>

@@ -1,28 +1,39 @@
 <template>
-	<div class="tools">
-		<p class="has-text-light legend">
-			<span class="is-open-port">1234</span> {{ $t('diagram.legend') }}
+	<div class="flex cursor-default items-center gap-1.5">
+		<p class="me-2 text-sm text-muted-foreground max-sm:hidden">
+			<span class="font-semibold text-open">1234</span> {{ $t('diagram.legend') }}
 		</p>
-		<BaseButton
+		<Button
+			variant="outline"
+			size="icon"
 			:aria-label="$t('diagram.zoomOut')"
 			@click="$emit('zoom', 1 / STEP)"
 		>
-			−
-		</BaseButton>
-		<BaseButton
+			<Minus />
+		</Button>
+		<Button
+			variant="outline"
+			size="icon"
 			:aria-label="$t('diagram.zoomIn')"
 			@click="$emit('zoom', STEP)"
 		>
-			+
-		</BaseButton>
-		<BaseButton @click="$emit('fit')">
-			{{ $t('diagram.fit') }}
-		</BaseButton>
+			<Plus />
+		</Button>
+		<Button
+			variant="outline"
+			size="icon"
+			:aria-label="$t('diagram.fit')"
+			@click="$emit('fit')"
+		>
+			<Maximize />
+		</Button>
 	</div>
 </template>
 
 <script setup lang="ts">
-import BaseButton from '@/components/base/BaseButton.vue'
+import {Maximize, Minus, Plus} from '@lucide/vue'
+
+import {Button} from '@/components/ui/button'
 
 defineEmits<{
 	zoom: [factor: number]
@@ -31,23 +42,3 @@ defineEmits<{
 
 const STEP = 1.25
 </script>
-
-<style scoped>
-.tools {
-	display: flex;
-	align-items: center;
-	gap: 0.4rem;
-	cursor: default;
-}
-
-.legend {
-	margin-inline-end: 0.6rem;
-	font-size: 0.875rem;
-}
-
-@media (max-width: 40rem) {
-	.legend {
-		display: none;
-	}
-}
-</style>

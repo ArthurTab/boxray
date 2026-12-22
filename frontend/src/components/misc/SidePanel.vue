@@ -1,85 +1,29 @@
 <template>
-	<!-- A click on the dialog itself is one outside its content. -->
-	<dialog
-		ref="dialog"
-		:aria-label="title"
-		@close="$emit('close')"
-		@click.self="dialog?.close()"
+	<Sheet
+		default-open
+		@update:open="$emit('close')"
 	>
-		<div class="content">
-			<header>
-				<h2>{{ title }}</h2>
-				<BaseButton @click="dialog?.close()">
-					{{ $t('misc.close') }}
-				</BaseButton>
-			</header>
-			<slot />
-		</div>
-	</dialog>
+		<SheetContent
+			class="w-full gap-0 overflow-y-auto sm:max-w-md"
+			:aria-describedby="undefined"
+		>
+			<SheetHeader class="pe-12">
+				<SheetTitle class="text-xl wrap-anywhere">
+					{{ title }}
+				</SheetTitle>
+				<slot name="subtitle" />
+			</SheetHeader>
+			<div class="grid gap-6 px-4 pb-6">
+				<slot />
+			</div>
+		</SheetContent>
+	</Sheet>
 </template>
 
 <script setup lang="ts">
-import {onMounted, useTemplateRef} from 'vue'
-
-import BaseButton from '@/components/base/BaseButton.vue'
+import {Sheet, SheetContent, SheetHeader, SheetTitle} from '@/components/ui/sheet'
 
 defineProps<{title: string}>()
 
 defineEmits<{close: []}>()
-
-const dialog = useTemplateRef('dialog')
-onMounted(() => dialog.value?.showModal())
 </script>
-
-<style scoped>
-dialog {
-	inline-size: min(27rem, 100vw);
-	block-size: 100dvh;
-	max-inline-size: none;
-	max-block-size: none;
-	margin: 0;
-	margin-inline-start: auto;
-	padding: 0;
-	border: 0;
-	background: var(--surface);
-	color: var(--text);
-	overscroll-behavior: contain;
-
-	&::backdrop {
-		background: rgb(0 0 0 / 0.25);
-	}
-}
-
-.content {
-	display: grid;
-	gap: 1.25rem;
-	align-content: start;
-	min-block-size: 100%;
-	padding: 1.25rem;
-}
-
-header {
-	display: flex;
-	justify-content: space-between;
-	align-items: start;
-	gap: 1rem;
-}
-
-h2 {
-	font-size: 1.375rem;
-	overflow-wrap: anywhere;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-	dialog[open] {
-		animation: slide 0.16s ease-out;
-	}
-
-	@keyframes slide {
-		from {
-			translate: 1.5rem 0;
-			opacity: 0;
-		}
-	}
-}
-</style>

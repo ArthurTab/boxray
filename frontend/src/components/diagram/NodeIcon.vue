@@ -1,38 +1,41 @@
 <template>
-	<span class="node-icon">
+	<!-- Logos are made for a light background. -->
+	<span class="grid size-8.5 shrink-0 place-items-center rounded-lg bg-neutral-100 text-neutral-600">
 		<svg
+			v-if="logo"
 			viewBox="0 0 24 24"
-			width="20"
-			height="20"
+			class="size-5"
 			aria-hidden="true"
 		>
 			<path
-				:d="icon.path"
-				:fill="icon.color"
+				:d="logo.path"
+				:fill="`#${logo.hex}`"
 			/>
 		</svg>
+		<component
+			:is="sign"
+			v-else
+			class="size-5"
+		/>
 	</span>
 </template>
 
 <script setup lang="ts">
+import {Box, Cloud, Database, SquareTerminal} from '@lucide/vue'
 import {computed} from 'vue'
 
 import type {ScanNode} from '@/client/scan'
-import {getIcon} from '@/helpers/getIcon'
+import {getLogo} from '@/helpers/getLogo'
 
 const props = defineProps<{node: ScanNode}>()
 
-const icon = computed(() => getIcon(props.node))
-</script>
+const logo = computed(() => getLogo(props.node))
 
-<style scoped>
-.node-icon {
-	display: grid;
-	flex: none;
-	place-items: center;
-	inline-size: 34px;
-	block-size: 34px;
-	border-radius: 8px;
-	background: var(--logo-background);
-}
-</style>
+/** For what has no logo. */
+const sign = computed(() => {
+	if (props.node.attributes.datastore) {
+		return Database
+	}
+	return props.node.kind === 'container' ? Box : props.node.kind === 'external' ? Cloud : SquareTerminal
+})
+</script>
