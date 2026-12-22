@@ -213,7 +213,7 @@ func (b *builder) addReach() {
 					who = who.or(one)
 				}
 			}
-			if to, ok := b.sources(r.fact.From); ok && !who.limited {
+			if to, ok := b.sources(r.fact.From); ok && !who.limited && b.seesVisitors(r.fact) {
 				who.limited, who.to, who.by = true, to, []string{"proxy"}
 			}
 		}
@@ -350,6 +350,55 @@ func (b *builder) giveAccess(to []string, n *Node, evidence Evidence) {
 	}
 }
 
+// seesVisitors tells whether a proxy that sorts visitors by address sees theirs, and
+// not that of a program in front of it, which would then be let in with everyone.
+func (b *builder) seesVisitors(r fact.Route) bool {
+	overlaps := func(network netip.Prefix) bool {
+		return slices.ContainsFunc(r.From, func(s string) bool {
+			if a, err := netip.ParseAddr(s); err == nil {
+				return network.Contains(a)
+			}
+			p, err := netip.ParsePrefix(s)
+			return err != nil || network.Overlaps(p)
+		})
+	}
+	loopback := overlaps(netip.MustParsePrefix("127.0.0.0/8")) || overlaps(netip.MustParsePrefix("::1/128"))
+	if r.By.Kind != fact.RefContainer || b.namespace(r.By.ID) == "" {
+		// Such as sslh, which gives the visitors of port 443 to another port.
+		return !loopback || len(r.Listens) > 0 && !slices.ContainsFunc(r.Listens, func(e fact.Endpoint) bool {
+			a, err := netip.ParseAddr(e.Host)
+			return err == nil && a.IsLoopback() || e.Port != 80 && e.Port != 443
+		})
+	}
+	// The runtime can bring visitors with its own address, which is in one of the
+	// networks of the container. Without root it always may, with others.
+	if loopback {
+		return false
+	}
+	for id, c := range b.containers {
+		if b.namespaces[id] != b.namespace(r.By.ID) {
+			continue
+		}
+		for _, n := range c.Networks {
+			a, err := netip.ParseAddr(n.IP)
+			if err != nil {
+				continue
+			}
+			bits := 16 // the size of the network is not known, and rarely larger
+			if a.Is6() {
+				bits = 64
+			}
+			if network, err := a.Prefix(bits); err != nil || n.Name == "ingress" || overlaps(network) {
+				return false
+			}
+		}
+		if c.User != "" {
+			return false
+		}
+	}
+	return true
+}
+
 // sources names those that a list of IPs and CIDRs lets in: by the interface for the
 // addresses of a VPN. ok is false when it says nothing, or lets in too many.
 func (b *builder) sources(from []string) (names []string, ok bool) {
@@ -383,15 +432,31 @@ func (b *builder) source(s string) (names []string, ok bool) {
 	case p.Bits() < 8 && p.String() != "fc00::/7": // a good part of the Internet
 		return nil, false
 	}
-	for _, iface := range slices.Sorted(maps.Keys(b.vpns)) {
+	// The closest network around it, which the machine uses to answer.
+	closest, bits, inside := []string{}, -1, false
+	for _, iface := range slices.Sorted(maps.Keys(b.networks)) {
 		for _, n := range b.networks[iface] {
-			if n.Bits() <= p.Bits() && n.Contains(p.Addr()) {
-				return []string{iface}, true
+			_, vpn := b.vpns[iface]
+			switch {
+			case n.Addr().IsLinkLocalUnicast(): // the same on all interfaces
+			case n.Bits() <= p.Bits() && n.Contains(p.Addr()):
+				if n.Bits() > bits {
+					closest, bits = nil, n.Bits()
+				}
+				if n.Bits() == bits && !slices.Contains(closest, iface) {
+					closest = append(closest, iface)
+				}
+			case p.Contains(n.Addr()):
+				// Such as all private addresses: the VPN is one of the ways in.
+				if inside = true; vpn && !slices.Contains(names, iface) {
+					names = append(names, iface)
+				}
 			}
-			// Such as all private addresses: the VPN is one of the ways in.
-			if p.Contains(n.Addr()) && !slices.Contains(names, iface) {
-				names = append(names, iface)
-			}
+		}
+	}
+	if len(closest) == 1 && !inside {
+		if _, vpn := b.vpns[closest[0]]; vpn {
+			return closest, true
 		}
 	}
 	if p.IsSingleIP() {

@@ -119,6 +119,59 @@ func TestLimitedSites(t *testing.T) {
 	}
 }
 
+// What a proxy sees is not always the address of the visitor.
+func TestProxyBehindSomething(t *testing.T) {
+	box := func(user string, n ...fact.Network) fact.Container {
+		return fact.Container{ID: "c1", Runtime: "docker", Name: "proxy", State: "running", User: user, Networks: n,
+			Ports: []fact.PortMapping{{HostIP: "0.0.0.0", HostPort: 443, ContainerPort: 443, Protocol: "tcp"}}}
+	}
+	bridge := fact.Network{Name: "web", IP: "172.18.0.2"}
+	inside := fact.Ref{Kind: fact.RefContainer, ID: "c1"}
+	route := func(by fact.Ref, e fact.Endpoint, from ...string) fact.Route {
+		return fact.Route{By: by, Hosts: []string{"a.example.com"}, From: from, Listens: []fact.Endpoint{e}}
+	}
+	for _, tt := range []struct {
+		name  string
+		facts []fact.Fact
+		want  string
+	}{
+		{"container", []fact.Fact{box("", bridge), route(inside, at("*", 443, "c1"), "10.8.0.0/24")}, "wg0"},
+		{"container that accepts its own network", []fact.Fact{box("", bridge), route(inside, at("*", 443, "c1"), "10.8.0.0/24", "172.16.0.0/12")}, ""},
+		{"container of a user", []fact.Fact{box("arthur", bridge), route(inside, at("*", 443, "c1"), "10.8.0.0/24")}, ""},
+		{"swarm", []fact.Fact{box("", bridge, fact.Network{Name: "ingress", IP: "10.0.0.5"}), route(inside, at("*", 443, "c1"), "10.8.0.0/24")}, ""},
+		{"machine", []fact.Fact{route(caddy, at("0.0.0.0", 443, ""), "10.8.0.0/24", "127.0.0.1")}, "wg0"},
+		{"other port, which something may feed", []fact.Fact{route(caddy, at("0.0.0.0", 8443, ""), "10.8.0.0/24", "127.0.0.1")}, ""},
+		{"only from the machine", []fact.Fact{route(caddy, at("127.0.0.1", 443, ""), "10.8.0.0/24", "::1")}, ""},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			g := build(t, append(append([]fact.Fact{}, twoVPNs...), tt.facts...))
+			if got := byID(g)["domain:a.example.com"].Attributes["limited_to"]; got != tt.want {
+				t.Errorf("got %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+// Networks can be inside one another.
+func TestClosestNetwork(t *testing.T) {
+	g := []fact.Fact{
+		fact.VPN{Tool: "openvpn", Interface: "tun0", Networks: []string{"10.0.0.0/8", "fe80::/64"}},
+		fact.HostAddress{IP: "10.20.0.1", Interface: "eth1", Network: "10.20.0.0/24"},
+		fact.HostAddress{IP: "fe80::1", Interface: "eth1", Network: "fe80::/64"},
+	}
+	for from, want := range map[string]string{
+		"10.20.0.0/24": "10.20.0.0/24", "10.20.0.7": "10.20.0.7", "10.30.0.0/24": "tun0", "10.20.0.0/16": "10.20.0.0/16",
+		"10.0.0.0/8": "10.0.0.0/8", "fe80::/64": "fe80::/64",
+	} {
+		facts := append([]fact.Fact{service(10, "app"), listen("0.0.0.0", 22, "", 10), listen("::", 22, "", 10)}, g...)
+		rule := fact.FirewallRule{Action: "allow", From: from}
+		got := build(t, append(facts, ufw(ipv4, "deny", rule), ufw(ipv6, "deny", rule)))
+		if to := strings.Join(byID(got)["unit:app.service"].Listens[0].LimitedTo, ","); to != want {
+			t.Errorf("%s: got %q, want %q", from, to, want)
+		}
+	}
+}
+
 func TestVPN(t *testing.T) {
 	g := build(t, twoVPNs)
 	n := byID(g)["vpn:wg0"]
