@@ -13,6 +13,7 @@ import (
 	"regexp"
 	"strings"
 	"sync/atomic"
+	"time"
 
 	"github.com/ArthurTab/boxray/frontend"
 	"github.com/ArthurTab/boxray/internal/store"
@@ -48,17 +49,19 @@ type Server struct {
 	handler http.Handler
 	scans   scans
 	code    string
-	opened  atomic.Bool
+	opened  atomic.Bool // or nobody needs to any more
+	started time.Time
 }
 
 // New returns a server whose scans stop with ctx. Wait for them with Wait.
 func New(ctx context.Context, o Options) *Server {
-	s := &Server{Options: o, code: rand.Text(), scans: scans{ctx: ctx, byName: map[string]*scan{}}}
+	s := &Server{Options: o, code: rand.Text(), started: time.Now(), scans: scans{ctx: ctx, byName: map[string]*scan{}}}
 	root := "/" + o.Token + "/"
 	api := root + "api/v1/"
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /open/{code}", s.open)
 	mux.HandleFunc("GET "+root+"{$}", func(w http.ResponseWriter, _ *http.Request) {
+		s.opened.Store(true)
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		_, _ = w.Write(frontend.Page)
 	})
@@ -81,12 +84,15 @@ func New(ctx context.Context, o Options) *Server {
 	return s
 }
 
+// openWithin is how long a browser has to start.
+const openWithin = 30 * time.Second
+
 // OpenPath leads to the page once. The command that opens a browser is visible to
 // the other users of the machine, and the token must not be.
 func (s *Server) OpenPath() string { return "/open/" + s.code }
 
 func (s *Server) open(w http.ResponseWriter, r *http.Request) {
-	if r.PathValue("code") != s.code || !s.opened.CompareAndSwap(false, true) {
+	if r.PathValue("code") != s.code || time.Since(s.started) > openWithin || !s.opened.CompareAndSwap(false, true) {
 		http.NotFound(w, r)
 		return
 	}

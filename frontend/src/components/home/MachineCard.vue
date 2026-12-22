@@ -98,10 +98,10 @@ const {formatDate} = useDate()
 const latest = computed(() => props.machine.scans[0])
 
 async function scan() {
-	const {name, host = '', local, sudo = false, saved} = props.machine
-	if (saved && (host || local)) {
+	const {name, host = '', local, sudo = false, failure} = props.machine
+	if (local || (host && !failure)) {
 		await machinesStore.start(name, {host, sudo})
-	} else { // the address is missing, or may be wrong
+	} else { // the address or the rights are missing, or may be wrong
 		await router.push({name: 'machine.add', query: {name, host, sudo: String(sudo)}})
 	}
 }

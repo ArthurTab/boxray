@@ -175,6 +175,56 @@ func TestOpenOnce(t *testing.T) {
 	}
 }
 
+func TestOpenExpires(t *testing.T) {
+	open := func(s *Server, path string) int {
+		r := httptest.NewRequest("GET", path, nil)
+		r.Host = "localhost"
+		w := httptest.NewRecorder()
+		s.ServeHTTP(w, r)
+		return w.Code
+	}
+	synctest.Test(t, func(t *testing.T) {
+		s := New(t.Context(), Options{Token: "token"})
+		time.Sleep(openWithin + time.Second)
+		if code := open(s, s.OpenPath()); code != 404 {
+			t.Errorf("late: got %d", code)
+		}
+	})
+	s := New(t.Context(), Options{Token: "token"})
+	if code := open(s, "/token/"); code != 200 {
+		t.Errorf("the page: got %d", code)
+	}
+	if code := open(s, s.OpenPath()); code != 404 {
+		t.Errorf("after the page was shown: got %d", code)
+	}
+}
+
+func TestScanWithSavedOrTriedAddress(t *testing.T) {
+	saved := store.At(t.TempDir())
+	f, err := saved.Create(store.Machine{Name: "known", Host: "user@known"}, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := saved.Import("pi", []byte(result)); err != nil {
+		t.Fatal(err)
+	}
+	s := New(t.Context(), Options{Token: "token", Store: saved, Run: func(_ context.Context, name, host string, _ bool, _ io.Writer) error {
+		if host != "user@"+name {
+			t.Errorf("%s: got the address %q", name, host)
+		}
+		return errors.New("failed")
+	}})
+	call(s, "PUT", "machines/known/running", `{}`)
+	call(s, "PUT", "machines/pi/running", `{"host":"user@pi","sudo":true}`)
+	s.Wait()
+	if m := list(t, s); len(m) != 2 || m[1].Host != "user@pi" || !m[1].Sudo || m[1].Failure == "" {
+		t.Errorf("got %+v", m)
+	}
+}
+
 func TestTail(t *testing.T) {
 	var out tail
 	_, _ = out.Write([]byte(strings.Repeat("a", maxOutput)))

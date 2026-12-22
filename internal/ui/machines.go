@@ -56,6 +56,9 @@ func (s *Server) listMachines(w http.ResponseWriter, _ *http.Request) {
 		}
 		if scan, ok := scans[m.Name]; ok {
 			line.Running, line.Failure = scan.Running, scan.Failure
+			if line.Host == "" && !line.Local { // imported: this is the address that was tried
+				line.Host, line.Sudo = scan.Host, scan.Sudo
+			}
 			delete(scans, m.Name)
 		}
 		list = append(list, line)
@@ -135,10 +138,12 @@ func (s *Server) startScan(w http.ResponseWriter, r *http.Request) {
 	}
 	if body.Host == "" {
 		// Only "this machine" when it was saved as such, never by omission.
-		if m, err := s.Store.Machine(name); err != nil || !m.Local && m.Host == "" {
+		m, err := s.Store.Machine(name)
+		if err != nil || !m.Local && m.Host == "" {
 			http.Error(w, "a destination is needed", http.StatusBadRequest)
 			return
 		}
+		body.Host = m.Host // the machine may be removed before the scan reads it
 	}
 	if !s.scans.start(name, body.Host, body.Sudo, s.Run) {
 		http.Error(w, "a scan is running", http.StatusConflict)
