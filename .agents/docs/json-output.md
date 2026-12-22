@@ -97,6 +97,16 @@ JSON is the only output format. Other tools will parse it, so it is a public API
 | `health` | containers with a health check: `starting`, `healthy` or `unhealthy` | 1.3 |
 | `restarts` | containers that their runtime started again, how many times | 1.3 |
 | `volumes` | containers: named volumes and paths of the machine, sorted and separated by commas | 1.3 |
+| `managed_by` | also programs that `pm2` or `supervisor` runs, and guests: `libvirt`, `proxmox`, `lxc`, `incus`, `lxd` | 1.3 |
+| `type` | guests: `vm` or `container` | 1.3 |
+| `certificate_expires`, `certificate_by` | domains for which `certbot` or `acme.sh` has a certificate on the machine: until when it is valid, in RFC 3339. Visitors may get another one | 1.3 |
+| `jails`, `collections` | the unit or container of fail2ban, of CrowdSec: what they watch | 1.3 |
+| `peers` | the unit of a WireGuard interface: how many | 1.3 |
+| `shares` | the unit or container of an NFS or Samba server: directories, or names of shares | 1.3 |
+| `backup` | jobs, units and containers that make backups: the tool | 1.3 |
+| `root_login`, `password_login` | the unit of the SSH server: `yes`, `no`, and `key_only` for root | 1.3 |
+
+A program that `pm2` or `supervisor` runs is, since 1.3, a node of its own, `process:pm2/alice/api`, instead of a part of the unit of its manager.
 
 Since 1.2, an entry of `listens` can have:
 

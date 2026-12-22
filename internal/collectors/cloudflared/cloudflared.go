@@ -92,7 +92,9 @@ func add(p *collector.Proxy, rules []rule) {
 		}
 		switch {
 		case strings.HasPrefix(r.Service, "unix"):
-			_, _ = p.Upstream(r.Service, 0) // counted
+			if e, ok := p.Upstream(r.Service, 0); ok {
+				route.Upstreams = []fact.Endpoint{e}
+			}
 		case strings.Contains(r.Service, "://"):
 			if e, ok := p.URL(r.Service); ok {
 				route.Upstreams = []fact.Endpoint{e}

@@ -61,7 +61,14 @@
           "*.wild.example.com"
         ],
         "Path": "",
-        "Upstreams": [],
+        "Upstreams": [
+          {
+            "Host": "",
+            "Port": 0,
+            "Vantage": "",
+            "Socket": "/run/wild.sock"
+          }
+        ],
         "Through": ""
       }
     },
@@ -203,7 +210,7 @@
     {
       "Level": "info",
       "Code": "unresolved_value",
-      "Message": "haproxy in haproxy.service: 1 upstreams are Unix sockets, which are not followed"
+      "Message": "haproxy in haproxy.service: 1 upstreams are Unix sockets, which are only followed to PHP-FPM"
     }
   ]
 }

@@ -7,7 +7,8 @@
         "Schedule": "30 7-23 * * *",
         "User": "root",
         "Program": "invoke-rc.d",
-        "Source": "/etc/cron.d/anacron"
+        "Source": "/etc/cron.d/anacron",
+        "Backup": ""
       }
     },
     {
@@ -16,7 +17,8 @@
         "Schedule": "0 */12 * * *",
         "User": "root",
         "Program": "certbot",
-        "Source": "/etc/cron.d/certbot"
+        "Source": "/etc/cron.d/certbot",
+        "Backup": ""
       }
     },
     {
@@ -25,7 +27,8 @@
         "Schedule": "1 1 * * *",
         "User": "root",
         "Program": "pg_dump",
-        "Source": "/etc/cron.d/certbot"
+        "Source": "/etc/cron.d/certbot",
+        "Backup": ""
       }
     },
     {
@@ -34,7 +37,8 @@
         "Schedule": "0 3 * * *",
         "User": "alice",
         "Program": "pg_dump",
-        "Source": "/var/spool/cron/crontabs/alice"
+        "Source": "/var/spool/cron/crontabs/alice",
+        "Backup": ""
       }
     },
     {
@@ -43,7 +47,8 @@
         "Schedule": "*/5 * * * *",
         "User": "alice",
         "Program": "sync",
-        "Source": "/var/spool/cron/crontabs/alice"
+        "Source": "/var/spool/cron/crontabs/alice",
+        "Backup": ""
       }
     },
     {
@@ -52,7 +57,8 @@
         "Schedule": "@reboot",
         "User": "alice",
         "Program": "sudo",
-        "Source": "/var/spool/cron/crontabs/alice"
+        "Source": "/var/spool/cron/crontabs/alice",
+        "Backup": ""
       }
     },
     {
@@ -61,7 +67,8 @@
         "Schedule": "15,45 1-5 * jan mon-fri",
         "User": "alice",
         "Program": "sync",
-        "Source": "/var/spool/cron/crontabs/alice"
+        "Source": "/var/spool/cron/crontabs/alice",
+        "Backup": ""
       }
     },
     {
@@ -70,7 +77,8 @@
         "Schedule": "@daily",
         "User": "alice",
         "Program": "curl",
-        "Source": "/var/spool/cron/crontabs/alice"
+        "Source": "/var/spool/cron/crontabs/alice",
+        "Backup": ""
       }
     },
     {
@@ -79,7 +87,8 @@
         "Schedule": "0 4 * * *",
         "User": "alice",
         "Program": "mail",
-        "Source": "/var/spool/cron/crontabs/alice"
+        "Source": "/var/spool/cron/crontabs/alice",
+        "Backup": ""
       }
     },
     {
@@ -88,7 +97,8 @@
         "Schedule": "@daily",
         "User": "root",
         "Program": "apt-compat",
-        "Source": "/etc/cron.daily"
+        "Source": "/etc/cron.daily",
+        "Backup": ""
       }
     },
     {
@@ -97,7 +107,8 @@
         "Schedule": "@daily",
         "User": "root",
         "Program": "dpkg",
-        "Source": "/etc/cron.daily"
+        "Source": "/etc/cron.daily",
+        "Backup": ""
       }
     }
   ],

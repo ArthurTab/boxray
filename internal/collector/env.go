@@ -111,7 +111,7 @@ func Dependencies(from fact.Ref, vantage string, env []string) (facts []fact.Fac
 				to, ok = new(Proxy).Upstream(address, 1)
 				to.Port = 0 // the graph can still recognise a database by its name
 			}
-			if ip, err := netip.ParseAddr(to.Host); !ok || address == "" || address[0] == ':' || err == nil && ip.IsUnspecified() {
+			if ip, err := netip.ParseAddr(to.Host); !ok || to.Socket != "" || address == "" || address[0] == ':' || err == nil && ip.IsUnspecified() {
 				continue
 			}
 			to.Vantage = vantage

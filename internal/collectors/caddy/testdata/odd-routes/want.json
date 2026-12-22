@@ -104,7 +104,14 @@
           "php.example.com"
         ],
         "Path": "",
-        "Upstreams": [],
+        "Upstreams": [
+          {
+            "Host": "",
+            "Port": 0,
+            "Vantage": "",
+            "Socket": "/run/php/fpm.sock"
+          }
+        ],
         "Through": ""
       }
     },
@@ -194,7 +201,7 @@
     {
       "Level": "info",
       "Code": "unresolved_value",
-      "Message": "caddy in caddy.service: 1 upstreams are Unix sockets, which are not followed"
+      "Message": "caddy in caddy.service: 1 upstreams are Unix sockets, which are only followed to PHP-FPM"
     }
   ]
 }

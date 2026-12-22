@@ -1,0 +1,5 @@
+{
+  "/etc/php-fpm.d": "permission",
+  "/usr/local/etc/php-fpm.d": "not_exist",
+  "/etc/php/php-fpm.d": "not_exist"
+}

@@ -15,7 +15,6 @@ func TestProxyAddresses(t *testing.T) {
 		"http://u:secret@web:8080/?": "web:8080",
 		"http://[::1]:81":            "::1:81",
 		"http://$host:81":            "",
-		"http://unix:/run/x.sock":    "",
 		"web:80":                     "",
 		"http://":                    "",
 	} {
@@ -27,6 +26,22 @@ func TestProxyAddresses(t *testing.T) {
 				t.Errorf("%s: got %s, %v", in, got, ok)
 			}
 		}
+	}
+}
+
+func TestSocketPath(t *testing.T) {
+	for in, want := range map[string]string{
+		"/run/a.sock": "/run/a.sock", "unix:/run/a.sock": "/run/a.sock", "unix//run/a.sock": "/run/a.sock",
+		"unix:/var/run/php/../a.sock:/x": "/run/a.sock", "unix:///run/a.sock": "/run/a.sock",
+		"unix:run/a.sock": "", "/run/$name.sock": "", "unix:@abstract/x": "", "/a b/BOXRAY": "",
+	} {
+		if got := SocketPath(in); got != want {
+			t.Errorf("%s: got %q, want %q", in, got, want)
+		}
+	}
+	var p Proxy
+	if e, ok := p.URL("http://unix:/run/x.sock:/uri"); !ok || e != (fact.Endpoint{Socket: "/run/x.sock"}) {
+		t.Errorf("got %+v, %v", e, ok)
 	}
 }
 

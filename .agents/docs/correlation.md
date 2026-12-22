@@ -103,3 +103,11 @@ IDs must survive a restart, so that two scans can be compared. Never use a PID o
 | External endpoint | `external:<host>:<port>` |
 
 Nodes and edges are sorted by ID before being written.
+
+## Other rules
+
+- **Unix sockets.** A route to a socket leads to the program that says it listens there, `fact.UnixSocket`, when both are on the machine or in the same container. A path means nothing elsewhere, even for a container on the network of the machine. Without a match, nothing is said here: the collector of the proxy counts these routes.
+- **Applications of a process manager.** All that PM2 or Supervisor runs is in one unit. A process, or its nearest ancestor, with a `fact.App` is a node of its own. A container still comes first.
+- **Guests.** The processes of a virtual machine or system container belong to the guest, never to a unit or container of the machine, even with the same name.
+- **Certificates.** Only for domains that are already known, and not for those that a tunnel publishes. A name that matches exactly comes before a wildcard, which covers one label, then the latest expiry wins.
+- **Details.** Attributes that a collector gives to a program. Such a unit is never pruned.

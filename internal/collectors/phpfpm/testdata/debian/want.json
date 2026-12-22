@@ -1,0 +1,24 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "UnixSocket": {
+        "At": {
+          "Kind": "unit",
+          "ID": "php8.3-fpm.service"
+        },
+        "Path": "/run/php/shop.sock"
+      }
+    },
+    {
+      "UnixSocket": {
+        "At": {
+          "Kind": "unit",
+          "ID": "php8.3-fpm.service"
+        },
+        "Path": "/run/php/php8.3-fpm.sock"
+      }
+    }
+  ],
+  "diagnostics": null
+}

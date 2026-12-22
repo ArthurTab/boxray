@@ -7,7 +7,8 @@
         "Schedule": "*/5 * * * *",
         "User": "root",
         "Program": "run-parts",
-        "Source": "/etc/crontabs/root"
+        "Source": "/etc/crontabs/root",
+        "Backup": ""
       }
     },
     {
@@ -16,7 +17,8 @@
         "Schedule": "*/15 * * * *",
         "User": "root",
         "Program": "poll",
-        "Source": "/etc/periodic/15min"
+        "Source": "/etc/periodic/15min",
+        "Backup": ""
       }
     },
     {
@@ -25,7 +27,8 @@
         "Schedule": "@daily",
         "User": "root",
         "Program": "backup",
-        "Source": "/etc/periodic/daily"
+        "Source": "/etc/periodic/daily",
+        "Backup": ""
       }
     }
   ],

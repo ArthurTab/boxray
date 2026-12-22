@@ -297,7 +297,10 @@ func (c *config) upstreams(target string) []fact.Endpoint {
 	}
 	for _, m := range members {
 		if strings.HasPrefix(m, "unix:") {
-			c.Upstream(m, 0) // counts it
+			m, _, _ = strings.Cut(m, "|") // "unix:/run/php.sock|fcgi://localhost"
+			if e, ok := c.Upstream(m, 0); ok {
+				endpoints = append(endpoints, e)
+			}
 			continue
 		}
 		if a := authority.FindString(strings.ToLower(m)); a != "" {

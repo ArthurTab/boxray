@@ -179,7 +179,9 @@ func (c *config) upstreams(target string, blocks map[string][]directive, vars ma
 		rest = target
 	}
 	if strings.HasPrefix(rest, "unix:") {
-		c.Upstream(rest, 0) // counts it
+		if e, ok := c.Upstream(rest, 0); ok {
+			endpoints = append(endpoints, e)
+		}
 		return endpoints
 	}
 	authority := rest

@@ -100,7 +100,14 @@
           "pool.example.com"
         ],
         "Path": "",
-        "Upstreams": [],
+        "Upstreams": [
+          {
+            "Host": "",
+            "Port": 0,
+            "Vantage": "",
+            "Socket": "/run/php/php-fpm.sock"
+          }
+        ],
         "Through": ""
       }
     },
@@ -142,7 +149,7 @@
     {
       "Level": "info",
       "Code": "unresolved_value",
-      "Message": "apache2 in apache2.service: 1 upstreams are Unix sockets, which are not followed"
+      "Message": "apache2 in apache2.service: 1 upstreams are Unix sockets, which are only followed to PHP-FPM"
     }
   ]
 }

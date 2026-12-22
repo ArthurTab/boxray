@@ -137,7 +137,7 @@ func CollectProxies(ctx context.Context, in Input, read func(ctx context.Context
 			diagnose(LevelWarning, "unresolved_value", fmt.Sprintf("%d hosts or upstreams depend on values known only at run time", p.unresolved))
 		}
 		if p.sockets > 0 {
-			diagnose(LevelInfo, "unresolved_value", fmt.Sprintf("%d upstreams are Unix sockets, which are not followed", p.sockets))
+			diagnose(LevelInfo, "unresolved_value", fmt.Sprintf("%d upstreams are Unix sockets, which are only followed to PHP-FPM", p.sockets))
 		}
 	}
 	return res, nil
@@ -404,12 +404,35 @@ func (p *Proxy) Host(s string) (host string, ok bool) {
 	return strings.ToLower(s), true
 }
 
+var socketPath = regexp.MustCompile(`^/[\w./@+-]{1,107}$`)
+
+// SocketPath cleans the path of a Unix socket, written as "/run/x.sock",
+// "unix:/run/x.sock:/uri", "unix//run/x.sock" or "unix:///run/x.sock". It returns ""
+// for one that is relative, abstract, or holds a variable.
+func SocketPath(s string) string {
+	s = strings.TrimPrefix(strings.TrimPrefix(s, "unix"), ":")
+	s, _, _ = strings.Cut(s, ":")
+	if !strings.HasPrefix(s, "/") {
+		return ""
+	}
+	s = path.Clean(s)
+	if rest, ok := strings.CutPrefix(s, "/var/run/"); ok { // a link, everywhere
+		s = "/run/" + rest
+	}
+	if !socketPath.MatchString(s) {
+		return ""
+	}
+	return s
+}
+
 // Upstream parses "host:port", "[::1]:port", ":port", or "host" when
-// defaultPort is not 0. Without a host, it is the machine or container itself.
+// defaultPort is not 0. Without a host, it is the machine or container itself. Of a
+// Unix socket, the endpoint only has the path.
 func (p *Proxy) Upstream(address string, defaultPort uint16) (e fact.Endpoint, ok bool) {
 	if strings.HasPrefix(address, "unix") && strings.Contains(address, "/") || strings.HasPrefix(address, "/") {
 		p.sockets++
-		return e, false
+		e.Socket = SocketPath(address)
+		return e, e.Socket != ""
 	}
 	name, portText, err := net.SplitHostPort(address)
 	if err != nil {
@@ -441,8 +464,7 @@ var reference = regexp.MustCompile(`(?i)^([a-z0-9]+://[^/?#@$]*:\d+)\$[^@]*$`)
 func (p *Proxy) URL(s string) (e fact.Endpoint, ok bool) {
 	scheme, rest, found := strings.Cut(s, "://")
 	if found && strings.HasPrefix(rest, "unix:") {
-		p.sockets++
-		return e, false
+		return p.Upstream(rest, 0)
 	}
 	s = reference.ReplaceAllString(s, "$1")
 	authority, ok := Authority(s)

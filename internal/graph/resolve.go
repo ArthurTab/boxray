@@ -68,6 +68,11 @@ type index struct {
 	firewalls     []fact.Firewall
 	vpns          map[string]fact.VPN // by interface
 	deployments   []fact.Deployment
+	details       []sourced[fact.Detail]
+	certificates  []fact.Certificate
+	guests        []fact.Guest
+	unixSockets   []fact.UnixSocket
+	apps          map[int]fact.App  // by PID
 	namespaces    map[string]string // container ID to the namespace it is in
 	proxies       map[int]bool      // PIDs of docker-proxy, or of dockerd in its place
 }
@@ -75,7 +80,7 @@ type index struct {
 func newIndex(sources []Source) index {
 	x := index{
 		containers: map[string]fact.Container{}, processes: map[int]fact.Process{}, undescribed: map[string]bool{},
-		addresses: map[netip.Addr]bool{}, interfaces: map[netip.Addr]string{}, vpns: map[string]fact.VPN{}, namespaces: map[string]string{}, proxies: map[int]bool{},
+		addresses: map[netip.Addr]bool{}, interfaces: map[netip.Addr]string{}, vpns: map[string]fact.VPN{}, namespaces: map[string]string{}, proxies: map[int]bool{}, apps: map[int]fact.App{},
 		at: map[place][]listener{}, inUse: map[place]bool{}, lowest: map[int]portChoice{}, onMachine: map[int]bool{},
 	}
 	// The order of facts must not matter, so they are put in one first.
@@ -125,6 +130,16 @@ func newIndex(sources []Source) index {
 			x.vpns[f.Interface] = f
 		case fact.Deployment:
 			x.deployments = append(x.deployments, f)
+		case fact.Detail:
+			x.details = append(x.details, sourced[fact.Detail]{f, e.collector})
+		case fact.Certificate:
+			x.certificates = append(x.certificates, f)
+		case fact.Guest:
+			x.guests = append(x.guests, f)
+		case fact.UnixSocket:
+			x.unixSockets = append(x.unixSockets, f)
+		case fact.App:
+			x.apps[f.PID] = f
 		}
 	}
 	mainPID := fact.MainPIDs(x.processes, containers)

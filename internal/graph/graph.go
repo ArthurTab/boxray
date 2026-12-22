@@ -151,6 +151,10 @@ func Build(sources []Source, hostname string, keepAll bool) Graph {
 	b.addRoutes()
 	b.addDatastores()
 	b.addDeployments()
+	b.addGuests()
+	b.addApps()
+	b.addDetails()
+	b.addCertificates()
 	b.addDependencies()
 	b.addConnections()
 	b.addTriggers()
@@ -234,6 +238,9 @@ func (b *builder) owner(pid int, evenIdle bool) *Node {
 	if p.Guest != "" {
 		return b.guest(p.Guest)
 	}
+	if a, ok := b.app(p); ok {
+		return b.appNode(a)
+	}
 	if p.Unit != "" {
 		return b.unit(p.Unit)
 	}
@@ -274,6 +281,10 @@ func (b *builder) addRoutes() {
 			b.edge(b.node("domain", h, h), servedBy, proxy, declared, Evidence{r.collector, "route"})
 		}
 		for _, u := range r.fact.Upstreams {
+			if u.Socket != "" {
+				b.routeToSocket(proxy, r, u.Socket)
+				continue
+			}
 			target := address(u)
 			found := b.resolve(u, "tcp")
 			switch {
@@ -300,8 +311,9 @@ func (b *builder) route(proxy, target *Node, r sourced[fact.Route], detail strin
 	if e := b.edge(proxy, routesTo, target, declared, Evidence{r.collector, detail}); e != nil {
 		e.Domains = append(e.Domains, r.fact.Hosts...)
 		if _, port, err := net.SplitHostPort(detail); err == nil {
-			n, _ := strconv.ParseUint(port, 10, 16)
-			b.expect(e, uint16(n))
+			if n, err := strconv.ParseUint(port, 10, 16); err == nil { // not a Unix socket
+				b.expect(e, uint16(n))
+			}
 		}
 	}
 }
@@ -587,6 +599,9 @@ func (b *builder) addJobs() {
 	for _, j := range b.jobs {
 		n := b.node("job", j.Source+"#"+j.Name, j.Name)
 		n.Attributes = map[string]string{"schedule": j.Schedule, "user": j.User}
+		if j.Backup != "" {
+			n.Attributes[string(fact.Backup)] = j.Backup
+		}
 	}
 }
 
@@ -625,6 +640,11 @@ func (b *builder) prune() int {
 	for id, n := range b.nodes {
 		if n.Kind != "unit" || len(n.Listens) > 0 || n.Attributes[datastore] != "" {
 			keep[id] = true
+		}
+	}
+	for _, d := range b.details {
+		if n := b.ref(d.fact.At); n != nil {
+			keep[n.ID] = true
 		}
 	}
 	for _, u := range b.units {

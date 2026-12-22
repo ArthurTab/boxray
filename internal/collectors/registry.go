@@ -12,6 +12,7 @@ import (
 	"github.com/ArthurTab/boxray/internal/collectors/docker"
 	"github.com/ArthurTab/boxray/internal/collectors/haproxy"
 	"github.com/ArthurTab/boxray/internal/collectors/nginx"
+	"github.com/ArthurTab/boxray/internal/collectors/phpfpm"
 	"github.com/ArthurTab/boxray/internal/collectors/platform"
 	"github.com/ArthurTab/boxray/internal/collectors/podman"
 	"github.com/ArthurTab/boxray/internal/collectors/process"
@@ -42,5 +43,6 @@ func All() []collector.Collector {
 		coolify.New(),
 		ufw.New(),
 		platform.New(),
+		phpfpm.New(),
 	}
 }

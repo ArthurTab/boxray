@@ -82,7 +82,7 @@ Without administrator rights the scan works, but misses parts of the machine and
 |---|---|
 | **Containers** | Docker, Podman, also without root; their health, restarts and volumes |
 | **Services** | systemd services, sockets and timers |
-| **Proxies** | Caddy, nginx, Traefik, Apache, HAProxy |
+| **Proxies** | Caddy, FrankenPHP, nginx, Traefik, Apache, HAProxy, and PHP-FPM behind them |
 | **Databases** | PostgreSQL, MySQL, MariaDB, Redis, MongoDB, RabbitMQ, Elasticsearch, MinIO and others |
 | **Jobs** | cron |
 | **Network** | Listening ports, who can reach them, open connections, UFW rules |

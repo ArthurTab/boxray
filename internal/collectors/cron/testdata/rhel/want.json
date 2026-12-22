@@ -7,7 +7,8 @@
         "Schedule": "0 1 * * *",
         "User": "alice",
         "Program": "backup",
-        "Source": "/var/spool/cron/alice"
+        "Source": "/var/spool/cron/alice",
+        "Backup": ""
       }
     }
   ],
