@@ -113,7 +113,8 @@ func TestLocalScan(t *testing.T) {
 	if code != exitOK || err != nil {
 		t.Fatalf("code %d, file error %v, stderr: %s", code, err, &stderr)
 	}
-	if r := checkReport(t, data); len(r.Nodes)+len(r.Edges) != 0 || r.Host.Name == "" || r.Host.Kernel == "" {
+	// What runs here is unknown: nothing in a container, a lot on a CI runner.
+	if r := checkReport(t, data); len(r.Collectors) == 0 || r.Host.Name == "" || r.Host.Kernel == "" {
 		t.Errorf("unexpected report: %+v", r)
 	}
 }
