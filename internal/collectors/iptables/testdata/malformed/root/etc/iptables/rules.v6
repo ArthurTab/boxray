@@ -1,0 +1,2 @@
+*filter
+-A INPUT -p BOXRAY_TEST_SECRET -j ACCEPT

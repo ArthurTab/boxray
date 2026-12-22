@@ -1,0 +1,4 @@
+{
+  "/etc/iptables/rules.v4": "permission",
+  "/etc/iptables/rules.v6": "permission"
+}

@@ -1,0 +1,8 @@
+[
+  {
+    "Unit": {
+      "Name": "iptables.service",
+      "State": "dead"
+    }
+  }
+]

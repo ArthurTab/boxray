@@ -1,0 +1,40 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Firewall": {
+        "Tool": "iptables",
+        "Family": "ipv4",
+        "Active": true,
+        "Incoming": "deny",
+        "Rules": [
+          {
+            "Action": "allow",
+            "Protocol": "tcp",
+            "Ports": "22",
+            "SourcePorts": "",
+            "From": "",
+            "To": "",
+            "Interface": ""
+          }
+        ],
+        "Incomplete": false,
+        "Bypass": [
+          "docker"
+        ]
+      }
+    },
+    {
+      "Firewall": {
+        "Tool": "iptables",
+        "Family": "ipv6",
+        "Active": true,
+        "Incoming": "allow",
+        "Rules": null,
+        "Incomplete": false,
+        "Bypass": null
+      }
+    }
+  ],
+  "diagnostics": null
+}

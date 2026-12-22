@@ -1,0 +1,4 @@
+{
+  "/etc/iptables/rules.v4": "not_exist",
+  "/etc/iptables/rules.v6": "not_exist"
+}

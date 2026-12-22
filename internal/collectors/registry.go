@@ -18,6 +18,7 @@ import (
 	"github.com/ArthurTab/boxray/internal/collectors/frpc"
 	"github.com/ArthurTab/boxray/internal/collectors/guest"
 	"github.com/ArthurTab/boxray/internal/collectors/haproxy"
+	"github.com/ArthurTab/boxray/internal/collectors/iptables"
 	"github.com/ArthurTab/boxray/internal/collectors/manager"
 	"github.com/ArthurTab/boxray/internal/collectors/newt"
 	"github.com/ArthurTab/boxray/internal/collectors/nftables"
@@ -76,5 +77,6 @@ func All() []collector.Collector {
 		certificate.New(),
 		guest.New(),
 		nftables.New(),
+		iptables.New(),
 	}
 }

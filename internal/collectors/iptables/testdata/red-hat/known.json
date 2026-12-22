@@ -1,0 +1,14 @@
+[
+  {
+    "Unit": {
+      "Name": "iptables.service",
+      "State": "exited"
+    }
+  },
+  {
+    "Unit": {
+      "Name": "ip6tables.service",
+      "State": "exited"
+    }
+  }
+]

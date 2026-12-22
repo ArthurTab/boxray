@@ -1,0 +1,65 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Firewall": {
+        "Tool": "iptables",
+        "Family": "ipv4",
+        "Active": true,
+        "Incoming": "deny",
+        "Rules": [
+          {
+            "Action": "allow",
+            "Protocol": "tcp",
+            "Ports": "22",
+            "SourcePorts": "",
+            "From": "",
+            "To": "",
+            "Interface": ""
+          },
+          {
+            "Action": "allow",
+            "Protocol": "tcp",
+            "Ports": "80,443,8000:8010",
+            "SourcePorts": "",
+            "From": "",
+            "To": "",
+            "Interface": ""
+          },
+          {
+            "Action": "allow",
+            "Protocol": "udp",
+            "Ports": "53",
+            "SourcePorts": "",
+            "From": "192.0.2.0/24",
+            "To": "",
+            "Interface": ""
+          },
+          {
+            "Action": "reject",
+            "Protocol": "",
+            "Ports": "",
+            "SourcePorts": "",
+            "From": "",
+            "To": "",
+            "Interface": ""
+          }
+        ],
+        "Incomplete": false,
+        "Bypass": null
+      }
+    },
+    {
+      "Firewall": {
+        "Tool": "iptables",
+        "Family": "ipv6",
+        "Active": true,
+        "Incoming": "allow",
+        "Rules": null,
+        "Incomplete": false,
+        "Bypass": null
+      }
+    }
+  ],
+  "diagnostics": null
+}

@@ -1,0 +1,6 @@
+*filter
+:INPUT DROP [0:0]
+:SERVICES - [0:0]
+-A INPUT -j SERVICES
+-A INPUT ! -s 2001:db8::/32 -p tcp -j DROP
+COMMIT
