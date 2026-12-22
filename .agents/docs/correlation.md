@@ -84,6 +84,8 @@ What boxray cannot see can still lead there: a proxy on another machine of the V
 
 A source inside the network of a VPN gets the name of its interface, and one around it, such as `10.0.0.0/8`, comes with it. The closest network around a source counts: a local network inside the range of a VPN is not that VPN.
 
+Any user can run a proxy whose configuration has the sites of others. One that is not a system service is only believed about the ports where it listens.
+
 The rules of a proxy are ignored when it may not see the address of visitors: in a container that accepts its own networks, of a user or in a swarm, and when it accepts the machine itself on another port than 80 and 443, where something such as sslh can be in front.
 
 Nothing is said when a rule accepts anyone, an interface that is not a VPN, or a very large network, nor beyond 16 sources: that is a CDN rather than a few machines. The doubts of `reach` count too.

@@ -152,6 +152,32 @@ func TestProxyBehindSomething(t *testing.T) {
 	}
 }
 
+// Any user can write that their proxy has the site of someone else.
+func TestProxyOfUser(t *testing.T) {
+	bob := fact.ProcessRef(30)
+	claim := fact.Route{By: bob, Hosts: []string{"bank.example.com"}, From: []string{"10.8.0.0/24"}, Listens: []fact.Endpoint{at("*", 8443, "")}}
+	facts := append([]fact.Fact{fact.Process{PID: 30, PPID: 1, Name: "caddy", User: "bob"}, service(10, "nginx"), listen("0.0.0.0", 8443, "", 10), claim}, twoVPNs...)
+	if a := byID(build(t, facts))["domain:bank.example.com"].Attributes; a["limited_to"] != "" || a["reach"] != "" {
+		t.Errorf("believed: %v", a)
+	}
+	facts[2] = listen("0.0.0.0", 8443, "", 30)
+	if a := byID(build(t, facts))["domain:bank.example.com"].Attributes; a["limited_to"] != "wg0" {
+		t.Errorf("listens there, but got %v", a)
+	}
+}
+
+func TestPatterns(t *testing.T) {
+	route := func(host string, from []string) fact.Route {
+		return fact.Route{By: caddy, Hosts: []string{host}, From: from, Listens: []fact.Endpoint{at("0.0.0.0", 443, "")}}
+	}
+	for pattern, open := range map[string]bool{"vault.*": true, "v*t.*.com": true, "shop.*": false} {
+		g := build(t, append([]fact.Fact{route("vault.example.com", []string{"10.8.0.0/24"}), route(pattern, nil)}, twoVPNs...))
+		if limited := byID(g)["domain:vault.example.com"].Attributes["limited_to"] != ""; limited == open {
+			t.Errorf("%s: limited is %v", pattern, limited)
+		}
+	}
+}
+
 // Networks can be inside one another.
 func TestClosestNetwork(t *testing.T) {
 	g := []fact.Fact{

@@ -3,7 +3,6 @@ package graph
 import (
 	"maps"
 	"net/netip"
-	"path"
 	"slices"
 	"strconv"
 	"strings"
@@ -194,13 +193,14 @@ func (b *builder) addReach() {
 	empty := map[string]audience{}        // the same, where no one gets anything
 	anyHost := map[string]audience{}      // by target, for routes that accept any name
 	leads := map[string]map[string]bool{} // domains by target
+	servers := map[string]string{}        // the first collector that found each domain
 	for _, r := range b.routes {
 		proxy := b.ref(r.fact.By)
 		if proxy == nil {
 			continue
 		}
 		who := audience{rank: unknownReach}
-		if r.fact.Through == "" && !b.behind[proxy.ID] {
+		if r.fact.Through == "" && !b.behind[proxy.ID] && b.serves(r.fact, proxy) {
 			for i, e := range r.fact.Listens {
 				one, ok := known[e]
 				if !ok {
@@ -223,6 +223,9 @@ func (b *builder) addReach() {
 		}
 		for _, h := range r.fact.Hosts {
 			merge(into, h, who)
+			if old, ok := servers[h]; !ok || r.collector < old {
+				servers[h] = r.collector
+			}
 		}
 		for _, target := range b.targets(r.fact) {
 			if len(r.fact.Hosts) == 0 {
@@ -273,7 +276,9 @@ func (b *builder) addReach() {
 			}
 		}
 		for _, p := range patterns {
-			if ok, err := path.Match(p, n.Name); ok || err != nil {
+			// What is between the stars is ignored: that can only find more.
+			first, last := strings.Index(p, "*"), strings.LastIndex(p, "*")
+			if strings.HasPrefix(n.Name, p[:first]) && strings.HasSuffix(n.Name, p[last+1:]) {
 				who = who.or(found[p])
 			}
 		}
@@ -283,20 +288,9 @@ func (b *builder) addReach() {
 		if who.limited && len(who.to) > 0 && !hidden {
 			n.set("limited_to", strings.Join(who.to, ","))
 			n.set("limited_by", strings.Join(who.by, ","))
-			b.giveAccess(who.to, n, Evidence{b.server(n), "limited by " + strings.Join(who.by, ", ")})
+			b.giveAccess(who.to, n, Evidence{servers[n.Name], "limited by " + strings.Join(who.by, ", ")})
 		}
 	}
-}
-
-// server returns the collector that found a domain.
-func (b *builder) server(domain *Node) string {
-	name := ""
-	for _, r := range b.routes {
-		if slices.Contains(r.fact.Hosts, domain.Name) && (name == "" || r.collector < name) {
-			name = r.collector
-		}
-	}
-	return name
 }
 
 // addVPNs makes a node of each private network, with what is only open to it.
@@ -348,6 +342,27 @@ func (b *builder) giveAccess(to []string, n *Node, evidence Evidence) {
 			b.edge(b.node("vpn", name, name), givesAccess, n, declared, evidence)
 		}
 	}
+}
+
+// serves tells whether a proxy can be believed about where it serves a route. Any user
+// can run one, and write in its configuration that it has the sites of others: it must
+// then listen there.
+func (b *builder) serves(r fact.Route, proxy *Node) bool {
+	switch r.By.Kind {
+	case fact.RefUnit:
+		return true
+	case fact.RefContainer:
+		// Ports that the container of a user claims to publish are checked elsewhere.
+		if b.containers[r.By.ID].User == "" || b.namespace(r.By.ID) != "" {
+			return true
+		}
+	}
+	return len(r.Listens) > 0 && !slices.ContainsFunc(r.Listens, func(e fact.Endpoint) bool {
+		addr, _ := netip.ParseAddr(e.Host)
+		return !slices.ContainsFunc(b.index.at[place{"", "tcp", e.Port}], func(l listener) bool {
+			return (l.addr == addr.Unmap() || isWildcard(l.addr)) && l.pid != 0 && b.owner(l.pid, true) == proxy
+		})
+	})
 }
 
 // seesVisitors tells whether a proxy that sorts visitors by address sees theirs, and
