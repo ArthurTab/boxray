@@ -1,0 +1,5 @@
+# comment
+/srv/media 192.168.1.0/24(rw,sync) \
+  alice.example.com(ro)
+"/srv/two words"	*(ro)
+/srv/a\040b *

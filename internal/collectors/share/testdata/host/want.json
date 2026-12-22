@@ -1,0 +1,34 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Detail": {
+        "At": {
+          "Kind": "unit",
+          "ID": "nfs-server.service"
+        },
+        "Name": "shares",
+        "Values": [
+          "/srv/media",
+          "/srv/two words",
+          "/srv/a b",
+          "/srv/backup"
+        ]
+      }
+    },
+    {
+      "Detail": {
+        "At": {
+          "Kind": "unit",
+          "ID": "smbd.service"
+        },
+        "Name": "shares",
+        "Values": [
+          "homes",
+          "Family photos"
+        ]
+      }
+    }
+  ],
+  "diagnostics": null
+}

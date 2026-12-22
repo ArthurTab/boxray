@@ -1,0 +1,16 @@
+{
+  "status": "partial",
+  "facts": null,
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "permission_denied",
+      "Message": "the shares of a file server are not readable"
+    },
+    {
+      "Level": "warning",
+      "Code": "permission_denied",
+      "Message": "the shares of a file server are not readable"
+    }
+  ]
+}

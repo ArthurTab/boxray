@@ -24,6 +24,7 @@ import (
 	"github.com/ArthurTab/boxray/internal/collectors/platform"
 	"github.com/ArthurTab/boxray/internal/collectors/podman"
 	"github.com/ArthurTab/boxray/internal/collectors/process"
+	"github.com/ArthurTab/boxray/internal/collectors/share"
 	"github.com/ArthurTab/boxray/internal/collectors/socket"
 	"github.com/ArthurTab/boxray/internal/collectors/squid"
 	"github.com/ArthurTab/boxray/internal/collectors/sshd"
@@ -68,5 +69,6 @@ func All() []collector.Collector {
 		crowdsec.New(),
 		wireguard.New(),
 		sshd.New(),
+		share.New(),
 	}
 }

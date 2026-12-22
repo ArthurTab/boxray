@@ -1,0 +1,4 @@
+{
+  "/etc/exports": "permission",
+  "/etc/samba/smb.conf": "permission"
+}

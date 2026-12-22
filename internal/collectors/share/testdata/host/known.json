@@ -1,0 +1,17 @@
+[
+  {
+    "Unit": {
+      "Name": "nfs-server.service",
+      "State": "exited"
+    }
+  },
+  {
+    "Process": {
+      "PID": 10,
+      "PPID": 1,
+      "User": "root",
+      "Name": "smbd",
+      "Unit": "smbd.service"
+    }
+  }
+]

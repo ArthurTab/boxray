@@ -1,0 +1,16 @@
+[
+  {
+    "Process": {
+      "PID": 1,
+      "PPID": 1,
+      "User": "root",
+      "Name": "systemd"
+    }
+  },
+  {
+    "Unit": {
+      "Name": "nfs-server.service",
+      "State": "dead"
+    }
+  }
+]

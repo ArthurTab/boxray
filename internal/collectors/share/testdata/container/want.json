@@ -1,0 +1,19 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Detail": {
+        "At": {
+          "Kind": "container",
+          "ID": "0101010101010101010101010101010101010101010101010101010101010101"
+        },
+        "Name": "shares",
+        "Values": [
+          "homes",
+          "Family photos"
+        ]
+      }
+    }
+  ],
+  "diagnostics": null
+}
