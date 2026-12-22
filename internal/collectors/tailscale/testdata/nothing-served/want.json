@@ -1,0 +1,13 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "VPN": {
+        "Tool": "tailscale",
+        "Interface": "tailscale0",
+        "Exempt": true
+      }
+    }
+  ],
+  "diagnostics": null
+}

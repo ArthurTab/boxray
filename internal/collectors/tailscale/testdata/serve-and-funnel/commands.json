@@ -1,0 +1,11 @@
+[
+  {
+    "args": [
+      "tailscale",
+      "serve",
+      "status",
+      "--json"
+    ],
+    "stdout": "{\"TCP\": {\"443\": {\"HTTPS\": true}, \"8443\": {\"HTTPS\": true}, \"5432\": {\"TCPForward\": \"127.0.0.1:5432\"}, \"10000\": {\"TCPForward\": \"localhost:22\"}}, \"Web\": {\"pi.tail1234.ts.net:443\": {\"Handlers\": {\"/\": {\"Proxy\": \"http://127.0.0.1:3000\"}, \"/x\": {\"Text\": \"BOXRAY_TEST_SECRET\"}, \"/api\": {\"Proxy\": \"3030\"}}}, \"pi.tail1234.ts.net:8443\": {\"Handlers\": {\"/\": {\"Proxy\": \"https+insecure://localhost:9443\"}, \"/s\": {\"Proxy\": \"http://u:BOXRAY_TEST_SECRET@localhost:1\"}}}}, \"AllowFunnel\": {\"pi.tail1234.ts.net:443\": true, \"pi.tail1234.ts.net:10000\": true}, \"Services\": {\"svc:db\": {\"Web\": {\"db.tail1234.ts.net:443\": {\"Handlers\": {\"/\": {\"Proxy\": \"http://localhost:8080\"}}}}}}, \"Foreground\": {\"abc\": {\"Web\": {\"pi.tail1234.ts.net:444\": {\"Handlers\": {\"/\": {\"Proxy\": \"localhost:4000\"}}}}}}}"
+  }
+]

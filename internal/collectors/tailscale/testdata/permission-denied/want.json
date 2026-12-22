@@ -1,0 +1,19 @@
+{
+  "status": "partial",
+  "facts": [
+    {
+      "VPN": {
+        "Tool": "tailscale",
+        "Interface": "tailscale0",
+        "Exempt": true
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "unresolved_value",
+      "Message": "tailscaled in tailscaled.service: the tailscale command failed, so what it publishes is not known"
+    }
+  ]
+}

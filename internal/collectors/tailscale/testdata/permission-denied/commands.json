@@ -1,0 +1,12 @@
+[
+  {
+    "args": [
+      "tailscale",
+      "serve",
+      "status",
+      "--json"
+    ],
+    "exit_code": 1,
+    "stderr": "Access denied"
+  }
+]

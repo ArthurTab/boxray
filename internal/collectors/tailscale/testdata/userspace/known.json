@@ -1,0 +1,10 @@
+[
+  {
+    "Process": {
+      "PID": 20,
+      "PPID": 1,
+      "Name": "tailscaled",
+      "Unit": "tailscaled.service"
+    }
+  }
+]

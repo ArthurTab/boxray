@@ -1,0 +1,185 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "tailscaled.service"
+        },
+        "Hosts": [
+          "pi.tail1234.ts.net"
+        ],
+        "Path": "/",
+        "Upstreams": [
+          {
+            "Host": "127.0.0.1",
+            "Port": 3000,
+            "Vantage": ""
+          }
+        ],
+        "Through": "tailscale_funnel"
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "tailscaled.service"
+        },
+        "Hosts": [
+          "pi.tail1234.ts.net"
+        ],
+        "Path": "/api",
+        "Upstreams": [
+          {
+            "Host": "localhost",
+            "Port": 3030,
+            "Vantage": ""
+          }
+        ],
+        "Through": "tailscale_funnel"
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "tailscaled.service"
+        },
+        "Hosts": [
+          "pi.tail1234.ts.net"
+        ],
+        "Path": "/x",
+        "Upstreams": null,
+        "Through": "tailscale_funnel"
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "tailscaled.service"
+        },
+        "Hosts": [
+          "pi.tail1234.ts.net"
+        ],
+        "Path": "/",
+        "Upstreams": [
+          {
+            "Host": "localhost",
+            "Port": 9443,
+            "Vantage": ""
+          }
+        ],
+        "Through": "tailscale_serve"
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "tailscaled.service"
+        },
+        "Hosts": [
+          "pi.tail1234.ts.net"
+        ],
+        "Path": "/s",
+        "Upstreams": [
+          {
+            "Host": "localhost",
+            "Port": 1,
+            "Vantage": ""
+          }
+        ],
+        "Through": "tailscale_serve"
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "tailscaled.service"
+        },
+        "Hosts": [
+          "pi.tail1234.ts.net"
+        ],
+        "Path": "",
+        "Upstreams": [
+          {
+            "Host": "localhost",
+            "Port": 22,
+            "Vantage": ""
+          }
+        ],
+        "Through": "tailscale_funnel"
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "tailscaled.service"
+        },
+        "Hosts": null,
+        "Path": "",
+        "Upstreams": [
+          {
+            "Host": "127.0.0.1",
+            "Port": 5432,
+            "Vantage": ""
+          }
+        ],
+        "Through": "tailscale_serve"
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "tailscaled.service"
+        },
+        "Hosts": [
+          "db.tail1234.ts.net"
+        ],
+        "Path": "/",
+        "Upstreams": [
+          {
+            "Host": "localhost",
+            "Port": 8080,
+            "Vantage": ""
+          }
+        ],
+        "Through": "tailscale_serve"
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "tailscaled.service"
+        },
+        "Hosts": [
+          "pi.tail1234.ts.net"
+        ],
+        "Path": "/",
+        "Upstreams": [
+          {
+            "Host": "localhost",
+            "Port": 4000,
+            "Vantage": ""
+          }
+        ],
+        "Through": "tailscale_serve"
+      }
+    },
+    {
+      "VPN": {
+        "Tool": "tailscale",
+        "Interface": "tailscale0",
+        "Exempt": true
+      }
+    }
+  ],
+  "diagnostics": null
+}

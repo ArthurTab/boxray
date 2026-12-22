@@ -33,6 +33,9 @@ var policy = map[string]func(args []string) bool{
 		return exactly("--host unix:///var/run/docker.sock ps -aq --no-trunc")(args) || len(args) > 2 && isContainerInspect(args[2:]) && args[1] == "unix:///var/run/docker.sock" && args[0] == "--host" ||
 			isContainerRead(append([]string{"docker"}, args...))
 	},
+	// Asks the local daemon, which any user may do. The other subcommands of serve
+	// publish ports.
+	"tailscale": exactly("serve status --json"),
 	"podman": func(args []string) bool {
 		return exactly("--remote=false ps -aq --no-trunc")(args) || len(args) > 1 && args[0] == "--remote=false" && isContainerInspect(args[1:]) || isContainerRead(append([]string{"podman"}, args...))
 	},

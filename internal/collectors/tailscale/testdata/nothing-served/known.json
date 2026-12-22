@@ -1,0 +1,22 @@
+[
+  {
+    "Process": {
+      "PID": 20,
+      "PPID": 1,
+      "Name": "tailscaled",
+      "Unit": "tailscaled.service"
+    }
+  },
+  {
+    "HostAddress": {
+      "IP": "192.168.1.10",
+      "Interface": "eth0"
+    }
+  },
+  {
+    "HostAddress": {
+      "IP": "100.101.102.103",
+      "Interface": "tailscale0"
+    }
+  }
+]

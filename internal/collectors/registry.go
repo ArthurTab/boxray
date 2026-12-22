@@ -16,6 +16,7 @@ import (
 	"github.com/ArthurTab/boxray/internal/collectors/process"
 	"github.com/ArthurTab/boxray/internal/collectors/socket"
 	"github.com/ArthurTab/boxray/internal/collectors/systemd"
+	"github.com/ArthurTab/boxray/internal/collectors/tailscale"
 	"github.com/ArthurTab/boxray/internal/collectors/traefik"
 	"github.com/ArthurTab/boxray/internal/collectors/ufw"
 )
@@ -36,6 +37,7 @@ func All() []collector.Collector {
 		cron.New(),
 		datastore.New(),
 		cloudflared.New(),
+		tailscale.New(),
 		coolify.New(),
 		ufw.New(),
 	}

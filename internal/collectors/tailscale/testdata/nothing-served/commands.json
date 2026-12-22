@@ -1,0 +1,11 @@
+[
+  {
+    "args": [
+      "tailscale",
+      "serve",
+      "status",
+      "--json"
+    ],
+    "stdout": "{}\n"
+  }
+]
