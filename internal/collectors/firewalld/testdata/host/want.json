@@ -1,0 +1,219 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Firewall": {
+        "Tool": "firewalld",
+        "Family": "ipv4",
+        "Active": true,
+        "Incoming": "reject",
+        "Rules": [
+          {
+            "Action": "allow",
+            "Protocol": "tcp",
+            "Ports": "139",
+            "SourcePorts": "",
+            "From": "192.0.2.0/24",
+            "To": "",
+            "Interface": ""
+          },
+          {
+            "Action": "allow",
+            "Protocol": "tcp",
+            "Ports": "445",
+            "SourcePorts": "",
+            "From": "192.0.2.0/24",
+            "To": "",
+            "Interface": ""
+          },
+          {
+            "Action": "allow",
+            "Protocol": "udp",
+            "Ports": "137",
+            "SourcePorts": "",
+            "From": "192.0.2.0/24",
+            "To": "",
+            "Interface": ""
+          },
+          {
+            "Action": "allow",
+            "Protocol": "udp",
+            "Ports": "138",
+            "SourcePorts": "",
+            "From": "192.0.2.0/24",
+            "To": "",
+            "Interface": ""
+          },
+          {
+            "Action": "reject",
+            "Protocol": "",
+            "Ports": "",
+            "SourcePorts": "",
+            "From": "192.0.2.0/24",
+            "To": "",
+            "Interface": ""
+          },
+          {
+            "Action": "allow",
+            "Protocol": "",
+            "Ports": "",
+            "SourcePorts": "",
+            "From": "",
+            "To": "",
+            "Interface": "eth1"
+          },
+          {
+            "Action": "allow",
+            "Protocol": "tcp",
+            "Ports": "8080",
+            "SourcePorts": "",
+            "From": "",
+            "To": "",
+            "Interface": ""
+          },
+          {
+            "Action": "allow",
+            "Protocol": "udp",
+            "Ports": "60000:61000",
+            "SourcePorts": "",
+            "From": "",
+            "To": "",
+            "Interface": ""
+          },
+          {
+            "Action": "allow",
+            "Protocol": "tcp",
+            "Ports": "9091",
+            "SourcePorts": "",
+            "From": "",
+            "To": "",
+            "Interface": ""
+          },
+          {
+            "Action": "allow",
+            "Protocol": "tcp",
+            "Ports": "22",
+            "SourcePorts": "",
+            "From": "",
+            "To": "",
+            "Interface": ""
+          }
+        ],
+        "Incomplete": false,
+        "Bypass": null
+      }
+    },
+    {
+      "Firewall": {
+        "Tool": "firewalld",
+        "Family": "ipv6",
+        "Active": true,
+        "Incoming": "reject",
+        "Rules": [
+          {
+            "Action": "allow",
+            "Protocol": "tcp",
+            "Ports": "139",
+            "SourcePorts": "",
+            "From": "2001:db8::/32",
+            "To": "",
+            "Interface": ""
+          },
+          {
+            "Action": "allow",
+            "Protocol": "tcp",
+            "Ports": "445",
+            "SourcePorts": "",
+            "From": "2001:db8::/32",
+            "To": "",
+            "Interface": ""
+          },
+          {
+            "Action": "allow",
+            "Protocol": "udp",
+            "Ports": "137",
+            "SourcePorts": "",
+            "From": "2001:db8::/32",
+            "To": "",
+            "Interface": ""
+          },
+          {
+            "Action": "allow",
+            "Protocol": "udp",
+            "Ports": "138",
+            "SourcePorts": "",
+            "From": "2001:db8::/32",
+            "To": "",
+            "Interface": ""
+          },
+          {
+            "Action": "reject",
+            "Protocol": "",
+            "Ports": "",
+            "SourcePorts": "",
+            "From": "2001:db8::/32",
+            "To": "",
+            "Interface": ""
+          },
+          {
+            "Action": "allow",
+            "Protocol": "",
+            "Ports": "",
+            "SourcePorts": "",
+            "From": "",
+            "To": "",
+            "Interface": "eth1"
+          },
+          {
+            "Action": "allow",
+            "Protocol": "tcp",
+            "Ports": "8080",
+            "SourcePorts": "",
+            "From": "",
+            "To": "",
+            "Interface": ""
+          },
+          {
+            "Action": "allow",
+            "Protocol": "udp",
+            "Ports": "60000:61000",
+            "SourcePorts": "",
+            "From": "",
+            "To": "",
+            "Interface": ""
+          },
+          {
+            "Action": "allow",
+            "Protocol": "tcp",
+            "Ports": "9091",
+            "SourcePorts": "",
+            "From": "",
+            "To": "",
+            "Interface": ""
+          },
+          {
+            "Action": "allow",
+            "Protocol": "udp",
+            "Ports": "546",
+            "SourcePorts": "",
+            "From": "",
+            "To": "fe80::/64",
+            "Interface": ""
+          },
+          {
+            "Action": "allow",
+            "Protocol": "tcp",
+            "Ports": "22",
+            "SourcePorts": "",
+            "From": "",
+            "To": "",
+            "Interface": ""
+          }
+        ],
+        "Incomplete": false,
+        "Bypass": null
+      }
+    }
+  ],
+  "diagnostics": null
+}

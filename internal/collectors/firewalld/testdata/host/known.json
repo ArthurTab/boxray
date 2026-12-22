@@ -1,0 +1,8 @@
+[
+  {
+    "Unit": {
+      "Name": "firewalld.service",
+      "State": "running"
+    }
+  }
+]

@@ -1,0 +1,68 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Firewall": {
+        "Tool": "firewalld",
+        "Family": "ipv4",
+        "Active": true,
+        "Incoming": "deny",
+        "Rules": [
+          {
+            "Action": "allow",
+            "Protocol": "",
+            "Ports": "",
+            "SourcePorts": "",
+            "From": "",
+            "To": "",
+            "Interface": "docker0"
+          },
+          {
+            "Action": "allow",
+            "Protocol": "tcp",
+            "Ports": "22",
+            "SourcePorts": "",
+            "From": "",
+            "To": "",
+            "Interface": ""
+          }
+        ],
+        "Incomplete": false,
+        "Bypass": [
+          "docker"
+        ]
+      }
+    },
+    {
+      "Firewall": {
+        "Tool": "firewalld",
+        "Family": "ipv6",
+        "Active": true,
+        "Incoming": "deny",
+        "Rules": [
+          {
+            "Action": "allow",
+            "Protocol": "",
+            "Ports": "",
+            "SourcePorts": "",
+            "From": "",
+            "To": "",
+            "Interface": "docker0"
+          },
+          {
+            "Action": "allow",
+            "Protocol": "tcp",
+            "Ports": "22",
+            "SourcePorts": "",
+            "From": "",
+            "To": "",
+            "Interface": ""
+          }
+        ],
+        "Incomplete": false,
+        "Bypass": null
+      }
+    }
+  ],
+  "diagnostics": null
+}

@@ -1,0 +1,11 @@
+[
+  {
+    "args": [
+      "firewall-cmd",
+      "--list-all-zones"
+    ],
+    "stdout": "docker (active)\n  target: ACCEPT\n  ingress-priority: 0\n  icmp-block-inversion: no\n  interfaces: docker0\n  sources: \n  services: \n  ports: \n  protocols: \n  forward: yes\n  masquerade: no\n  forward-ports: \n  source-ports: \n  icmp-blocks: \n  rich rules: \n\npublic (active)\n  target: DROP\n  ingress-priority: 0\n  icmp-block-inversion: no\n  interfaces: eth0\n  sources: \n  services: \n  ports: 22/tcp\n  protocols: \n  forward: yes\n  masquerade: no\n  forward-ports: \n  source-ports: \n  icmp-blocks: \n  rich rules: \n\n",
+    "stderr": "",
+    "exit_code": 0
+  }
+]

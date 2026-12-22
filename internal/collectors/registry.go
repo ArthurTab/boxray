@@ -15,6 +15,7 @@ import (
 	"github.com/ArthurTab/boxray/internal/collectors/docker"
 	"github.com/ArthurTab/boxray/internal/collectors/envoy"
 	"github.com/ArthurTab/boxray/internal/collectors/fail2ban"
+	"github.com/ArthurTab/boxray/internal/collectors/firewalld"
 	"github.com/ArthurTab/boxray/internal/collectors/frpc"
 	"github.com/ArthurTab/boxray/internal/collectors/guest"
 	"github.com/ArthurTab/boxray/internal/collectors/haproxy"
@@ -78,5 +79,6 @@ func All() []collector.Collector {
 		guest.New(),
 		nftables.New(),
 		iptables.New(),
+		firewalld.New(),
 	}
 }

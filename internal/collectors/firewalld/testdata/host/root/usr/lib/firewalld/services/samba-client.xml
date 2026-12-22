@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<service>
+  <short>BOXRAY_TEST_SECRET</short>
+  <port protocol="udp" port="137"/>
+  <port protocol="udp" port="138"/>
+</service>

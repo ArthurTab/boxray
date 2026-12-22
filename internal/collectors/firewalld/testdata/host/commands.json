@@ -1,0 +1,11 @@
+[
+  {
+    "args": [
+      "firewall-cmd",
+      "--list-all-zones"
+    ],
+    "stdout": "block\n  target: %%REJECT%%\n  ingress-priority: 0\n  icmp-block-inversion: no\n  interfaces: \n  sources: \n  services: \n  ports: \n  protocols: \n  forward: yes\n  masquerade: no\n  forward-ports: \n  source-ports: \n  icmp-blocks: \n  rich rules: \n\nhome (active)\n  target: default\n  ingress-priority: 0\n  icmp-block-inversion: no\n  interfaces: \n  sources: 192.0.2.0/24 2001:db8::/32\n  services: samba\n  ports: \n  protocols: \n  forward: yes\n  masquerade: no\n  forward-ports: \n  source-ports: \n  icmp-blocks: \n  rich rules: \n\ninternal (active)\n  target: ACCEPT\n  ingress-priority: 0\n  icmp-block-inversion: no\n  interfaces: eth1\n  sources: \n  services: \n  ports: \n  protocols: \n  forward: yes\n  masquerade: no\n  forward-ports: \n  source-ports: \n  icmp-blocks: \n  rich rules: \n\npublic (default, active)\n  target: default\n  ingress-priority: 0\n  icmp-block-inversion: no\n  interfaces: eth0\n  sources: \n  services: cockpit dhcpv6-client ssh\n  ports: 8080/tcp 60000-61000/udp\n  protocols: \n  forward: yes\n  masquerade: no\n  forward-ports: \n  source-ports: \n  icmp-blocks: \n  rich rules: \n\n",
+    "stderr": "",
+    "exit_code": 0
+  }
+]

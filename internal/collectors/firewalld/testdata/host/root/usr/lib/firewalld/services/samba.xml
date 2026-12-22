@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<service>
+  <short>BOXRAY_TEST_SECRET</short>
+  <include service="samba-client"/>
+  <port protocol="tcp" port="139"/>
+  <port protocol="tcp" port="445"/>
+</service>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<service>
+  <short>BOXRAY_TEST_SECRET</short>
+  <port protocol="udp" port="546"/>
+  <destination ipv6="fe80::/64"/>
+</service>

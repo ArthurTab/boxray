@@ -1,0 +1,34 @@
+{
+  "status": "partial",
+  "facts": [
+    {
+      "Firewall": {
+        "Tool": "firewalld",
+        "Family": "ipv4",
+        "Active": true,
+        "Incoming": "",
+        "Rules": null,
+        "Incomplete": true,
+        "Bypass": null
+      }
+    },
+    {
+      "Firewall": {
+        "Tool": "firewalld",
+        "Family": "ipv6",
+        "Active": true,
+        "Incoming": "",
+        "Rules": null,
+        "Incomplete": true,
+        "Bypass": null
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "unsupported_output",
+      "Message": "firewalld did not give its zones, so what it does with each port is not known"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "/etc/firewalld/direct.xml": "not_exist",
+  "/etc/firewalld/policies": "not_exist",
+  "/etc/docker/daemon.json": "not_exist"
+}

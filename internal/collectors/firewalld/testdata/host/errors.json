@@ -1,0 +1,9 @@
+{
+  "/etc/firewalld/direct.xml": "not_exist",
+  "/etc/firewalld/policies": "not_exist",
+  "/etc/docker/daemon.json": "not_exist",
+  "/etc/firewalld/services/samba.xml": "not_exist",
+  "/etc/firewalld/services/samba-client.xml": "not_exist",
+  "/etc/firewalld/services/dhcpv6-client.xml": "not_exist",
+  "/etc/firewalld/services/ssh.xml": "not_exist"
+}
