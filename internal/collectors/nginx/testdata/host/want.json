@@ -185,7 +185,7 @@
     {
       "Level": "info",
       "Code": "unresolved_value",
-      "Message": "nginx in nginx.service: 1 upstreams are Unix sockets, which are only followed to PHP-FPM"
+      "Message": "nginx in nginx.service: 1 upstreams are Unix sockets: only those of PHP-FPM are linked to a program"
     }
   ]
 }

@@ -187,7 +187,8 @@ func (f *files) find(p *collector.Proxy, protocol, name string, labels lookup, d
 	switch {
 	case s.LoadBalancer != nil:
 		for _, server := range s.LoadBalancer.Servers {
-			e, ok := fact.Endpoint{}, false
+			var e fact.Endpoint
+			var ok bool
 			if server.URL != "" {
 				e, ok = p.URL(server.URL)
 			} else {

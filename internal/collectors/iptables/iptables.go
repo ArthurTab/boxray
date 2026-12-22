@@ -137,7 +137,8 @@ func parse(s string) parsed {
 			// Redirecting changes which port the rules see. Docker protects the
 			// addresses of its containers in the table raw.
 			_, kind := collector.ParseIptables(options)
-			p.unknown = p.unknown || kind != collector.IrrelevantRule && !(table == "raw" && len(options) >= 7 && options[0] == "-d" && options[2] == "!" && options[3] == "-i" && target == "DROP")
+			protects := table == "raw" && len(options) >= 7 && options[0] == "-d" && options[2] == "!" && options[3] == "-i" && target == "DROP"
+			p.unknown = p.unknown || kind != collector.IrrelevantRule && !protects
 		}
 	}
 	return p

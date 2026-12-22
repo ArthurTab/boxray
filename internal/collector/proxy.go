@@ -137,7 +137,7 @@ func CollectProxies(ctx context.Context, in Input, read func(ctx context.Context
 			diagnose(LevelWarning, "unresolved_value", fmt.Sprintf("%d hosts or upstreams depend on values known only at run time", p.unresolved))
 		}
 		if p.sockets > 0 {
-			diagnose(LevelInfo, "unresolved_value", fmt.Sprintf("%d upstreams are Unix sockets, which are only followed to PHP-FPM", p.sockets))
+			diagnose(LevelInfo, "unresolved_value", fmt.Sprintf("%d upstreams are Unix sockets: only those of PHP-FPM are linked to a program", p.sockets))
 		}
 	}
 	return res, nil
