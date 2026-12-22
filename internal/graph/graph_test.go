@@ -206,6 +206,12 @@ func TestLinks(t *testing.T) {
 			connect(at("::ffff:172.18.0.3", 5432, "db"), at("::ffff:172.18.0.2", 50000, "db"), 30),
 		}, []string{"container:docker/web|connects_to|container:docker/db observed"}, ""},
 
+		{"one server, reached over IPv4 and IPv4 inside IPv6", []fact.Fact{
+			service(1, "app"),
+			connect(at("192.168.1.10", 50000, ""), at("198.51.100.7", 443, ""), 1),
+			connect(at("::ffff:192.168.1.10", 50001, ""), at("::ffff:198.51.100.7", 443, ""), 1),
+		}, []string{"unit:app.service|connects_to|external:198.51.100.7:443 observed"}, ""},
+
 		{"visitors and the scan itself are left out", []fact.Fact{
 			service(1, "caddy"), service(2, "ssh"), listen("*", 443, "", 1), listen("*", 22, "", 2),
 			connect(at("192.168.1.10", 443, ""), at("203.0.113.9", 50000, ""), 1),

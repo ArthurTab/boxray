@@ -215,7 +215,7 @@ func (b *builder) addRoutes() {
 			b.edge(b.node("domain", h, h), servedBy, proxy, declared, Evidence{r.collector, "route"})
 		}
 		for _, u := range r.fact.Upstreams {
-			target := net.JoinHostPort(u.Host, strconv.Itoa(int(u.Port)))
+			target := address(u)
 			found := b.resolve(u, "tcp")
 			switch {
 			case found.ambiguous:
@@ -282,7 +282,7 @@ func (b *builder) addDependencies() {
 			b.warn("ambiguous_endpoint", fmt.Sprintf("%s of %s could be %s", d.fact.Via, client.Name, strings.Join(b.names(found.owners), " or ")))
 			continue
 		case found.external && sure:
-			target := net.JoinHostPort(d.fact.To.Host, strconv.Itoa(int(d.fact.To.Port)))
+			target := address(d.fact.To)
 			servers = append(servers, b.node("external", target, target))
 		case len(found.owners) == 0 && !found.external && sure:
 			b.warn("unresolved_value", fmt.Sprintf("%s of %s leads to port %d, %s", d.fact.Via, client.Name, d.fact.To.Port, b.nothing(d.fact.To)))
@@ -313,6 +313,16 @@ func (b *builder) addNamed(client *Node, d sourced[fact.Dependency]) {
 			b.expect(e, 0) // any
 		}
 	}
+}
+
+// address writes an endpoint. IPv4 inside IPv6, such as ::ffff:192.0.2.1, becomes
+// IPv4: which of the two a program uses must not make two nodes of one server.
+func address(e fact.Endpoint) string {
+	host := e.Host
+	if ip, err := netip.ParseAddr(host); err == nil {
+		host = ip.Unmap().String()
+	}
+	return net.JoinHostPort(host, strconv.Itoa(int(e.Port)))
 }
 
 // nothing explains why no owner was found at an endpoint of the machine.
@@ -373,7 +383,7 @@ func (b *builder) addConnections() {
 		if client == nil {
 			continue
 		}
-		detail := net.JoinHostPort(c.fact.Remote.Host, strconv.Itoa(int(c.fact.Remote.Port)))
+		detail := address(c.fact.Remote)
 		found := b.resolve(c.fact.Remote, c.fact.Protocol)
 		if found.ambiguous {
 			b.warn("ambiguous_endpoint", fmt.Sprintf("%s is connected to %s, which could be %s", client.Name, detail, strings.Join(b.names(found.owners), " or ")))
