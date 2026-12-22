@@ -1,0 +1,130 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/diagram-dark.png">
+    <img src="docs/images/diagram-light.png" alt="Diagram of a home server: Caddy and its sites on the left, each linked to its containers and their databases" width="900">
+  </picture>
+</p>
+
+[![Build status](https://github.com/ArthurTab/boxray/actions/workflows/ci.yml/badge.svg)](https://github.com/ArthurTab/boxray/actions/workflows/ci.yml)
+[![Go version](https://img.shields.io/github/go-mod/go-version/ArthurTab/boxray)](go.mod)
+
+# boxray
+
+> See what really runs on your server.
+
+boxray scans a Linux machine, finds its services, containers, ports, sites and scheduled jobs, and shows how they are connected. It runs from your own computer, over SSH, and installs nothing on the server.
+
+## Table of contents
+
+- [Features](#features)
+- [Installing](#installing)
+- [Usage](#usage)
+- [What it detects](#what-it-detects)
+- [Is it safe?](#is-it-safe)
+- [Limits](#limits)
+- [Docs](#docs)
+- [Security reports](#security-reports)
+- [Contributing](#contributing)
+
+## Features
+
+- **One diagram of the whole machine:** each site, the proxy that serves it, the containers behind it and their databases, grouped by project.
+- **Nothing to install on the server:** if `ssh my-server` works, boxray works.
+- **Read-only:** it never writes, restarts or changes anything there.
+- **Open ports at a glance:** those that other machines can reach stand out.
+- **Problems too:** services that failed or keep restarting are shown in red.
+- **Private:** the result stays on your computer. No account, no telemetry.
+- **Made for scripts as well:** the result is a JSON file with a [documented format](.agents/docs/json-output.md).
+
+## Installing
+
+boxray is a single program for Linux and macOS. There is no release yet, so build it with [Go](https://go.dev/dl/) 1.26 or later:
+
+```bash
+git clone https://github.com/ArthurTab/boxray.git
+cd boxray
+go build ./cmd/boxray
+```
+
+To look around before scanning anything, open the example:
+
+```bash
+./boxray ui examples/homelab.json
+```
+
+## Usage
+
+Scan a server, then look at the result:
+
+```bash
+./boxray scan --host my-server --ask-sudo-password -o server.json
+./boxray ui server.json
+```
+
+`--host` takes anything that `ssh` accepts, including the names in your `~/.ssh/config`. Without it, boxray scans the Linux machine where it runs.
+
+| Option of `scan` | Effect |
+|---|---|
+| `--ask-sudo-password` | Read as administrator, and ask for the password |
+| `--sudo` | The same, when `sudo` needs no password |
+| `--sample 30s` | Watch connections for 30 seconds, to find those that are brief |
+| `--only caddy,cron` | Run only these service collectors, besides the base ones |
+| `--skip podman` | Skip these collectors |
+| `-v` | Show each command that runs on the server |
+
+Without administrator rights the scan works, but misses parts of the machine and says so. `boxray scan -h` lists all options.
+
+## What it detects
+
+| | |
+|---|---|
+| **Containers** | Docker, Podman |
+| **Services** | systemd services, sockets and timers |
+| **Proxies** | Caddy, nginx, Traefik, Apache, HAProxy |
+| **Databases** | PostgreSQL, MySQL, MariaDB, Redis, MongoDB and others |
+| **Jobs** | cron |
+| **Network** | Listening ports and open connections |
+
+Links come from three places: configurations, connections that are open during the scan, and the addresses in environment variables such as `DATABASE_URL`. Select anything in the diagram to see how boxray knows about it.
+
+## Is it safe?
+
+- boxray only runs a fixed list of read-only commands. `-v` shows them.
+- Passwords, tokens and the values of environment variables are left out of the result. Of an address such as `postgres://user:password@db/app`, only the host and the port are kept.
+- The result still describes your machine: its domains, ports and software. Think before you share it.
+- `boxray ui` only listens on your own computer, and its page contacts no other server.
+
+The details are in [the security notes](.agents/docs/security.md).
+
+## Limits
+
+- One machine at a time, and Linux only for the machine that is scanned.
+- boxray sees which ports listen, not what a firewall or a router lets through.
+- Routes that Traefik reads from files are only found when its API is enabled. Those in container labels always are.
+- Containers of a rootless Docker or Podman are not listed.
+
+## Docs
+
+- [Command line](.agents/docs/cli.md)
+- [JSON format](.agents/docs/json-output.md)
+- [Architecture](.agents/docs/architecture.md)
+- [Collectors](.agents/docs/collectors.md)
+- [Frontend](.agents/docs/frontend.md)
+- [Roadmap](.agents/docs/roadmap.md)
+
+## Security reports
+
+Please do not open a public issue for a vulnerability. Use "Report a vulnerability" in the [Security tab](https://github.com/ArthurTab/boxray/security) of the repository instead.
+
+## Contributing
+
+Bug reports, ideas and pull requests are welcome. Before you start:
+
+- Read [the code style](.agents/docs/code-style.md) and [how to test](.agents/docs/testing.md).
+- To support a new program, start with [collectors](.agents/docs/collectors.md). The diagram needs no change.
+- Never put a real scan in an issue or a test without removing names, domains and addresses.
+
+```bash
+go test ./...
+cd frontend && pnpm install && pnpm lint && pnpm typecheck && pnpm test:unit
+```

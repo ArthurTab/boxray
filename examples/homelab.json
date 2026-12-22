@@ -1,0 +1,747 @@
+{
+  "schema_version": "1.1",
+  "boxray_version": "0.1.0",
+  "scan": {
+    "started_at": "2027-01-10T18:00:00Z",
+    "duration_ms": 4210,
+    "transport": "ssh",
+    "elevated": true
+  },
+  "host": {
+    "name": "homelab",
+    "os": "debian",
+    "kernel": "6.12.0",
+    "arch": "arm64"
+  },
+  "nodes": [
+    {
+      "id": "container:docker/cloud-mariadb-1",
+      "kind": "container",
+      "name": "cloud-mariadb-1",
+      "parent": "project:cloud",
+      "state": "running",
+      "attributes": {
+        "image": "mariadb:11",
+        "datastore": "mysql"
+      }
+    },
+    {
+      "id": "container:docker/cloud-nextcloud-1",
+      "kind": "container",
+      "name": "cloud-nextcloud-1",
+      "parent": "project:cloud",
+      "state": "running",
+      "attributes": {
+        "image": "nextcloud:32"
+      },
+      "listens": [
+        {
+          "address": "127.0.0.1",
+          "port": 8081,
+          "protocol": "tcp"
+        }
+      ]
+    },
+    {
+      "id": "container:docker/monitoring-grafana-1",
+      "kind": "container",
+      "name": "monitoring-grafana-1",
+      "parent": "project:monitoring",
+      "state": "running",
+      "attributes": {
+        "image": "grafana/grafana:13.0.0"
+      },
+      "listens": [
+        {
+          "address": "127.0.0.1",
+          "port": 3030,
+          "protocol": "tcp"
+        }
+      ]
+    },
+    {
+      "id": "container:docker/monitoring-node-exporter-1",
+      "kind": "container",
+      "name": "monitoring-node-exporter-1",
+      "parent": "project:monitoring",
+      "state": "running",
+      "attributes": {
+        "image": "prom/node-exporter:v1.10.0"
+      },
+      "listens": [
+        {
+          "address": "0.0.0.0",
+          "port": 9100,
+          "protocol": "tcp"
+        }
+      ]
+    },
+    {
+      "id": "container:docker/monitoring-prometheus-1",
+      "kind": "container",
+      "name": "monitoring-prometheus-1",
+      "parent": "project:monitoring",
+      "state": "running",
+      "attributes": {
+        "image": "prom/prometheus:v3.5.0"
+      },
+      "listens": [
+        {
+          "address": "127.0.0.1",
+          "port": 9090,
+          "protocol": "tcp"
+        }
+      ]
+    },
+    {
+      "id": "container:docker/photos-immich-1",
+      "kind": "container",
+      "name": "photos-immich-1",
+      "parent": "project:photos",
+      "state": "running",
+      "attributes": {
+        "image": "ghcr.io/immich-app/immich-server:v2"
+      },
+      "listens": [
+        {
+          "address": "127.0.0.1",
+          "port": 2283,
+          "protocol": "tcp"
+        }
+      ]
+    },
+    {
+      "id": "container:docker/photos-postgres-1",
+      "kind": "container",
+      "name": "photos-postgres-1",
+      "parent": "project:photos",
+      "state": "running",
+      "attributes": {
+        "image": "ghcr.io/immich-app/postgres:16",
+        "datastore": "postgres"
+      }
+    },
+    {
+      "id": "container:docker/photos-redis-1",
+      "kind": "container",
+      "name": "photos-redis-1",
+      "parent": "project:photos",
+      "state": "running",
+      "attributes": {
+        "image": "valkey/valkey:9",
+        "datastore": "redis"
+      }
+    },
+    {
+      "id": "container:docker/shop-api-1",
+      "kind": "container",
+      "name": "shop-api-1",
+      "parent": "project:shop",
+      "state": "running",
+      "attributes": {
+        "image": "ghcr.io/acme/api:2.3"
+      },
+      "listens": [
+        {
+          "address": "127.0.0.1",
+          "port": 3000,
+          "protocol": "tcp"
+        }
+      ]
+    },
+    {
+      "id": "container:docker/shop-cache-1",
+      "kind": "container",
+      "name": "shop-cache-1",
+      "parent": "project:shop",
+      "state": "running",
+      "attributes": {
+        "image": "redis:8",
+        "datastore": "redis"
+      }
+    },
+    {
+      "id": "container:docker/shop-db-1",
+      "kind": "container",
+      "name": "shop-db-1",
+      "parent": "project:shop",
+      "state": "running",
+      "attributes": {
+        "image": "postgres:17",
+        "datastore": "postgres"
+      }
+    },
+    {
+      "id": "container:docker/shop-migrate-1",
+      "kind": "container",
+      "name": "shop-migrate-1",
+      "parent": "project:shop",
+      "state": "exited",
+      "attributes": {
+        "image": "ghcr.io/acme/api:2.3"
+      }
+    },
+    {
+      "id": "container:docker/shop-web-1",
+      "kind": "container",
+      "name": "shop-web-1",
+      "parent": "project:shop",
+      "state": "running",
+      "attributes": {
+        "image": "nginx:1.29"
+      },
+      "listens": [
+        {
+          "address": "127.0.0.1",
+          "port": 8080,
+          "protocol": "tcp"
+        }
+      ]
+    },
+    {
+      "id": "container:docker/shop-worker-1",
+      "kind": "container",
+      "name": "shop-worker-1",
+      "parent": "project:shop",
+      "state": "running",
+      "attributes": {
+        "image": "ghcr.io/acme/worker:2.3"
+      }
+    },
+    {
+      "id": "domain:api.shop.example.com",
+      "kind": "domain",
+      "name": "api.shop.example.com"
+    },
+    {
+      "id": "domain:cloud.example.com",
+      "kind": "domain",
+      "name": "cloud.example.com"
+    },
+    {
+      "id": "domain:grafana.example.com",
+      "kind": "domain",
+      "name": "grafana.example.com"
+    },
+    {
+      "id": "domain:photos.example.com",
+      "kind": "domain",
+      "name": "photos.example.com"
+    },
+    {
+      "id": "domain:shop.example.com",
+      "kind": "domain",
+      "name": "shop.example.com"
+    },
+    {
+      "id": "domain:www.example.com",
+      "kind": "domain",
+      "name": "www.example.com"
+    },
+    {
+      "id": "job:/etc/cron.daily#logrotate",
+      "kind": "job",
+      "name": "logrotate",
+      "attributes": {
+        "schedule": "@daily",
+        "user": "root"
+      }
+    },
+    {
+      "id": "job:/var/spool/cron/crontabs/alice#backup.sh",
+      "kind": "job",
+      "name": "backup.sh",
+      "attributes": {
+        "schedule": "0 3 * * *",
+        "user": "alice"
+      }
+    },
+    {
+      "id": "project:cloud",
+      "kind": "project",
+      "name": "cloud"
+    },
+    {
+      "id": "project:monitoring",
+      "kind": "project",
+      "name": "monitoring"
+    },
+    {
+      "id": "project:photos",
+      "kind": "project",
+      "name": "photos"
+    },
+    {
+      "id": "project:shop",
+      "kind": "project",
+      "name": "shop"
+    },
+    {
+      "id": "unit:caddy.service",
+      "kind": "unit",
+      "name": "caddy.service",
+      "state": "running",
+      "listens": [
+        {
+          "address": "*",
+          "port": 80,
+          "protocol": "tcp"
+        },
+        {
+          "address": "*",
+          "port": 443,
+          "protocol": "tcp"
+        },
+        {
+          "address": "*",
+          "port": 443,
+          "protocol": "udp"
+        },
+        {
+          "address": "127.0.0.1",
+          "port": 2019,
+          "protocol": "tcp"
+        }
+      ]
+    },
+    {
+      "id": "unit:crowdsec-firewall-bouncer.service",
+      "kind": "unit",
+      "name": "crowdsec-firewall-bouncer.service",
+      "state": "running"
+    },
+    {
+      "id": "unit:crowdsec.service",
+      "kind": "unit",
+      "name": "crowdsec.service",
+      "state": "running",
+      "listens": [
+        {
+          "address": "127.0.0.1",
+          "port": 6060,
+          "protocol": "tcp"
+        },
+        {
+          "address": "127.0.0.1",
+          "port": 8085,
+          "protocol": "tcp"
+        }
+      ]
+    },
+    {
+      "id": "unit:old-bot.service",
+      "kind": "unit",
+      "name": "old-bot.service",
+      "state": "auto-restart"
+    },
+    {
+      "id": "unit:ssh.service",
+      "kind": "unit",
+      "name": "ssh.service",
+      "state": "running",
+      "listens": [
+        {
+          "address": "0.0.0.0",
+          "port": 22,
+          "protocol": "tcp"
+        },
+        {
+          "address": "::",
+          "port": 22,
+          "protocol": "tcp"
+        }
+      ]
+    },
+    {
+      "id": "unit:wg-quick@wg0.service",
+      "kind": "unit",
+      "name": "wg-quick@wg0.service",
+      "state": "exited"
+    }
+  ],
+  "edges": [
+    {
+      "id": "container:docker/cloud-nextcloud-1|depends_on|container:docker/cloud-mariadb-1",
+      "from": "container:docker/cloud-nextcloud-1",
+      "to": "container:docker/cloud-mariadb-1",
+      "kind": "depends_on",
+      "confidence": "inferred",
+      "evidence": [
+        {
+          "collector": "docker",
+          "detail": "MYSQL_HOST"
+        }
+      ]
+    },
+    {
+      "id": "container:docker/monitoring-grafana-1|connects_to|container:docker/monitoring-prometheus-1",
+      "from": "container:docker/monitoring-grafana-1",
+      "to": "container:docker/monitoring-prometheus-1",
+      "kind": "connects_to",
+      "confidence": "observed",
+      "evidence": [
+        {
+          "collector": "socket",
+          "detail": "connection to 172.20.0.3:9090"
+        }
+      ]
+    },
+    {
+      "id": "container:docker/monitoring-prometheus-1|connects_to|container:docker/monitoring-node-exporter-1",
+      "from": "container:docker/monitoring-prometheus-1",
+      "to": "container:docker/monitoring-node-exporter-1",
+      "kind": "connects_to",
+      "confidence": "observed",
+      "evidence": [
+        {
+          "collector": "socket",
+          "detail": "connection to 172.20.0.4:9100"
+        }
+      ]
+    },
+    {
+      "id": "container:docker/monitoring-prometheus-1|connects_to|unit:crowdsec.service",
+      "from": "container:docker/monitoring-prometheus-1",
+      "to": "unit:crowdsec.service",
+      "kind": "connects_to",
+      "confidence": "observed",
+      "evidence": [
+        {
+          "collector": "socket",
+          "detail": "connection to 127.0.0.1:6060"
+        }
+      ]
+    },
+    {
+      "id": "container:docker/photos-immich-1|depends_on|container:docker/photos-postgres-1",
+      "from": "container:docker/photos-immich-1",
+      "to": "container:docker/photos-postgres-1",
+      "kind": "depends_on",
+      "confidence": "inferred",
+      "evidence": [
+        {
+          "collector": "docker",
+          "detail": "DB_HOSTNAME"
+        }
+      ]
+    },
+    {
+      "id": "container:docker/photos-immich-1|depends_on|container:docker/photos-redis-1",
+      "from": "container:docker/photos-immich-1",
+      "to": "container:docker/photos-redis-1",
+      "kind": "depends_on",
+      "confidence": "inferred",
+      "evidence": [
+        {
+          "collector": "docker",
+          "detail": "REDIS_HOSTNAME"
+        }
+      ]
+    },
+    {
+      "id": "container:docker/shop-api-1|depends_on|container:docker/shop-cache-1",
+      "from": "container:docker/shop-api-1",
+      "to": "container:docker/shop-cache-1",
+      "kind": "depends_on",
+      "confidence": "inferred",
+      "evidence": [
+        {
+          "collector": "docker",
+          "detail": "REDIS_URL"
+        }
+      ]
+    },
+    {
+      "id": "container:docker/shop-api-1|depends_on|container:docker/shop-db-1",
+      "from": "container:docker/shop-api-1",
+      "to": "container:docker/shop-db-1",
+      "kind": "depends_on",
+      "confidence": "inferred",
+      "evidence": [
+        {
+          "collector": "docker",
+          "detail": "DATABASE_URL"
+        }
+      ]
+    },
+    {
+      "id": "container:docker/shop-web-1|routes_to|container:docker/shop-api-1",
+      "from": "container:docker/shop-web-1",
+      "to": "container:docker/shop-api-1",
+      "kind": "routes_to",
+      "confidence": "declared",
+      "evidence": [
+        {
+          "collector": "nginx",
+          "detail": "api:3000"
+        }
+      ]
+    },
+    {
+      "id": "container:docker/shop-worker-1|depends_on|container:docker/shop-cache-1",
+      "from": "container:docker/shop-worker-1",
+      "to": "container:docker/shop-cache-1",
+      "kind": "depends_on",
+      "confidence": "inferred",
+      "evidence": [
+        {
+          "collector": "docker",
+          "detail": "REDIS_URL"
+        }
+      ]
+    },
+    {
+      "id": "container:docker/shop-worker-1|depends_on|container:docker/shop-db-1",
+      "from": "container:docker/shop-worker-1",
+      "to": "container:docker/shop-db-1",
+      "kind": "depends_on",
+      "confidence": "inferred",
+      "evidence": [
+        {
+          "collector": "docker",
+          "detail": "DATABASE_URL"
+        }
+      ]
+    },
+    {
+      "id": "domain:api.shop.example.com|served_by|unit:caddy.service",
+      "from": "domain:api.shop.example.com",
+      "to": "unit:caddy.service",
+      "kind": "served_by",
+      "confidence": "declared",
+      "evidence": [
+        {
+          "collector": "caddy",
+          "detail": "route"
+        }
+      ]
+    },
+    {
+      "id": "domain:cloud.example.com|served_by|unit:caddy.service",
+      "from": "domain:cloud.example.com",
+      "to": "unit:caddy.service",
+      "kind": "served_by",
+      "confidence": "declared",
+      "evidence": [
+        {
+          "collector": "caddy",
+          "detail": "route"
+        }
+      ]
+    },
+    {
+      "id": "domain:grafana.example.com|served_by|unit:caddy.service",
+      "from": "domain:grafana.example.com",
+      "to": "unit:caddy.service",
+      "kind": "served_by",
+      "confidence": "declared",
+      "evidence": [
+        {
+          "collector": "caddy",
+          "detail": "route"
+        }
+      ]
+    },
+    {
+      "id": "domain:photos.example.com|served_by|unit:caddy.service",
+      "from": "domain:photos.example.com",
+      "to": "unit:caddy.service",
+      "kind": "served_by",
+      "confidence": "declared",
+      "evidence": [
+        {
+          "collector": "caddy",
+          "detail": "route"
+        }
+      ]
+    },
+    {
+      "id": "domain:shop.example.com|served_by|unit:caddy.service",
+      "from": "domain:shop.example.com",
+      "to": "unit:caddy.service",
+      "kind": "served_by",
+      "confidence": "declared",
+      "evidence": [
+        {
+          "collector": "caddy",
+          "detail": "route"
+        }
+      ]
+    },
+    {
+      "id": "domain:www.example.com|served_by|unit:caddy.service",
+      "from": "domain:www.example.com",
+      "to": "unit:caddy.service",
+      "kind": "served_by",
+      "confidence": "declared",
+      "evidence": [
+        {
+          "collector": "caddy",
+          "detail": "route"
+        }
+      ]
+    },
+    {
+      "id": "unit:caddy.service|routes_to|container:docker/cloud-nextcloud-1",
+      "from": "unit:caddy.service",
+      "to": "container:docker/cloud-nextcloud-1",
+      "kind": "routes_to",
+      "confidence": "declared",
+      "evidence": [
+        {
+          "collector": "caddy",
+          "detail": "127.0.0.1:8081"
+        }
+      ],
+      "domains": [
+        "cloud.example.com"
+      ]
+    },
+    {
+      "id": "unit:caddy.service|routes_to|container:docker/monitoring-grafana-1",
+      "from": "unit:caddy.service",
+      "to": "container:docker/monitoring-grafana-1",
+      "kind": "routes_to",
+      "confidence": "observed",
+      "evidence": [
+        {
+          "collector": "caddy",
+          "detail": "127.0.0.1:3030"
+        },
+        {
+          "collector": "socket",
+          "detail": "connection to 127.0.0.1:3030"
+        }
+      ],
+      "domains": [
+        "grafana.example.com"
+      ]
+    },
+    {
+      "id": "unit:caddy.service|routes_to|container:docker/photos-immich-1",
+      "from": "unit:caddy.service",
+      "to": "container:docker/photos-immich-1",
+      "kind": "routes_to",
+      "confidence": "declared",
+      "evidence": [
+        {
+          "collector": "caddy",
+          "detail": "127.0.0.1:2283"
+        }
+      ],
+      "domains": [
+        "photos.example.com"
+      ]
+    },
+    {
+      "id": "unit:caddy.service|routes_to|container:docker/shop-api-1",
+      "from": "unit:caddy.service",
+      "to": "container:docker/shop-api-1",
+      "kind": "routes_to",
+      "confidence": "declared",
+      "evidence": [
+        {
+          "collector": "caddy",
+          "detail": "127.0.0.1:3000"
+        }
+      ],
+      "domains": [
+        "api.shop.example.com"
+      ]
+    },
+    {
+      "id": "unit:caddy.service|routes_to|container:docker/shop-web-1",
+      "from": "unit:caddy.service",
+      "to": "container:docker/shop-web-1",
+      "kind": "routes_to",
+      "confidence": "observed",
+      "evidence": [
+        {
+          "collector": "caddy",
+          "detail": "127.0.0.1:8080"
+        },
+        {
+          "collector": "socket",
+          "detail": "connection to 127.0.0.1:8080"
+        }
+      ],
+      "domains": [
+        "shop.example.com"
+      ]
+    },
+    {
+      "id": "unit:crowdsec-firewall-bouncer.service|connects_to|unit:crowdsec.service",
+      "from": "unit:crowdsec-firewall-bouncer.service",
+      "to": "unit:crowdsec.service",
+      "kind": "connects_to",
+      "confidence": "observed",
+      "evidence": [
+        {
+          "collector": "socket",
+          "detail": "connection to 127.0.0.1:8085"
+        }
+      ]
+    }
+  ],
+  "collectors": [
+    {
+      "name": "apache",
+      "status": "absent",
+      "duration_ms": 1
+    },
+    {
+      "name": "caddy",
+      "status": "ok",
+      "duration_ms": 35
+    },
+    {
+      "name": "cron",
+      "status": "ok",
+      "duration_ms": 12
+    },
+    {
+      "name": "datastore",
+      "status": "ok",
+      "duration_ms": 1
+    },
+    {
+      "name": "docker",
+      "status": "ok",
+      "duration_ms": 210
+    },
+    {
+      "name": "nginx",
+      "status": "ok",
+      "duration_ms": 48
+    },
+    {
+      "name": "podman",
+      "status": "absent",
+      "duration_ms": 2
+    },
+    {
+      "name": "process",
+      "status": "ok",
+      "duration_ms": 90
+    },
+    {
+      "name": "socket",
+      "status": "ok",
+      "duration_ms": 80
+    },
+    {
+      "name": "systemd",
+      "status": "ok",
+      "duration_ms": 120
+    }
+  ],
+  "diagnostics": [
+    {
+      "level": "info",
+      "code": "unresolved_value",
+      "collector": "socket",
+      "message": "1 listeners belong to no process, such as those of the kernel: 51820/udp"
+    }
+  ],
+  "pruned": 64
+}

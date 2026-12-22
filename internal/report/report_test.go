@@ -35,6 +35,17 @@ func validate(t *testing.T, data []byte) error {
 	return resolved.Validate(doc)
 }
 
+// The README tells newcomers to open it.
+func TestExample(t *testing.T) {
+	data, err := os.ReadFile("../../examples/homelab.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := validate(t, data); err != nil {
+		t.Error(err)
+	}
+}
+
 // full is the example of .agents/docs/json-output.md, deliberately unsorted.
 func full() Report {
 	return Report{
