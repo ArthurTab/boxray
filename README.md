@@ -15,6 +15,8 @@
 
 boxray scans a Linux machine, finds its services, containers, ports, sites and scheduled jobs, and shows how they are connected. It runs from your own computer, over SSH, and installs nothing on the server.
 
+**[Website](https://arthurtab.github.io/boxray/)**
+
 ## Table of contents
 
 - [Features](#features)
@@ -41,19 +43,25 @@ boxray scans a Linux machine, finds its services, containers, ports, sites and s
 
 ## Installing
 
-boxray is a single program for Linux and macOS. There is no release yet, so build it with [Go](https://go.dev/dl/) 1.26 or later:
+boxray is a single program for Linux and macOS. This installs the latest version in `/usr/local/bin`, or updates it:
 
 ```bash
-git clone https://github.com/ArthurTab/boxray.git
-cd boxray
-go build ./cmd/boxray
+curl -fsSL https://arthurtab.github.io/boxray/install.sh | sh
+```
+
+You can read [the script](website/public/install.sh) first, or take the program from the [releases](https://github.com/ArthurTab/boxray/releases). To build it yourself, with [Go](https://go.dev/dl/) 1.26 or later:
+
+```bash
+go install github.com/ArthurTab/boxray/cmd/boxray@latest
 ```
 
 To look around before scanning anything, open an example, of a machine at home or of a server with a VPN:
 
 ```bash
-./boxray ui examples/homelab.json
-./boxray ui examples/vps.json
+curl -fsSLO https://raw.githubusercontent.com/ArthurTab/boxray/main/examples/homelab.json
+curl -fsSLO https://raw.githubusercontent.com/ArthurTab/boxray/main/examples/vps.json
+boxray ui homelab.json
+boxray ui vps.json
 ```
 
 ## Usage
@@ -61,18 +69,18 @@ To look around before scanning anything, open an example, of a machine at home o
 Scan a server, then look at the result:
 
 ```bash
-./boxray scan --host my-server --ask-sudo-password -o server.json
-./boxray ui server.json
+boxray scan --host my-server --ask-sudo-password -o server.json
+boxray ui server.json
 ```
 
-Or let the page do it: `./boxray ui` lists your machines, adds one from its SSH address, scans it and keeps the history of its diagrams. When a password is needed, it gives you the command to run in a terminal.
+Or let the page do it: `boxray ui` lists your machines, adds one from its SSH address, scans it and keeps the history of its diagrams. When a password is needed, it gives you the command to run in a terminal.
 
 The same from the command line, where the name is enough from the second time:
 
 ```bash
-./boxray scan --save pi --host my-server --ask-sudo-password
-./boxray scan --save pi --ask-sudo-password
-./boxray machines
+boxray scan --save pi --host my-server --ask-sudo-password
+boxray scan --save pi --ask-sudo-password
+boxray machines
 ```
 
 They are in `~/.local/share/boxray`, or in `$XDG_DATA_HOME/boxray`.
