@@ -1,0 +1,1551 @@
+{
+  "schema_version": "1.5",
+  "boxray_version": "0.1.0",
+  "scan": {
+    "started_at": "2026-12-22T09:00:00Z",
+    "duration_ms": 3180,
+    "transport": "ssh",
+    "elevated": true
+  },
+  "host": {
+    "name": "vps-01",
+    "os": "debian",
+    "kernel": "6.12.57+deb13-amd64",
+    "arch": "amd64"
+  },
+  "nodes": [
+    {
+      "id": "container:docker/cloud-cron-1",
+      "kind": "container",
+      "name": "cloud-cron-1",
+      "parent": "project:cloud",
+      "state": "running",
+      "attributes": {
+        "health": "healthy",
+        "image": "nextcloud:32-apache",
+        "volumes": "/srv/cloud/data,cloud_html"
+      }
+    },
+    {
+      "id": "container:docker/cloud-mariadb-1",
+      "kind": "container",
+      "name": "cloud-mariadb-1",
+      "parent": "project:cloud",
+      "state": "running",
+      "attributes": {
+        "datastore": "mysql",
+        "health": "healthy",
+        "image": "mariadb:11.8",
+        "volumes": "cloud_mariadb"
+      }
+    },
+    {
+      "id": "container:docker/cloud-nextcloud-1",
+      "kind": "container",
+      "name": "cloud-nextcloud-1",
+      "parent": "project:cloud",
+      "state": "running",
+      "listens": [
+        {
+          "address": "127.0.0.1",
+          "port": 8081,
+          "protocol": "tcp",
+          "interface": "lo",
+          "reach": "loopback"
+        }
+      ],
+      "attributes": {
+        "health": "healthy",
+        "image": "nextcloud:32-apache",
+        "volumes": "/srv/cloud/data,cloud_html"
+      }
+    },
+    {
+      "id": "container:docker/cloud-valkey-1",
+      "kind": "container",
+      "name": "cloud-valkey-1",
+      "parent": "project:cloud",
+      "state": "running",
+      "attributes": {
+        "datastore": "redis",
+        "health": "healthy",
+        "image": "valkey/valkey:9-alpine"
+      }
+    },
+    {
+      "id": "container:docker/monitoring-alertmanager-1",
+      "kind": "container",
+      "name": "monitoring-alertmanager-1",
+      "parent": "project:monitoring",
+      "state": "running",
+      "attributes": {
+        "health": "healthy",
+        "image": "prom/alertmanager:v0.30.0",
+        "volumes": "monitoring_alertmanager"
+      }
+    },
+    {
+      "id": "container:docker/monitoring-grafana-1",
+      "kind": "container",
+      "name": "monitoring-grafana-1",
+      "parent": "project:monitoring",
+      "state": "running",
+      "listens": [
+        {
+          "address": "127.0.0.1",
+          "port": 3002,
+          "protocol": "tcp",
+          "interface": "lo",
+          "reach": "loopback"
+        }
+      ],
+      "attributes": {
+        "health": "healthy",
+        "image": "grafana/grafana:12.3.0",
+        "volumes": "monitoring_grafana"
+      }
+    },
+    {
+      "id": "container:docker/monitoring-node-exporter-1",
+      "kind": "container",
+      "name": "monitoring-node-exporter-1",
+      "parent": "project:monitoring",
+      "state": "running",
+      "attributes": {
+        "health": "healthy",
+        "image": "prom/node-exporter:v1.10.2",
+        "volumes": "/"
+      }
+    },
+    {
+      "id": "container:docker/monitoring-prometheus-1",
+      "kind": "container",
+      "name": "monitoring-prometheus-1",
+      "parent": "project:monitoring",
+      "state": "running",
+      "attributes": {
+        "health": "healthy",
+        "image": "prom/prometheus:v3.8.0",
+        "volumes": "monitoring_prometheus"
+      }
+    },
+    {
+      "id": "container:docker/shop-admin-1",
+      "kind": "container",
+      "name": "shop-admin-1",
+      "parent": "project:shop",
+      "state": "running",
+      "listens": [
+        {
+          "address": "127.0.0.1",
+          "port": 3003,
+          "protocol": "tcp",
+          "interface": "lo",
+          "reach": "loopback"
+        }
+      ],
+      "attributes": {
+        "health": "healthy",
+        "image": "ghcr.io/example/shop-admin:2.8.1"
+      }
+    },
+    {
+      "id": "container:docker/shop-api-1",
+      "kind": "container",
+      "name": "shop-api-1",
+      "parent": "project:shop",
+      "state": "running",
+      "listens": [
+        {
+          "address": "127.0.0.1",
+          "port": 4000,
+          "protocol": "tcp",
+          "interface": "lo",
+          "reach": "loopback"
+        }
+      ],
+      "attributes": {
+        "health": "healthy",
+        "image": "ghcr.io/example/shop-api:2.8.1"
+      }
+    },
+    {
+      "id": "container:docker/shop-postgres-1",
+      "kind": "container",
+      "name": "shop-postgres-1",
+      "parent": "project:shop",
+      "state": "running",
+      "attributes": {
+        "datastore": "postgres",
+        "health": "healthy",
+        "image": "postgres:18-alpine",
+        "volumes": "shop_postgres"
+      }
+    },
+    {
+      "id": "container:docker/shop-valkey-1",
+      "kind": "container",
+      "name": "shop-valkey-1",
+      "parent": "project:shop",
+      "state": "running",
+      "attributes": {
+        "datastore": "redis",
+        "health": "healthy",
+        "image": "valkey/valkey:9-alpine",
+        "volumes": "shop_valkey"
+      }
+    },
+    {
+      "id": "container:docker/shop-web-1",
+      "kind": "container",
+      "name": "shop-web-1",
+      "parent": "project:shop",
+      "state": "running",
+      "listens": [
+        {
+          "address": "127.0.0.1",
+          "port": 3000,
+          "protocol": "tcp",
+          "interface": "lo",
+          "reach": "loopback"
+        }
+      ],
+      "attributes": {
+        "health": "healthy",
+        "image": "ghcr.io/example/shop-web:2.8.1"
+      }
+    },
+    {
+      "id": "container:docker/shop-worker-1",
+      "kind": "container",
+      "name": "shop-worker-1",
+      "parent": "project:shop",
+      "state": "running",
+      "attributes": {
+        "health": "healthy",
+        "image": "ghcr.io/example/shop-api:2.8.1"
+      }
+    },
+    {
+      "id": "container:docker/stats-postgres-1",
+      "kind": "container",
+      "name": "stats-postgres-1",
+      "parent": "project:stats",
+      "state": "running",
+      "attributes": {
+        "datastore": "postgres",
+        "health": "healthy",
+        "image": "postgres:18-alpine",
+        "volumes": "stats_postgres"
+      }
+    },
+    {
+      "id": "container:docker/stats-umami-1",
+      "kind": "container",
+      "name": "stats-umami-1",
+      "parent": "project:stats",
+      "state": "running",
+      "listens": [
+        {
+          "address": "127.0.0.1",
+          "port": 3001,
+          "protocol": "tcp",
+          "interface": "lo",
+          "reach": "loopback"
+        }
+      ],
+      "attributes": {
+        "health": "healthy",
+        "image": "ghcr.io/umami-software/umami:3"
+      }
+    },
+    {
+      "id": "container:docker/vault-vaultwarden-1",
+      "kind": "container",
+      "name": "vault-vaultwarden-1",
+      "parent": "project:vault",
+      "state": "running",
+      "listens": [
+        {
+          "address": "127.0.0.1",
+          "port": 8082,
+          "protocol": "tcp",
+          "interface": "lo",
+          "reach": "loopback"
+        }
+      ],
+      "attributes": {
+        "health": "healthy",
+        "image": "ghcr.io/dani-garcia/vaultwarden:1.35.1",
+        "volumes": "vault_data"
+      }
+    },
+    {
+      "id": "domain:admin.shop.example.com",
+      "kind": "domain",
+      "name": "admin.shop.example.com",
+      "attributes": {
+        "certificate_by": "caddy",
+        "certificate_expires": "2027-02-18T08:00:00Z",
+        "certificate_issued": "2026-11-20T08:00:00Z",
+        "limited_by": "proxy",
+        "limited_to": "198.51.100.24,wg0",
+        "reach": "public"
+      }
+    },
+    {
+      "id": "domain:api.shop.example.com",
+      "kind": "domain",
+      "name": "api.shop.example.com",
+      "attributes": {
+        "certificate_by": "caddy",
+        "certificate_expires": "2027-02-21T08:00:00Z",
+        "certificate_issued": "2026-11-23T08:00:00Z",
+        "reach": "public"
+      }
+    },
+    {
+      "id": "domain:cloud.example.com",
+      "kind": "domain",
+      "name": "cloud.example.com",
+      "attributes": {
+        "certificate_by": "caddy",
+        "certificate_expires": "2027-02-21T08:00:00Z",
+        "certificate_issued": "2026-11-23T08:00:00Z",
+        "reach": "public"
+      }
+    },
+    {
+      "id": "domain:example.com",
+      "kind": "domain",
+      "name": "example.com",
+      "attributes": {
+        "certificate_by": "caddy",
+        "certificate_expires": "2027-02-18T08:00:00Z",
+        "certificate_issued": "2026-11-20T08:00:00Z",
+        "reach": "public"
+      }
+    },
+    {
+      "id": "domain:grafana.example.com",
+      "kind": "domain",
+      "name": "grafana.example.com",
+      "attributes": {
+        "certificate_by": "caddy",
+        "certificate_expires": "2027-02-24T08:00:00Z",
+        "certificate_issued": "2026-11-26T08:00:00Z",
+        "limited_by": "address",
+        "limited_to": "wg0",
+        "reach": "vpn"
+      }
+    },
+    {
+      "id": "domain:shop.example.com",
+      "kind": "domain",
+      "name": "shop.example.com",
+      "attributes": {
+        "certificate_by": "caddy",
+        "certificate_expires": "2027-02-22T08:00:00Z",
+        "certificate_issued": "2026-11-24T08:00:00Z",
+        "reach": "public"
+      }
+    },
+    {
+      "id": "domain:stats.example.com",
+      "kind": "domain",
+      "name": "stats.example.com",
+      "attributes": {
+        "certificate_by": "caddy",
+        "certificate_expires": "2027-02-23T08:00:00Z",
+        "certificate_issued": "2026-11-25T08:00:00Z",
+        "reach": "public"
+      }
+    },
+    {
+      "id": "domain:vault.example.com",
+      "kind": "domain",
+      "name": "vault.example.com",
+      "attributes": {
+        "certificate_by": "caddy",
+        "certificate_expires": "2027-02-22T08:00:00Z",
+        "certificate_issued": "2026-11-24T08:00:00Z",
+        "limited_by": "address",
+        "limited_to": "wg0",
+        "reach": "vpn"
+      }
+    },
+    {
+      "id": "domain:www.example.com",
+      "kind": "domain",
+      "name": "www.example.com",
+      "attributes": {
+        "certificate_by": "caddy",
+        "certificate_expires": "2027-02-18T08:00:00Z",
+        "certificate_issued": "2026-11-20T08:00:00Z",
+        "reach": "public"
+      }
+    },
+    {
+      "id": "external:smtp.example.net:587",
+      "kind": "external",
+      "name": "smtp.example.net:587"
+    },
+    {
+      "id": "project:cloud",
+      "kind": "project",
+      "name": "cloud"
+    },
+    {
+      "id": "project:monitoring",
+      "kind": "project",
+      "name": "monitoring"
+    },
+    {
+      "id": "project:shop",
+      "kind": "project",
+      "name": "shop"
+    },
+    {
+      "id": "project:stats",
+      "kind": "project",
+      "name": "stats"
+    },
+    {
+      "id": "project:vault",
+      "kind": "project",
+      "name": "vault"
+    },
+    {
+      "id": "unit:caddy.service",
+      "kind": "unit",
+      "name": "caddy.service",
+      "state": "running",
+      "listens": [
+        {
+          "address": "10.8.0.1",
+          "port": 80,
+          "protocol": "tcp",
+          "interface": "wg0",
+          "reach": "vpn",
+          "firewall": "limited",
+          "limited_to": [
+            "wg0"
+          ]
+        },
+        {
+          "address": "2001:db8:10::1",
+          "port": 80,
+          "protocol": "tcp",
+          "interface": "eth0",
+          "reach": "public",
+          "firewall": "allowed"
+        },
+        {
+          "address": "203.0.113.10",
+          "port": 80,
+          "protocol": "tcp",
+          "interface": "eth0",
+          "reach": "public",
+          "firewall": "allowed"
+        },
+        {
+          "address": "10.8.0.1",
+          "port": 443,
+          "protocol": "tcp",
+          "interface": "wg0",
+          "reach": "vpn",
+          "firewall": "limited",
+          "limited_to": [
+            "wg0"
+          ]
+        },
+        {
+          "address": "2001:db8:10::1",
+          "port": 443,
+          "protocol": "tcp",
+          "interface": "eth0",
+          "reach": "public",
+          "firewall": "allowed"
+        },
+        {
+          "address": "203.0.113.10",
+          "port": 443,
+          "protocol": "tcp",
+          "interface": "eth0",
+          "reach": "public",
+          "firewall": "allowed"
+        },
+        {
+          "address": "10.8.0.1",
+          "port": 443,
+          "protocol": "udp",
+          "interface": "wg0",
+          "reach": "vpn",
+          "firewall": "limited",
+          "limited_to": [
+            "wg0"
+          ]
+        },
+        {
+          "address": "2001:db8:10::1",
+          "port": 443,
+          "protocol": "udp",
+          "interface": "eth0",
+          "reach": "public",
+          "firewall": "allowed"
+        },
+        {
+          "address": "203.0.113.10",
+          "port": 443,
+          "protocol": "udp",
+          "interface": "eth0",
+          "reach": "public",
+          "firewall": "allowed"
+        }
+      ]
+    },
+    {
+      "id": "unit:crowdsec-firewall-bouncer.service",
+      "kind": "unit",
+      "name": "crowdsec-firewall-bouncer.service",
+      "state": "running"
+    },
+    {
+      "id": "unit:crowdsec.service",
+      "kind": "unit",
+      "name": "crowdsec.service",
+      "state": "running",
+      "listens": [
+        {
+          "address": "127.0.0.1",
+          "port": 6060,
+          "protocol": "tcp",
+          "interface": "lo",
+          "reach": "loopback"
+        },
+        {
+          "address": "127.0.0.1",
+          "port": 8080,
+          "protocol": "tcp",
+          "interface": "lo",
+          "reach": "loopback"
+        }
+      ],
+      "attributes": {
+        "collections": "base-http-scenarios,caddy,http-cve,linux,nextcloud,sshd"
+      }
+    },
+    {
+      "id": "unit:db-dump.service",
+      "kind": "unit",
+      "name": "db-dump.service",
+      "state": "dead"
+    },
+    {
+      "id": "unit:db-dump.timer",
+      "kind": "unit",
+      "name": "db-dump.timer",
+      "state": "waiting"
+    },
+    {
+      "id": "unit:restic-backup.service",
+      "kind": "unit",
+      "name": "restic-backup.service",
+      "state": "dead"
+    },
+    {
+      "id": "unit:restic-backup.timer",
+      "kind": "unit",
+      "name": "restic-backup.timer",
+      "state": "waiting",
+      "attributes": {
+        "backup": "restic"
+      }
+    },
+    {
+      "id": "unit:restic-check.service",
+      "kind": "unit",
+      "name": "restic-check.service",
+      "state": "dead"
+    },
+    {
+      "id": "unit:restic-check.timer",
+      "kind": "unit",
+      "name": "restic-check.timer",
+      "state": "waiting",
+      "attributes": {
+        "backup": "restic"
+      }
+    },
+    {
+      "id": "unit:restore-test.service",
+      "kind": "unit",
+      "name": "restore-test.service",
+      "state": "dead"
+    },
+    {
+      "id": "unit:restore-test.timer",
+      "kind": "unit",
+      "name": "restore-test.timer",
+      "state": "waiting"
+    },
+    {
+      "id": "unit:ssh.service",
+      "kind": "unit",
+      "name": "ssh.service",
+      "state": "running",
+      "listens": [
+        {
+          "address": "0.0.0.0",
+          "port": 22,
+          "protocol": "tcp",
+          "reach": "any",
+          "firewall": "limited",
+          "limited_to": [
+            "wg0"
+          ]
+        },
+        {
+          "address": "::",
+          "port": 22,
+          "protocol": "tcp",
+          "reach": "any",
+          "firewall": "limited",
+          "limited_to": [
+            "wg0"
+          ]
+        }
+      ],
+      "attributes": {
+        "password_login": "no",
+        "root_login": "no"
+      }
+    },
+    {
+      "id": "unit:wg-quick@wg0.service",
+      "kind": "unit",
+      "name": "wg-quick@wg0.service",
+      "state": "exited",
+      "attributes": {
+        "peers": "3"
+      }
+    },
+    {
+      "id": "vpn:wg0",
+      "kind": "vpn",
+      "name": "wg0",
+      "attributes": {
+        "peers": "3",
+        "type": "wireguard"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "container:docker/cloud-cron-1|depends_on|container:docker/cloud-mariadb-1",
+      "from": "container:docker/cloud-cron-1",
+      "to": "container:docker/cloud-mariadb-1",
+      "kind": "depends_on",
+      "confidence": "inferred",
+      "evidence": [
+        {
+          "collector": "docker",
+          "detail": "MYSQL_HOST"
+        }
+      ]
+    },
+    {
+      "id": "container:docker/cloud-cron-1|depends_on|container:docker/cloud-valkey-1",
+      "from": "container:docker/cloud-cron-1",
+      "to": "container:docker/cloud-valkey-1",
+      "kind": "depends_on",
+      "confidence": "inferred",
+      "evidence": [
+        {
+          "collector": "docker",
+          "detail": "REDIS_HOST"
+        }
+      ]
+    },
+    {
+      "id": "container:docker/cloud-nextcloud-1|depends_on|container:docker/cloud-mariadb-1",
+      "from": "container:docker/cloud-nextcloud-1",
+      "to": "container:docker/cloud-mariadb-1",
+      "kind": "depends_on",
+      "confidence": "observed",
+      "evidence": [
+        {
+          "collector": "docker",
+          "detail": "MYSQL_HOST"
+        },
+        {
+          "collector": "socket",
+          "detail": "connection to 172.23.0.10:3306"
+        }
+      ]
+    },
+    {
+      "id": "container:docker/cloud-nextcloud-1|depends_on|container:docker/cloud-valkey-1",
+      "from": "container:docker/cloud-nextcloud-1",
+      "to": "container:docker/cloud-valkey-1",
+      "kind": "depends_on",
+      "confidence": "observed",
+      "evidence": [
+        {
+          "collector": "docker",
+          "detail": "REDIS_HOST"
+        },
+        {
+          "collector": "socket",
+          "detail": "connection to 172.23.0.11:6379"
+        }
+      ]
+    },
+    {
+      "id": "container:docker/cloud-nextcloud-1|depends_on|external:smtp.example.net:587",
+      "from": "container:docker/cloud-nextcloud-1",
+      "to": "external:smtp.example.net:587",
+      "kind": "depends_on",
+      "confidence": "inferred",
+      "evidence": [
+        {
+          "collector": "docker",
+          "detail": "SMTP_HOST"
+        }
+      ]
+    },
+    {
+      "id": "container:docker/monitoring-grafana-1|connects_to|container:docker/monitoring-prometheus-1",
+      "from": "container:docker/monitoring-grafana-1",
+      "to": "container:docker/monitoring-prometheus-1",
+      "kind": "connects_to",
+      "confidence": "observed",
+      "evidence": [
+        {
+          "collector": "socket",
+          "detail": "connection to 172.29.0.16:9090"
+        }
+      ]
+    },
+    {
+      "id": "container:docker/monitoring-prometheus-1|connects_to|container:docker/monitoring-alertmanager-1",
+      "from": "container:docker/monitoring-prometheus-1",
+      "to": "container:docker/monitoring-alertmanager-1",
+      "kind": "connects_to",
+      "confidence": "observed",
+      "evidence": [
+        {
+          "collector": "socket",
+          "detail": "connection to 172.29.0.17:9093"
+        }
+      ]
+    },
+    {
+      "id": "container:docker/monitoring-prometheus-1|connects_to|container:docker/monitoring-node-exporter-1",
+      "from": "container:docker/monitoring-prometheus-1",
+      "to": "container:docker/monitoring-node-exporter-1",
+      "kind": "connects_to",
+      "confidence": "observed",
+      "evidence": [
+        {
+          "collector": "socket",
+          "detail": "connection to 172.29.0.18:9100"
+        }
+      ]
+    },
+    {
+      "id": "container:docker/shop-admin-1|depends_on|container:docker/shop-api-1",
+      "from": "container:docker/shop-admin-1",
+      "to": "container:docker/shop-api-1",
+      "kind": "depends_on",
+      "confidence": "inferred",
+      "evidence": [
+        {
+          "collector": "docker",
+          "detail": "API_INTERNAL_URL"
+        }
+      ]
+    },
+    {
+      "id": "container:docker/shop-api-1|depends_on|container:docker/shop-postgres-1",
+      "from": "container:docker/shop-api-1",
+      "to": "container:docker/shop-postgres-1",
+      "kind": "depends_on",
+      "confidence": "observed",
+      "evidence": [
+        {
+          "collector": "docker",
+          "detail": "DATABASE_URL"
+        },
+        {
+          "collector": "socket",
+          "detail": "connection to 172.21.0.6:5432"
+        }
+      ]
+    },
+    {
+      "id": "container:docker/shop-api-1|depends_on|container:docker/shop-valkey-1",
+      "from": "container:docker/shop-api-1",
+      "to": "container:docker/shop-valkey-1",
+      "kind": "depends_on",
+      "confidence": "observed",
+      "evidence": [
+        {
+          "collector": "docker",
+          "detail": "REDIS_URL"
+        },
+        {
+          "collector": "socket",
+          "detail": "connection to 172.21.0.7:6379"
+        }
+      ]
+    },
+    {
+      "id": "container:docker/shop-web-1|depends_on|container:docker/shop-api-1",
+      "from": "container:docker/shop-web-1",
+      "to": "container:docker/shop-api-1",
+      "kind": "depends_on",
+      "confidence": "inferred",
+      "evidence": [
+        {
+          "collector": "docker",
+          "detail": "API_INTERNAL_URL"
+        }
+      ]
+    },
+    {
+      "id": "container:docker/shop-worker-1|depends_on|container:docker/shop-postgres-1",
+      "from": "container:docker/shop-worker-1",
+      "to": "container:docker/shop-postgres-1",
+      "kind": "depends_on",
+      "confidence": "observed",
+      "evidence": [
+        {
+          "collector": "docker",
+          "detail": "DATABASE_URL"
+        },
+        {
+          "collector": "socket",
+          "detail": "connection to 172.21.0.6:5432"
+        }
+      ]
+    },
+    {
+      "id": "container:docker/shop-worker-1|depends_on|container:docker/shop-valkey-1",
+      "from": "container:docker/shop-worker-1",
+      "to": "container:docker/shop-valkey-1",
+      "kind": "depends_on",
+      "confidence": "observed",
+      "evidence": [
+        {
+          "collector": "docker",
+          "detail": "REDIS_URL"
+        },
+        {
+          "collector": "socket",
+          "detail": "connection to 172.21.0.7:6379"
+        }
+      ]
+    },
+    {
+      "id": "container:docker/shop-worker-1|depends_on|external:smtp.example.net:587",
+      "from": "container:docker/shop-worker-1",
+      "to": "external:smtp.example.net:587",
+      "kind": "depends_on",
+      "confidence": "inferred",
+      "evidence": [
+        {
+          "collector": "docker",
+          "detail": "SMTP_URL"
+        }
+      ]
+    },
+    {
+      "id": "container:docker/stats-umami-1|depends_on|container:docker/stats-postgres-1",
+      "from": "container:docker/stats-umami-1",
+      "to": "container:docker/stats-postgres-1",
+      "kind": "depends_on",
+      "confidence": "observed",
+      "evidence": [
+        {
+          "collector": "docker",
+          "detail": "DATABASE_URL"
+        },
+        {
+          "collector": "socket",
+          "detail": "connection to 172.25.0.13:5432"
+        }
+      ]
+    },
+    {
+      "id": "container:docker/vault-vaultwarden-1|depends_on|external:smtp.example.net:587",
+      "from": "container:docker/vault-vaultwarden-1",
+      "to": "external:smtp.example.net:587",
+      "kind": "depends_on",
+      "confidence": "inferred",
+      "evidence": [
+        {
+          "collector": "docker",
+          "detail": "SMTP_HOST"
+        }
+      ]
+    },
+    {
+      "id": "domain:admin.shop.example.com|served_by|unit:caddy.service",
+      "from": "domain:admin.shop.example.com",
+      "to": "unit:caddy.service",
+      "kind": "served_by",
+      "confidence": "declared",
+      "evidence": [
+        {
+          "collector": "caddy",
+          "detail": "route"
+        }
+      ]
+    },
+    {
+      "id": "domain:api.shop.example.com|served_by|unit:caddy.service",
+      "from": "domain:api.shop.example.com",
+      "to": "unit:caddy.service",
+      "kind": "served_by",
+      "confidence": "declared",
+      "evidence": [
+        {
+          "collector": "caddy",
+          "detail": "route"
+        }
+      ]
+    },
+    {
+      "id": "domain:cloud.example.com|served_by|unit:caddy.service",
+      "from": "domain:cloud.example.com",
+      "to": "unit:caddy.service",
+      "kind": "served_by",
+      "confidence": "declared",
+      "evidence": [
+        {
+          "collector": "caddy",
+          "detail": "route"
+        }
+      ]
+    },
+    {
+      "id": "domain:example.com|served_by|unit:caddy.service",
+      "from": "domain:example.com",
+      "to": "unit:caddy.service",
+      "kind": "served_by",
+      "confidence": "declared",
+      "evidence": [
+        {
+          "collector": "caddy",
+          "detail": "route"
+        }
+      ]
+    },
+    {
+      "id": "domain:grafana.example.com|served_by|unit:caddy.service",
+      "from": "domain:grafana.example.com",
+      "to": "unit:caddy.service",
+      "kind": "served_by",
+      "confidence": "declared",
+      "evidence": [
+        {
+          "collector": "caddy",
+          "detail": "route"
+        }
+      ]
+    },
+    {
+      "id": "domain:shop.example.com|served_by|unit:caddy.service",
+      "from": "domain:shop.example.com",
+      "to": "unit:caddy.service",
+      "kind": "served_by",
+      "confidence": "declared",
+      "evidence": [
+        {
+          "collector": "caddy",
+          "detail": "route"
+        }
+      ]
+    },
+    {
+      "id": "domain:stats.example.com|served_by|unit:caddy.service",
+      "from": "domain:stats.example.com",
+      "to": "unit:caddy.service",
+      "kind": "served_by",
+      "confidence": "declared",
+      "evidence": [
+        {
+          "collector": "caddy",
+          "detail": "route"
+        }
+      ]
+    },
+    {
+      "id": "domain:vault.example.com|served_by|unit:caddy.service",
+      "from": "domain:vault.example.com",
+      "to": "unit:caddy.service",
+      "kind": "served_by",
+      "confidence": "declared",
+      "evidence": [
+        {
+          "collector": "caddy",
+          "detail": "route"
+        }
+      ]
+    },
+    {
+      "id": "domain:www.example.com|served_by|unit:caddy.service",
+      "from": "domain:www.example.com",
+      "to": "unit:caddy.service",
+      "kind": "served_by",
+      "confidence": "declared",
+      "evidence": [
+        {
+          "collector": "caddy",
+          "detail": "route"
+        }
+      ]
+    },
+    {
+      "id": "unit:caddy.service|routes_to|container:docker/cloud-nextcloud-1",
+      "from": "unit:caddy.service",
+      "to": "container:docker/cloud-nextcloud-1",
+      "kind": "routes_to",
+      "confidence": "observed",
+      "domains": [
+        "cloud.example.com"
+      ],
+      "evidence": [
+        {
+          "collector": "caddy",
+          "detail": "127.0.0.1:8081"
+        },
+        {
+          "collector": "socket",
+          "detail": "connection to 127.0.0.1:8081"
+        }
+      ]
+    },
+    {
+      "id": "unit:caddy.service|routes_to|container:docker/monitoring-grafana-1",
+      "from": "unit:caddy.service",
+      "to": "container:docker/monitoring-grafana-1",
+      "kind": "routes_to",
+      "confidence": "observed",
+      "domains": [
+        "grafana.example.com"
+      ],
+      "evidence": [
+        {
+          "collector": "caddy",
+          "detail": "127.0.0.1:3002"
+        },
+        {
+          "collector": "socket",
+          "detail": "connection to 127.0.0.1:3002"
+        }
+      ]
+    },
+    {
+      "id": "unit:caddy.service|routes_to|container:docker/shop-admin-1",
+      "from": "unit:caddy.service",
+      "to": "container:docker/shop-admin-1",
+      "kind": "routes_to",
+      "confidence": "observed",
+      "domains": [
+        "admin.shop.example.com"
+      ],
+      "evidence": [
+        {
+          "collector": "caddy",
+          "detail": "127.0.0.1:3003"
+        },
+        {
+          "collector": "socket",
+          "detail": "connection to 127.0.0.1:3003"
+        }
+      ]
+    },
+    {
+      "id": "unit:caddy.service|routes_to|container:docker/shop-api-1",
+      "from": "unit:caddy.service",
+      "to": "container:docker/shop-api-1",
+      "kind": "routes_to",
+      "confidence": "observed",
+      "domains": [
+        "api.shop.example.com"
+      ],
+      "evidence": [
+        {
+          "collector": "caddy",
+          "detail": "127.0.0.1:4000"
+        },
+        {
+          "collector": "socket",
+          "detail": "connection to 127.0.0.1:4000"
+        }
+      ]
+    },
+    {
+      "id": "unit:caddy.service|routes_to|container:docker/shop-web-1",
+      "from": "unit:caddy.service",
+      "to": "container:docker/shop-web-1",
+      "kind": "routes_to",
+      "confidence": "observed",
+      "domains": [
+        "shop.example.com"
+      ],
+      "evidence": [
+        {
+          "collector": "caddy",
+          "detail": "127.0.0.1:3000"
+        },
+        {
+          "collector": "socket",
+          "detail": "connection to 127.0.0.1:3000"
+        }
+      ]
+    },
+    {
+      "id": "unit:caddy.service|routes_to|container:docker/stats-umami-1",
+      "from": "unit:caddy.service",
+      "to": "container:docker/stats-umami-1",
+      "kind": "routes_to",
+      "confidence": "observed",
+      "domains": [
+        "stats.example.com"
+      ],
+      "evidence": [
+        {
+          "collector": "caddy",
+          "detail": "127.0.0.1:3001"
+        },
+        {
+          "collector": "socket",
+          "detail": "connection to 127.0.0.1:3001"
+        }
+      ]
+    },
+    {
+      "id": "unit:caddy.service|routes_to|container:docker/vault-vaultwarden-1",
+      "from": "unit:caddy.service",
+      "to": "container:docker/vault-vaultwarden-1",
+      "kind": "routes_to",
+      "confidence": "observed",
+      "domains": [
+        "vault.example.com"
+      ],
+      "evidence": [
+        {
+          "collector": "caddy",
+          "detail": "127.0.0.1:8082"
+        },
+        {
+          "collector": "socket",
+          "detail": "connection to 127.0.0.1:8082"
+        }
+      ]
+    },
+    {
+      "id": "unit:crowdsec-firewall-bouncer.service|connects_to|unit:crowdsec.service",
+      "from": "unit:crowdsec-firewall-bouncer.service",
+      "to": "unit:crowdsec.service",
+      "kind": "connects_to",
+      "confidence": "observed",
+      "evidence": [
+        {
+          "collector": "socket",
+          "detail": "connection to 127.0.0.1:8080"
+        }
+      ]
+    },
+    {
+      "id": "unit:db-dump.timer|triggers|unit:db-dump.service",
+      "from": "unit:db-dump.timer",
+      "to": "unit:db-dump.service",
+      "kind": "triggers",
+      "confidence": "declared",
+      "evidence": [
+        {
+          "collector": "systemd",
+          "detail": "Triggers"
+        }
+      ]
+    },
+    {
+      "id": "unit:restic-backup.timer|triggers|unit:restic-backup.service",
+      "from": "unit:restic-backup.timer",
+      "to": "unit:restic-backup.service",
+      "kind": "triggers",
+      "confidence": "declared",
+      "evidence": [
+        {
+          "collector": "systemd",
+          "detail": "Triggers"
+        }
+      ]
+    },
+    {
+      "id": "unit:restic-check.timer|triggers|unit:restic-check.service",
+      "from": "unit:restic-check.timer",
+      "to": "unit:restic-check.service",
+      "kind": "triggers",
+      "confidence": "declared",
+      "evidence": [
+        {
+          "collector": "systemd",
+          "detail": "Triggers"
+        }
+      ]
+    },
+    {
+      "id": "unit:restore-test.timer|triggers|unit:restore-test.service",
+      "from": "unit:restore-test.timer",
+      "to": "unit:restore-test.service",
+      "kind": "triggers",
+      "confidence": "declared",
+      "evidence": [
+        {
+          "collector": "systemd",
+          "detail": "Triggers"
+        }
+      ]
+    },
+    {
+      "id": "unit:wg-quick@wg0.service|provides|vpn:wg0",
+      "from": "unit:wg-quick@wg0.service",
+      "to": "vpn:wg0",
+      "kind": "provides",
+      "confidence": "declared",
+      "evidence": [
+        {
+          "collector": "wireguard",
+          "detail": "interface wg0"
+        }
+      ]
+    },
+    {
+      "id": "vpn:wg0|gives_access_to|domain:admin.shop.example.com",
+      "from": "vpn:wg0",
+      "to": "domain:admin.shop.example.com",
+      "kind": "gives_access_to",
+      "confidence": "declared",
+      "evidence": [
+        {
+          "collector": "caddy",
+          "detail": "limited by proxy"
+        }
+      ]
+    },
+    {
+      "id": "vpn:wg0|gives_access_to|domain:grafana.example.com",
+      "from": "vpn:wg0",
+      "to": "domain:grafana.example.com",
+      "kind": "gives_access_to",
+      "confidence": "declared",
+      "evidence": [
+        {
+          "collector": "caddy",
+          "detail": "limited by address"
+        }
+      ]
+    },
+    {
+      "id": "vpn:wg0|gives_access_to|domain:vault.example.com",
+      "from": "vpn:wg0",
+      "to": "domain:vault.example.com",
+      "kind": "gives_access_to",
+      "confidence": "declared",
+      "evidence": [
+        {
+          "collector": "caddy",
+          "detail": "limited by address"
+        }
+      ]
+    },
+    {
+      "id": "vpn:wg0|gives_access_to|unit:ssh.service",
+      "from": "vpn:wg0",
+      "to": "unit:ssh.service",
+      "kind": "gives_access_to",
+      "confidence": "declared",
+      "evidence": [
+        {
+          "collector": "ufw",
+          "detail": "port 22"
+        }
+      ]
+    }
+  ],
+  "firewalls": [
+    {
+      "tool": "ufw",
+      "family": "ipv4",
+      "active": true,
+      "incoming": "deny",
+      "bypassed_by": [
+        "docker"
+      ],
+      "rules": [
+        {
+          "action": "allow",
+          "protocol": "tcp",
+          "ports": "80,443",
+          "to": "203.0.113.10"
+        },
+        {
+          "action": "allow",
+          "protocol": "udp",
+          "ports": "443",
+          "to": "203.0.113.10"
+        },
+        {
+          "action": "allow",
+          "protocol": "udp",
+          "ports": "51820"
+        },
+        {
+          "action": "allow",
+          "protocol": "tcp",
+          "ports": "22",
+          "interface": "wg0"
+        },
+        {
+          "action": "allow",
+          "protocol": "tcp",
+          "ports": "80,443",
+          "to": "10.8.0.1",
+          "interface": "wg0"
+        },
+        {
+          "action": "allow",
+          "protocol": "udp",
+          "ports": "443",
+          "to": "10.8.0.1",
+          "interface": "wg0"
+        }
+      ]
+    },
+    {
+      "tool": "ufw",
+      "family": "ipv6",
+      "active": true,
+      "incoming": "deny",
+      "rules": [
+        {
+          "action": "allow",
+          "protocol": "tcp",
+          "ports": "80,443",
+          "to": "2001:db8:10::1"
+        },
+        {
+          "action": "allow",
+          "protocol": "udp",
+          "ports": "443",
+          "to": "2001:db8:10::1"
+        },
+        {
+          "action": "allow",
+          "protocol": "udp",
+          "ports": "51820"
+        },
+        {
+          "action": "allow",
+          "protocol": "tcp",
+          "ports": "22",
+          "interface": "wg0"
+        }
+      ]
+    }
+  ],
+  "collectors": [
+    {
+      "name": "apache",
+      "status": "absent",
+      "duration_ms": 1
+    },
+    {
+      "name": "backup",
+      "status": "ok",
+      "duration_ms": 162
+    },
+    {
+      "name": "caddy",
+      "status": "ok",
+      "duration_ms": 85
+    },
+    {
+      "name": "certificate",
+      "status": "ok",
+      "duration_ms": 96
+    },
+    {
+      "name": "cloudflared",
+      "status": "absent",
+      "duration_ms": 1
+    },
+    {
+      "name": "coolify",
+      "status": "absent",
+      "duration_ms": 1
+    },
+    {
+      "name": "cron",
+      "status": "absent",
+      "duration_ms": 1
+    },
+    {
+      "name": "crowdsec",
+      "status": "ok",
+      "duration_ms": 31
+    },
+    {
+      "name": "datastore",
+      "status": "ok",
+      "duration_ms": 163
+    },
+    {
+      "name": "docker",
+      "status": "ok",
+      "duration_ms": 59
+    },
+    {
+      "name": "envoy",
+      "status": "absent",
+      "duration_ms": 1
+    },
+    {
+      "name": "fail2ban",
+      "status": "absent",
+      "duration_ms": 1
+    },
+    {
+      "name": "firewalld",
+      "status": "absent",
+      "duration_ms": 1
+    },
+    {
+      "name": "frpc",
+      "status": "absent",
+      "duration_ms": 1
+    },
+    {
+      "name": "guest",
+      "status": "absent",
+      "duration_ms": 1
+    },
+    {
+      "name": "haproxy",
+      "status": "absent",
+      "duration_ms": 1
+    },
+    {
+      "name": "iptables",
+      "status": "absent",
+      "duration_ms": 1
+    },
+    {
+      "name": "manager",
+      "status": "absent",
+      "duration_ms": 1
+    },
+    {
+      "name": "newt",
+      "status": "absent",
+      "duration_ms": 1
+    },
+    {
+      "name": "nftables",
+      "status": "absent",
+      "duration_ms": 1
+    },
+    {
+      "name": "nginx",
+      "status": "absent",
+      "duration_ms": 1
+    },
+    {
+      "name": "ngrok",
+      "status": "absent",
+      "duration_ms": 1
+    },
+    {
+      "name": "openvpn",
+      "status": "absent",
+      "duration_ms": 1
+    },
+    {
+      "name": "phpfpm",
+      "status": "absent",
+      "duration_ms": 1
+    },
+    {
+      "name": "platform",
+      "status": "absent",
+      "duration_ms": 1
+    },
+    {
+      "name": "podman",
+      "status": "absent",
+      "duration_ms": 1
+    },
+    {
+      "name": "process",
+      "status": "ok",
+      "duration_ms": 20
+    },
+    {
+      "name": "share",
+      "status": "absent",
+      "duration_ms": 1
+    },
+    {
+      "name": "socket",
+      "status": "ok",
+      "duration_ms": 33
+    },
+    {
+      "name": "squid",
+      "status": "absent",
+      "duration_ms": 1
+    },
+    {
+      "name": "sshd",
+      "status": "ok",
+      "duration_ms": 70
+    },
+    {
+      "name": "systemd",
+      "status": "ok",
+      "duration_ms": 46
+    },
+    {
+      "name": "tailscale",
+      "status": "absent",
+      "duration_ms": 1
+    },
+    {
+      "name": "traefik",
+      "status": "absent",
+      "duration_ms": 1
+    },
+    {
+      "name": "ufw",
+      "status": "ok",
+      "duration_ms": 45
+    },
+    {
+      "name": "varnish",
+      "status": "absent",
+      "duration_ms": 1
+    },
+    {
+      "name": "wireguard",
+      "status": "ok",
+      "duration_ms": 44
+    }
+  ],
+  "diagnostics": [],
+  "pruned": 27
+}

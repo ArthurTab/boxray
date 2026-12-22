@@ -48,10 +48,11 @@ cd boxray
 go build ./cmd/boxray
 ```
 
-To look around before scanning anything, open the example:
+To look around before scanning anything, open an example, of a machine at home or of a server with a VPN:
 
 ```bash
 ./boxray ui examples/homelab.json
+./boxray ui examples/vps.json
 ```
 
 ## Usage
