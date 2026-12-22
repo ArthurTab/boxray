@@ -1,0 +1,14 @@
+[
+  {
+    "args": [
+      "nft",
+      "-j",
+      "-t",
+      "list",
+      "ruleset"
+    ],
+    "stdout": "{\"nftables\": [{\"chain\": {\"family\": \"inet\", \"table\": \"filter\", \"name\": \"input\", \"type\": \"filter\", \"hook\": \"input\", \"prio\": 0, \"policy\": \"drop\"}}, {\"rule\": {\"family\": \"inet\", \"table\": \"filter\", \"chain\": \"input\", \"expr\": [{\"match\": {\"op\": \"==\", \"left\": {\"payload\": {\"protocol\": \"tcp\", \"field\": \"dport\"}}, \"right\": 22}}, {\"accept\": null}]}}, {\"chain\": {\"family\": \"inet\", \"table\": \"other\", \"name\": \"in\", \"type\": \"filter\", \"hook\": \"input\", \"prio\": 5, \"policy\": \"drop\"}}]}",
+    "stderr": "",
+    "exit_code": 0
+  }
+]

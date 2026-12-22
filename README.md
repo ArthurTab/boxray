@@ -89,7 +89,7 @@ Without administrator rights the scan works, but misses parts of the machine and
 | **Security** | Jails of fail2ban, collections of CrowdSec, whether SSH accepts passwords, expiry of certbot and acme.sh certificates |
 | **Guests** | Virtual machines and containers of Proxmox, libvirt, LXC and Incus |
 | **File shares** | NFS, Samba |
-| **Network** | Listening ports, who can reach them, open connections, UFW rules, WireGuard |
+| **Network** | Listening ports, who can reach them, open connections, rules of UFW, firewalld, nftables and iptables, WireGuard |
 | **Without an open port** | Cloudflare Tunnel, Tailscale serve and funnel, ngrok, frp |
 | **Platforms** | Coolify projects, environments and resources; what Dokploy, CapRover, Dokku, CasaOS and Portainer deployed |
 
@@ -107,7 +107,7 @@ The details are in [the security notes](.agents/docs/security.md).
 ## Limits
 
 - One machine at a time, and Linux only for the machine that is scanned.
-- UFW is the only firewall that boxray reads, from its files and with `--sudo`. What a router or a hosting provider lets through is not known.
+- Of the firewalls, boxray reads UFW, firewalld, nftables and iptables, with `--sudo`. When a rule is too complex, it says that it does not know. What a router or a hosting provider lets through is not known.
 - Traefik files that are templates, and routes that it gets from another program, are only known when its API is enabled.
 - Containers that users run without root are found while their user has a session, with `--sudo` for other users than yours. Podman does not say which ports those publish.
 

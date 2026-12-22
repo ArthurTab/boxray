@@ -148,7 +148,7 @@ type Job struct {
 
 // Firewall is what one tool says about the traffic that enters the machine.
 type Firewall struct {
-	Tool     string // "ufw"
+	Tool     string // "ufw", "firewalld", "nftables" or "iptables"
 	Family   string // "ipv4" or "ipv6"
 	Active   bool   // as configured
 	Incoming string // what happens without a matching rule: "allow", "deny", "reject", or "" when unknown

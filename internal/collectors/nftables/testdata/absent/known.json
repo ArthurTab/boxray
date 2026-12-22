@@ -1,0 +1,8 @@
+[
+  {
+    "Unit": {
+      "Name": "nftables.service",
+      "State": "dead"
+    }
+  }
+]

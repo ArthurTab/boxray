@@ -1,0 +1,14 @@
+[
+  {
+    "args": [
+      "nft",
+      "-j",
+      "-t",
+      "list",
+      "ruleset"
+    ],
+    "stdout": "BOXRAY_TEST_SECRET",
+    "stderr": "",
+    "exit_code": 1
+  }
+]

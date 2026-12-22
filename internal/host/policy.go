@@ -40,6 +40,9 @@ var policy = map[string]func(args []string) bool{
 	"fail2ban-client": exactly("status"),
 	// Public keys. Other things to show are the private ones.
 	"wg": exactly("show all peers"),
+	// Terse: without the content of sets, which can be long lists of addresses.
+	"nft":          exactly("-j -t list ruleset"),
+	"firewall-cmd": exactly("--list-all-zones"),
 	"podman": func(args []string) bool {
 		return exactly("--remote=false ps -aq --no-trunc")(args) || len(args) > 1 && args[0] == "--remote=false" && isContainerInspect(args[1:]) || isContainerRead(append([]string{"podman"}, args...))
 	},

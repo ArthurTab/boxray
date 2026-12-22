@@ -1,0 +1,54 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Firewall": {
+        "Tool": "nftables",
+        "Family": "ipv4",
+        "Active": true,
+        "Incoming": "deny",
+        "Rules": [
+          {
+            "Action": "allow",
+            "Protocol": "tcp",
+            "Ports": "22",
+            "SourcePorts": "",
+            "From": "",
+            "To": "",
+            "Interface": ""
+          }
+        ],
+        "Incomplete": false,
+        "Bypass": null
+      }
+    },
+    {
+      "Firewall": {
+        "Tool": "nftables",
+        "Family": "ipv6",
+        "Active": true,
+        "Incoming": "deny",
+        "Rules": [
+          {
+            "Action": "allow",
+            "Protocol": "tcp",
+            "Ports": "22",
+            "SourcePorts": "",
+            "From": "",
+            "To": "",
+            "Interface": ""
+          }
+        ],
+        "Incomplete": false,
+        "Bypass": null
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "Level": "info",
+      "Code": "unresolved_value",
+      "Message": "there are rules for the ports that Docker publishes, which are not read: whether those ports are filtered is not known"
+    }
+  ]
+}

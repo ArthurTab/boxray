@@ -144,3 +144,33 @@ func Loaded(known []fact.Fact, unit string) bool {
 		return ok && u.Name == unit && (u.State == "running" || u.State == "exited")
 	})
 }
+
+// MaxRules limits the rules of one firewall. Each is compared with each port.
+const MaxRules = 1000
+
+// FirewallResult finishes the description of a firewall for both versions of IP:
+// it limits the rules, and says when nothing can be concluded. filtered means that
+// there are rules for the ports that Docker publishes.
+func FirewallResult(ctx context.Context, in Input, v4, v6 fact.Firewall, filtered bool) (res Result) {
+	for _, f := range []*fact.Firewall{&v4, &v6} {
+		if len(f.Rules) > MaxRules {
+			f.Rules, f.Incomplete = f.Rules[:MaxRules], true
+		}
+	}
+	if v4.Incomplete || v6.Incomplete {
+		res.Diagnostics = append(res.Diagnostics, Diagnostic{
+			Level: LevelWarning, Code: "unresolved_value", Message: "some rules were not read or not understood, so what the firewall does with each port is not known",
+		})
+	}
+	if !v4.Incomplete && DockerPublishes(ctx, in) {
+		if filtered {
+			res.Diagnostics = append(res.Diagnostics, Diagnostic{
+				Level: LevelInfo, Code: "unresolved_value", Message: "there are rules for the ports that Docker publishes, which are not read: whether those ports are filtered is not known",
+			})
+		} else {
+			v4.Bypass = []string{"docker"}
+		}
+	}
+	res.Facts = append(res.Facts, v4, v6)
+	return res
+}

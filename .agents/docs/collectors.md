@@ -225,7 +225,7 @@ type Job struct {
 
 // Firewall is what one tool says about the traffic that enters the machine.
 type Firewall struct {
-	Tool     string // "ufw"
+	Tool     string // "ufw", "firewalld", "nftables" or "iptables"
 	Family   string // "ipv4" or "ipv6"
 	Active   bool   // as configured
 	Incoming string // what happens without a matching rule: "allow", "deny", "reject", or "" when unknown
@@ -394,6 +394,7 @@ Order has no effect on the result.
 | `share` | Service | `/etc/exports`, `/etc/samba/smb.conf` | Names only, not who may use them. Files that `smb.conf` includes are not read. |
 | `certificate` | Service | Certificates of certbot and acme.sh | Also in the containers of Nginx Proxy Manager and SWAG. What Caddy and Traefik obtain themselves is not read, as they renew it. Keys are never opened. |
 | `guest` | Service | Names of files of Proxmox, libvirt, LXC, Incus and LXD | `virsh` is not used: it can start a daemon. Running means that a process belongs to it. The state of virtual machines of Incus is not known. What runs inside is not looked at. |
+| `nftables` | Service | `nft -j -t list ruleset` | Root only, and only when `nftables.service` loaded rules. A packet goes through every chain for incoming traffic: with two that decide, a jump, a named set or a condition that is not about ports and addresses, the firewall is `Incomplete`. The tables of fail2ban and CrowdSec are skipped. A chain for forwarded traffic may filter the ports of Docker, which are then unknown. |
 | `ufw` | Service | `/etc/ufw`, `/etc/default/ufw` | Rules are only readable by root. What the files say, not what the kernel loaded: `before.init`, bans of fail2ban and `dockerd --iptables=false` are missed. In `before.rules` and `after.rules`, stock lines and simple rules are understood; any other makes the firewall `Incomplete`, as do another active firewall and a `ufw.service` that is not started. Comments are free text and dropped. |
 
 When a value cannot be resolved statically (an nginx variable, a regex host), emit what is certain and add an `unresolved_value` diagnostic. Never guess.

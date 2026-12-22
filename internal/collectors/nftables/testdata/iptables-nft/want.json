@@ -1,0 +1,44 @@
+{
+  "status": "partial",
+  "facts": [
+    {
+      "Firewall": {
+        "Tool": "nftables",
+        "Family": "ipv4",
+        "Active": true,
+        "Incoming": "deny",
+        "Rules": [
+          {
+            "Action": "allow",
+            "Protocol": "udp",
+            "Ports": "53",
+            "SourcePorts": "",
+            "From": "192.0.2.0/24",
+            "To": "",
+            "Interface": ""
+          }
+        ],
+        "Incomplete": true,
+        "Bypass": null
+      }
+    },
+    {
+      "Firewall": {
+        "Tool": "nftables",
+        "Family": "ipv6",
+        "Active": true,
+        "Incoming": "allow",
+        "Rules": null,
+        "Incomplete": false,
+        "Bypass": null
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "unresolved_value",
+      "Message": "some rules were not read or not understood, so what the firewall does with each port is not known"
+    }
+  ]
+}

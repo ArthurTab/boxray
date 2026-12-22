@@ -1,0 +1,14 @@
+[
+  {
+    "args": [
+      "nft",
+      "-j",
+      "-t",
+      "list",
+      "ruleset"
+    ],
+    "stdout": "{\"nftables\": []}",
+    "stderr": "",
+    "exit_code": 0
+  }
+]

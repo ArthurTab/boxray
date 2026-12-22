@@ -1,0 +1,183 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Firewall": {
+        "Tool": "nftables",
+        "Family": "ipv4",
+        "Active": true,
+        "Incoming": "deny",
+        "Rules": [
+          {
+            "Action": "allow",
+            "Protocol": "tcp",
+            "Ports": "22",
+            "SourcePorts": "",
+            "From": "",
+            "To": "",
+            "Interface": ""
+          },
+          {
+            "Action": "allow",
+            "Protocol": "tcp",
+            "Ports": "80,443,8000:8010",
+            "SourcePorts": "",
+            "From": "",
+            "To": "",
+            "Interface": ""
+          },
+          {
+            "Action": "allow",
+            "Protocol": "udp",
+            "Ports": "51820",
+            "SourcePorts": "",
+            "From": "",
+            "To": "",
+            "Interface": ""
+          },
+          {
+            "Action": "allow",
+            "Protocol": "tcp",
+            "Ports": "5432",
+            "SourcePorts": "",
+            "From": "192.0.2.0/24",
+            "To": "",
+            "Interface": ""
+          },
+          {
+            "Action": "allow",
+            "Protocol": "tcp",
+            "Ports": "53",
+            "SourcePorts": "",
+            "From": "",
+            "To": "",
+            "Interface": "eth1"
+          },
+          {
+            "Action": "allow",
+            "Protocol": "udp",
+            "Ports": "53",
+            "SourcePorts": "",
+            "From": "",
+            "To": "",
+            "Interface": "eth1"
+          },
+          {
+            "Action": "allow",
+            "Protocol": "tcp",
+            "Ports": "9090",
+            "SourcePorts": "",
+            "From": "",
+            "To": "",
+            "Interface": ""
+          },
+          {
+            "Action": "allow",
+            "Protocol": "tcp",
+            "Ports": "9100",
+            "SourcePorts": "",
+            "From": "192.0.2.1",
+            "To": "",
+            "Interface": ""
+          },
+          {
+            "Action": "allow",
+            "Protocol": "tcp",
+            "Ports": "9100",
+            "SourcePorts": "",
+            "From": "192.0.2.2",
+            "To": "",
+            "Interface": ""
+          },
+          {
+            "Action": "reject",
+            "Protocol": "",
+            "Ports": "",
+            "SourcePorts": "",
+            "From": "",
+            "To": "",
+            "Interface": ""
+          }
+        ],
+        "Incomplete": false,
+        "Bypass": null
+      }
+    },
+    {
+      "Firewall": {
+        "Tool": "nftables",
+        "Family": "ipv6",
+        "Active": true,
+        "Incoming": "deny",
+        "Rules": [
+          {
+            "Action": "allow",
+            "Protocol": "tcp",
+            "Ports": "22",
+            "SourcePorts": "",
+            "From": "",
+            "To": "",
+            "Interface": ""
+          },
+          {
+            "Action": "allow",
+            "Protocol": "tcp",
+            "Ports": "80,443,8000:8010",
+            "SourcePorts": "",
+            "From": "",
+            "To": "",
+            "Interface": ""
+          },
+          {
+            "Action": "allow",
+            "Protocol": "udp",
+            "Ports": "51820",
+            "SourcePorts": "",
+            "From": "",
+            "To": "",
+            "Interface": ""
+          },
+          {
+            "Action": "allow",
+            "Protocol": "tcp",
+            "Ports": "5432",
+            "SourcePorts": "",
+            "From": "2001:db8::/32",
+            "To": "",
+            "Interface": ""
+          },
+          {
+            "Action": "allow",
+            "Protocol": "tcp",
+            "Ports": "53",
+            "SourcePorts": "",
+            "From": "",
+            "To": "",
+            "Interface": "eth1"
+          },
+          {
+            "Action": "allow",
+            "Protocol": "udp",
+            "Ports": "53",
+            "SourcePorts": "",
+            "From": "",
+            "To": "",
+            "Interface": "eth1"
+          },
+          {
+            "Action": "reject",
+            "Protocol": "",
+            "Ports": "",
+            "SourcePorts": "",
+            "From": "",
+            "To": "",
+            "Interface": ""
+          }
+        ],
+        "Incomplete": false,
+        "Bypass": null
+      }
+    }
+  ],
+  "diagnostics": null
+}

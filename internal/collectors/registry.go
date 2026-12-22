@@ -20,6 +20,7 @@ import (
 	"github.com/ArthurTab/boxray/internal/collectors/haproxy"
 	"github.com/ArthurTab/boxray/internal/collectors/manager"
 	"github.com/ArthurTab/boxray/internal/collectors/newt"
+	"github.com/ArthurTab/boxray/internal/collectors/nftables"
 	"github.com/ArthurTab/boxray/internal/collectors/nginx"
 	"github.com/ArthurTab/boxray/internal/collectors/ngrok"
 	"github.com/ArthurTab/boxray/internal/collectors/phpfpm"
@@ -74,5 +75,6 @@ func All() []collector.Collector {
 		share.New(),
 		certificate.New(),
 		guest.New(),
+		nftables.New(),
 	}
 }

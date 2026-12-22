@@ -1,0 +1,12 @@
+[
+  {
+    "args": [
+      "nft",
+      "-j",
+      "-t",
+      "list",
+      "ruleset"
+    ],
+    "error": "not_exist"
+  }
+]
