@@ -1,0 +1,26 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Route": {
+        "By": {
+          "Kind": "container",
+          "ID": "0101010101010101010101010101010101010101010101010101010101010101"
+        },
+        "Hosts": [
+          "app.example.com"
+        ],
+        "Path": "",
+        "Upstreams": [
+          {
+            "Host": "web",
+            "Port": 80,
+            "Vantage": "0101010101010101010101010101010101010101010101010101010101010101"
+          }
+        ],
+        "Through": "cloudflare_tunnel"
+      }
+    }
+  ],
+  "diagnostics": null
+}

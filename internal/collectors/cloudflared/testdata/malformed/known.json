@@ -1,0 +1,32 @@
+[
+  {
+    "Process": {
+      "PID": 10,
+      "PPID": 1,
+      "Name": "cloudflared",
+      "Unit": "cloudflared.service"
+    }
+  },
+  {
+    "Listener": {
+      "Endpoint": {
+        "Host": "127.0.0.1",
+        "Port": 20241,
+        "Vantage": ""
+      },
+      "Protocol": "tcp",
+      "PID": 10
+    }
+  },
+  {
+    "Listener": {
+      "Endpoint": {
+        "Host": "127.0.0.1",
+        "Port": 9999,
+        "Vantage": ""
+      },
+      "Protocol": "tcp",
+      "PID": 10
+    }
+  }
+]

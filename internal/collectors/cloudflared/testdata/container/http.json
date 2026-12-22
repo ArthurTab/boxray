@@ -1,0 +1,8 @@
+[
+  {
+    "address": "172.18.0.2:20241",
+    "path": "/config",
+    "status": 200,
+    "body": "{\"config\": {\"ingress\": [{\"hostname\": \"app.example.com\", \"service\": \"http://web:80\"}]}}"
+  }
+]

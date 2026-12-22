@@ -1,0 +1,8 @@
+[
+  {
+    "address": "127.0.0.1:20241",
+    "path": "/config",
+    "status": 200,
+    "body": "{BOXRAY_TEST_SECRET"
+  }
+]

@@ -1,0 +1,8 @@
+[
+  {
+    "address": "127.0.0.1:20241",
+    "path": "/config",
+    "status": 200,
+    "body": "{\"version\": 3, \"config\": {\"ingress\": [{\"hostname\": \"app.example.com\", \"path\": null, \"service\": \"http://localhost:3000\", \"originRequest\": {\"httpHostHeader\": \"BOXRAY_TEST_SECRET\", \"access\": {\"audTag\": [\"BOXRAY_TEST_SECRET\"]}}}, {\"hostname\": \"ssh.example.com\", \"path\": null, \"service\": \"ssh://localhost:22\", \"originRequest\": {}}, {\"hostname\": \"sock.example.com\", \"path\": null, \"service\": \"unix:/run/app.sock\", \"originRequest\": {}}, {\"hostname\": \"creds.example.com\", \"path\": null, \"service\": \"http://u:BOXRAY_TEST_SECRET@web:80\", \"originRequest\": {}}, {\"hostname\": \"\", \"path\": null, \"service\": \"http_status:404\", \"originRequest\": {}}], \"warp-routing\": {}, \"originRequest\": {}}}"
+  }
+]

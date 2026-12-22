@@ -1,0 +1,86 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "cloudflared.service"
+        },
+        "Hosts": [
+          "app.example.com"
+        ],
+        "Path": "",
+        "Upstreams": [
+          {
+            "Host": "localhost",
+            "Port": 3000,
+            "Vantage": ""
+          }
+        ],
+        "Through": "cloudflare_tunnel"
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "cloudflared.service"
+        },
+        "Hosts": [
+          "ssh.example.com"
+        ],
+        "Path": "",
+        "Upstreams": [
+          {
+            "Host": "localhost",
+            "Port": 22,
+            "Vantage": ""
+          }
+        ],
+        "Through": "cloudflare_tunnel"
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "cloudflared.service"
+        },
+        "Hosts": [
+          "sock.example.com"
+        ],
+        "Path": "",
+        "Upstreams": null,
+        "Through": "cloudflare_tunnel"
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "cloudflared.service"
+        },
+        "Hosts": [
+          "creds.example.com"
+        ],
+        "Path": "",
+        "Upstreams": [
+          {
+            "Host": "web",
+            "Port": 80,
+            "Vantage": ""
+          }
+        ],
+        "Through": "cloudflare_tunnel"
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "Level": "info",
+      "Code": "unresolved_value",
+      "Message": "cloudflared in cloudflared.service: 1 upstreams are Unix sockets, which are not followed"
+    }
+  ]
+}

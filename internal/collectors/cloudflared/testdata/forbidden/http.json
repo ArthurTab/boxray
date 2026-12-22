@@ -1,0 +1,8 @@
+[
+  {
+    "address": "127.0.0.1:20241",
+    "path": "/config",
+    "status": 403,
+    "body": "no"
+  }
+]

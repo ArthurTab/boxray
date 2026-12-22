@@ -1,0 +1,11 @@
+{
+  "status": "partial",
+  "facts": null,
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "unresolved_value",
+      "Message": "cloudflared in cloudflared.service: its metrics server did not give its routes, so the domains that it publishes are not known"
+    }
+  ]
+}

@@ -268,6 +268,16 @@ func (p *Proxy) listeners() (found []fact.Listener) {
 	return found
 }
 
+// Ports returns the TCP ports on which the instance listens, as far as they are
+// visible.
+func (p *Proxy) Ports() (ports []uint16) {
+	for _, l := range p.listeners() {
+		ports = append(ports, l.Endpoint.Port)
+	}
+	slices.Sort(ports)
+	return slices.Compact(ports)
+}
+
 // address returns where, from the machine, the instance answers on a port, or
 // "". It avoids asking another program or instance: a stranger can listen on the
 // same port of another address, such as [::1].
