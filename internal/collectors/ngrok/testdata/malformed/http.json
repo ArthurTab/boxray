@@ -1,0 +1,8 @@
+[
+  {
+    "address": "127.0.0.1:4040",
+    "path": "/api/tunnels",
+    "status": 200,
+    "body": "{\"BOXRAY_TEST_SECRET\": 1}"
+  }
+]

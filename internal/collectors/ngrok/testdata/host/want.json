@@ -1,0 +1,58 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "ngrok.service"
+        },
+        "Hosts": [
+          "abcd-192-0-2-1.ngrok-free.app"
+        ],
+        "Path": "",
+        "Upstreams": [
+          {
+            "Host": "localhost",
+            "Port": 3000,
+            "Vantage": ""
+          }
+        ],
+        "Through": "ngrok"
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "ngrok.service"
+        },
+        "Hosts": null,
+        "Path": "",
+        "Upstreams": [
+          {
+            "Host": "localhost",
+            "Port": 22,
+            "Vantage": ""
+          }
+        ],
+        "Through": "ngrok"
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "ngrok.service"
+        },
+        "Hosts": [
+          "files.example.com"
+        ],
+        "Path": "",
+        "Upstreams": null,
+        "Through": "ngrok"
+      }
+    }
+  ],
+  "diagnostics": null
+}

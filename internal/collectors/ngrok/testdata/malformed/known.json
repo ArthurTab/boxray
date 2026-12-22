@@ -1,0 +1,32 @@
+[
+  {
+    "Process": {
+      "PID": 10,
+      "PPID": 1,
+      "User": "root",
+      "Name": "ngrok"
+    }
+  },
+  {
+    "Listener": {
+      "Endpoint": {
+        "Host": "127.0.0.1",
+        "Port": 4040,
+        "Vantage": ""
+      },
+      "Protocol": "tcp",
+      "PID": 10
+    }
+  },
+  {
+    "Listener": {
+      "Endpoint": {
+        "Host": "0.0.0.0",
+        "Port": 22,
+        "Vantage": ""
+      },
+      "Protocol": "tcp",
+      "PID": 10
+    }
+  }
+]

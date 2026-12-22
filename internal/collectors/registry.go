@@ -13,6 +13,7 @@ import (
 	"github.com/ArthurTab/boxray/internal/collectors/envoy"
 	"github.com/ArthurTab/boxray/internal/collectors/haproxy"
 	"github.com/ArthurTab/boxray/internal/collectors/nginx"
+	"github.com/ArthurTab/boxray/internal/collectors/ngrok"
 	"github.com/ArthurTab/boxray/internal/collectors/phpfpm"
 	"github.com/ArthurTab/boxray/internal/collectors/platform"
 	"github.com/ArthurTab/boxray/internal/collectors/podman"
@@ -50,5 +51,6 @@ func All() []collector.Collector {
 		envoy.New(),
 		varnish.New(),
 		squid.New(),
+		ngrok.New(),
 	}
 }

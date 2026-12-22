@@ -1,0 +1,8 @@
+[
+  {
+    "address": "127.0.0.1:4040",
+    "path": "/api/tunnels",
+    "status": 200,
+    "body": "{\"tunnels\": [{\"name\": \"web\", \"ID\": \"x\", \"uri\": \"/api/tunnels/web\", \"public_url\": \"https://abcd-192-0-2-1.ngrok-free.app\", \"proto\": \"https\", \"config\": {\"addr\": \"http://localhost:3000\", \"inspect\": true}, \"metrics\": {}}, {\"name\": \"ssh\", \"public_url\": \"tcp://0.tcp.ngrok.io:12345\", \"proto\": \"tcp\", \"config\": {\"addr\": \"localhost:22\"}}, {\"name\": \"files\", \"public_url\": \"https://files.example.com\", \"proto\": \"https\", \"config\": {\"addr\": \"file:///srv/BOXRAY_TEST_SECRET\"}}], \"uri\": \"/api/tunnels\"}"
+  }
+]
