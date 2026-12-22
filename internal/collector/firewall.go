@@ -1,0 +1,146 @@
+package collector
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"io/fs"
+	"net/netip"
+	"regexp"
+	"slices"
+	"strings"
+
+	"github.com/ArthurTab/boxray/internal/fact"
+)
+
+var (
+	rulePorts    = regexp.MustCompile(`^\d{1,5}(:\d{1,5})?(,\d{1,5}(:\d{1,5})?)*$`)
+	ruleDevice   = regexp.MustCompile(`^[\w.@:+-]{1,15}$`)
+	ruleProtocol = regexp.MustCompile(`^[a-z0-9]{1,10}$`)
+)
+
+// CheckRule makes "any" values empty, and tells whether each field is what it should
+// be: nothing else than a rule may reach the result.
+func CheckRule(r fact.FirewallRule) (fact.FirewallRule, bool) {
+	for _, s := range []*string{&r.Protocol, &r.Ports, &r.SourcePorts, &r.From, &r.To, &r.Interface} {
+		if *s == "any" || *s == "0.0.0.0/0" || *s == "::/0" {
+			*s = ""
+		}
+	}
+	ok := slices.Contains([]string{"allow", "deny", "reject", "limit"}, r.Action) &&
+		(r.Protocol == "" || ruleProtocol.MatchString(r.Protocol)) &&
+		(r.Ports == "" || rulePorts.MatchString(r.Ports)) && (r.SourcePorts == "" || rulePorts.MatchString(r.SourcePorts)) &&
+		isNetwork(r.From) && isNetwork(r.To) && (r.Interface == "" || ruleDevice.MatchString(r.Interface))
+	return r, ok
+}
+
+func isNetwork(s string) bool {
+	_, err := netip.ParseAddr(s)
+	_, err2 := netip.ParsePrefix(s)
+	return s == "" || err == nil || err2 == nil
+}
+
+// RuleKind tells what a rule means for the first packet of a connection to a port.
+type RuleKind int
+
+const (
+	UnknownRule    RuleKind = iota // not understood: it may decide
+	IrrelevantRule                 // it never decides
+	SimpleRule
+)
+
+// ParseIptables reads the options of an iptables rule for incoming traffic, without
+// "-A" and the chain.
+func ParseIptables(options []string) (r fact.FirewallRule, kind RuleKind) {
+	if slices.Contains(options, "!") {
+		return r, UnknownRule
+	}
+	// Whatever its other options are, a rule for ICMP is not about ports.
+	if i := slices.Index(options, "-p"); i >= 0 && i+1 < len(options) && slices.Contains([]string{"icmp", "icmpv6", "ipv6-icmp", "1", "58"}, options[i+1]) {
+		return r, IrrelevantRule
+	}
+	target, established, seen := "", false, map[string]bool{}
+	for i := 0; i < len(options); i++ {
+		name := options[i]
+		if i+1 >= len(options) || seen[name] && name != "-m" {
+			return r, UnknownRule
+		}
+		seen[name] = true
+		i++
+		value := options[i]
+		switch name {
+		case "-p":
+			r.Protocol = map[string]string{"all": "any", "0": "any", "6": "tcp", "17": "udp"}[value]
+			if r.Protocol == "" {
+				r.Protocol = value
+			}
+		case "-s":
+			r.From = value
+		case "-d":
+			r.To = value
+		case "-i":
+			r.Interface = value
+		case "--dport", "--dports":
+			r.Ports = value
+		case "--sport", "--sports":
+			r.SourcePorts = value
+		case "--ctstate", "--state":
+			established = !slices.Contains(strings.Split(value, ","), "NEW")
+		case "-m":
+			if !slices.Contains([]string{"tcp", "udp", "multiport", "conntrack", "state", "comment"}, value) {
+				return r, UnknownRule
+			}
+		case "--comment", "--reject-with", "--log-prefix", "--log-level": // free text, or how to refuse
+		case "-j":
+			target = value
+		default:
+			return r, UnknownRule
+		}
+	}
+	// Bans of fail2ban only stop the addresses that misbehave.
+	if established || target == "LOG" || target == "NFLOG" || strings.HasPrefix(target, "f2b-") ||
+		r.Interface == "lo" && target == "ACCEPT" {
+		return fact.FirewallRule{}, IrrelevantRule
+	}
+	if r.Protocol != "" && r.Protocol != "any" && r.Protocol != "tcp" && r.Protocol != "udp" {
+		return fact.FirewallRule{}, UnknownRule
+	}
+	r.Action = map[string]string{"ACCEPT": "allow", "DROP": "deny", "REJECT": "reject"}[target]
+	r, ok := CheckRule(r)
+	if !ok {
+		return fact.FirewallRule{}, UnknownRule
+	}
+	return r, SimpleRule
+}
+
+// DockerPublishes tells whether Docker redirects the ports that it publishes, which
+// happens before the rules for incoming traffic. With nftables, rules for what the
+// machine forwards still apply.
+//
+// ponytail: the option --iptables=false of dockerd is missed, as arguments are
+// never read.
+func DockerPublishes(ctx context.Context, in Input) bool {
+	if !slices.ContainsFunc(in.Known, func(f fact.Fact) bool {
+		c, ok := f.(fact.Container)
+		return ok && c.Runtime == "docker" && c.User == ""
+	}) {
+		return false
+	}
+	data, err := in.Host.ReadFile(ctx, "/etc/docker/daemon.json")
+	if errors.Is(err, fs.ErrNotExist) {
+		return true
+	}
+	var c struct {
+		Iptables *bool  `json:"iptables"`
+		Backend  string `json:"firewall-backend"`
+	}
+	return err == nil && json.Unmarshal(data, &c) == nil && (c.Iptables == nil || *c.Iptables) && c.Backend != "nftables"
+}
+
+// Loaded tells whether a unit that loads rules, then often exits, did so.
+func Loaded(known []fact.Fact, unit string) bool {
+	return slices.ContainsFunc(known, func(f fact.Fact) bool {
+		u, ok := f.(fact.Unit)
+		return ok && u.Name == unit && (u.State == "running" || u.State == "exited")
+	})
+}

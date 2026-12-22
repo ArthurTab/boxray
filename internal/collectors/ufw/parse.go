@@ -1,10 +1,9 @@
 package ufw
 
 import (
-	"net/netip"
-	"regexp"
 	"strings"
 
+	"github.com/ArthurTab/boxray/internal/collector"
 	"github.com/ArthurTab/boxray/internal/fact"
 )
 
@@ -13,12 +12,6 @@ type parsed struct {
 	custom int  // rules that can matter and were not understood
 	docker bool // there are rules for the ports of containers
 }
-
-var (
-	ports  = regexp.MustCompile(`^\d{1,5}(:\d{1,5})?(,\d{1,5}(:\d{1,5})?)*$`)
-	device = regexp.MustCompile(`^[\w.@:+-]{1,15}$`)
-	word   = regexp.MustCompile(`^[a-z0-9]{1,10}$`)
-)
 
 // parseUser reads the rules added with the ufw command. It keeps each in a comment
 // before the iptables rules made from it:
@@ -62,33 +55,10 @@ func parseUser(data []byte) (p parsed) {
 }
 
 // rule checks each field, so that nothing else than a rule reaches the result.
-func rule(action, protocol, to, toAddress, from, fromAddress, iface string) (r fact.FirewallRule, ok bool) {
-	switch action {
-	case "allow", "deny", "reject", "limit":
-	default:
-		return r, false
-	}
-	r = fact.FirewallRule{
-		Action: action, Protocol: unlessAny(protocol), Ports: unlessAny(to), SourcePorts: unlessAny(from),
-		From: unlessAny(fromAddress), To: unlessAny(toAddress), Interface: iface,
-	}
-	ok = (r.Protocol == "" || word.MatchString(r.Protocol)) &&
-		(r.Ports == "" || ports.MatchString(r.Ports)) && (r.SourcePorts == "" || ports.MatchString(r.SourcePorts)) &&
-		isNetwork(r.From) && isNetwork(r.To) && (iface == "" || device.MatchString(iface))
-	return r, ok
-}
-
-func unlessAny(s string) string {
-	if s == "any" || s == "0.0.0.0/0" || s == "::/0" {
-		return ""
-	}
-	return s
-}
-
-func isNetwork(s string) bool {
-	_, err := netip.ParseAddr(s)
-	_, err2 := netip.ParsePrefix(s)
-	return s == "" || err == nil || err2 == nil
+func rule(action, protocol, to, toAddress, from, fromAddress, iface string) (fact.FirewallRule, bool) {
+	return collector.CheckRule(fact.FirewallRule{
+		Action: action, Protocol: protocol, Ports: to, SourcePorts: from, From: fromAddress, To: toAddress, Interface: iface,
+	})
 }
 
 // parseFile reads before.rules or after.rules, where people add what the command
@@ -144,9 +114,9 @@ func parseFile(data []byte) (p parsed) {
 		}
 		r, kind := parseOptions(f[2:])
 		switch kind {
-		case simple:
+		case collector.SimpleRule:
 			p.rules = append(p.rules, r)
-		case unknown:
+		case collector.UnknownRule:
 			p.custom++
 		}
 	}
@@ -162,62 +132,19 @@ var stockNotLocal = map[string]bool{
 	"-j DROP": true,
 }
 
-type kind int
-
-const (
-	unknown    kind = iota
-	irrelevant      // for the first packet of a connection to a port
-	simple
-)
-
 // parseOptions reads the options of a rule for incoming traffic.
-func parseOptions(f []string) (r fact.FirewallRule, k kind) {
+func parseOptions(f []string) (fact.FirewallRule, collector.RuleKind) {
 	options := strings.Join(f, " ")
 	switch options {
-	case "-i lo -j ACCEPT", "-j ufw-not-local", "-m rt --rt-type 0 -j DROP",
-		"-m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT", "-m conntrack --ctstate INVALID -j DROP",
-		"-m conntrack --ctstate INVALID -j ufw-logging-deny", "-m conntrack --ctstate INVALID -j ufw6-logging-deny",
-		"-m state --state RELATED,ESTABLISHED -j ACCEPT":
-		return r, irrelevant
+	case "-j ufw-not-local", "-m rt --rt-type 0 -j DROP":
+		return fact.FirewallRule{}, collector.IrrelevantRule
 	}
-	// The policy decides, only without a line in the log.
-	if strings.HasSuffix(options, "-j ufw-skip-to-policy-input") || strings.HasSuffix(options, "-j ufw6-skip-to-policy-input") {
-		return r, irrelevant
-	}
-	if len(f)%2 != 0 {
-		return r, unknown
-	}
-	values := map[string]string{}
-	for i := 0; i < len(f); i += 2 {
-		if _, twice := values[f[i]]; twice {
-			return r, unknown
-		}
-		values[f[i]] = f[i+1]
-	}
-	switch values["-p"] {
-	case "all", "0":
-		values["-p"] = "any"
-	case "6":
-		values["-p"] = "tcp"
-	case "17":
-		values["-p"] = "udp"
-	case "", "tcp", "udp":
-	case "icmp", "icmpv6", "ipv6-icmp":
-		return r, irrelevant
-	default:
-		return r, unknown
-	}
-	for name := range values {
-		switch name {
-		case "-p", "-s", "-d", "-i", "-j", "--sport", "--dport":
-		default:
-			return r, unknown
+	// The policy decides, only without a line in the log. What is invalid is not a
+	// connection.
+	for _, target := range []string{"-j ufw-skip-to-policy-input", "-j ufw6-skip-to-policy-input", "--ctstate INVALID -j ufw-logging-deny", "--ctstate INVALID -j ufw6-logging-deny"} {
+		if strings.HasSuffix(options, target) {
+			return fact.FirewallRule{}, collector.IrrelevantRule
 		}
 	}
-	action := map[string]string{"ACCEPT": "allow", "DROP": "deny", "REJECT": "reject"}[values["-j"]]
-	r, ok := rule(action, values["-p"], values["--dport"], values["-d"], values["--sport"], values["-s"], values["-i"])
-	if !ok {
-		return fact.FirewallRule{}, unknown
-	}
-	return r, simple
+	return collector.ParseIptables(f)
 }

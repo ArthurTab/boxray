@@ -3,11 +3,9 @@ package ufw
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
-	"slices"
 	"strings"
 
 	"github.com/ArthurTab/boxray/internal/collector"
@@ -75,7 +73,7 @@ func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Res
 	if ctx.Err() != nil {
 		return res, ctx.Err()
 	}
-	if r.readable && !v4.Incomplete && r.dockerSkips() {
+	if r.readable && !v4.Incomplete && collector.DockerPublishes(ctx, in) {
 		if r.dockerRules {
 			res.Diagnostics = append(res.Diagnostics, collector.Diagnostic{
 				Level: collector.LevelInfo, Code: "unresolved_value",
@@ -117,17 +115,12 @@ func setting(data []byte, name string) (value string) {
 
 // otherFirewall returns a unit that also loads rules.
 func otherFirewall(known []fact.Fact) string {
-	names := []string{"firewalld.service", "netfilter-persistent.service", "nftables.service"}
-	found := ""
-	for _, f := range known {
-		// nftables.service loads its rules, then exits.
-		if u, ok := f.(fact.Unit); ok && slices.Contains(names, u.Name) && (u.State == "running" || u.State == "exited") {
-			if found == "" || u.Name < found {
-				found = u.Name
-			}
+	for _, name := range []string{"firewalld.service", "iptables.service", "netfilter-persistent.service", "nftables.service"} {
+		if collector.Loaded(known, name) {
+			return name
 		}
 	}
-	return found
+	return ""
 }
 
 // notLoaded tells whether systemd did not load the rules: ENABLED stays "yes" when
@@ -187,25 +180,4 @@ func (r *reader) fill(f *fact.Firewall, names ...string) {
 	if f.Family == "ipv4" {
 		r.readable = ok
 	}
-}
-
-// dockerSkips tells whether Docker redirects the ports that it publishes, which
-// happens before the rules of UFW. With nftables, those of UFW for what the machine
-// forwards still apply.
-//
-// ponytail: the option --iptables=false of dockerd is missed, as arguments are
-// never read.
-func (r *reader) dockerSkips() bool {
-	if !slices.ContainsFunc(r.in.Known, func(f fact.Fact) bool { c, ok := f.(fact.Container); return ok && c.Runtime == "docker" }) {
-		return false
-	}
-	data, err := r.in.Host.ReadFile(r.ctx, "/etc/docker/daemon.json")
-	if errors.Is(err, fs.ErrNotExist) {
-		return true
-	}
-	var c struct {
-		Iptables *bool  `json:"iptables"`
-		Backend  string `json:"firewall-backend"`
-	}
-	return err == nil && json.Unmarshal(data, &c) == nil && (c.Iptables == nil || *c.Iptables) && c.Backend != "nftables"
 }
