@@ -27,13 +27,14 @@
     "empty": "Aucun élément relié n'a été trouvé sur cette machine.",
     "failed": "Le schéma n'a pas pu être dessiné.",
     "ports": {
-      "local": "Seulement depuis la machine elle-même",
-      "limited": "Seules certaines machines peuvent joindre ce port : celles d'un VPN, ou celles que le pare-feu laisse passer",
-      "open": "D'autres machines peuvent joindre ce port, sauf si un pare-feu les bloque"
+      "local": "Interne : seule la machine elle-même peut joindre ce port",
+      "limited": "Accès limité : seulement par un VPN, ou depuis les adresses que le pare-feu autorise",
+      "open": "Ouvert à tous : boxray ne connaît rien qui limite l'accès à ce port"
     },
     "legend": {
-      "limited": "port ouvert à certaines machines",
-      "open": "port ouvert aux autres machines"
+      "local": "interne",
+      "limited": "accès limité (VPN, IP autorisées)",
+      "open": "ouvert à tous"
     },
     "zoomIn": "Zoomer",
     "zoomOut": "Dézoomer",

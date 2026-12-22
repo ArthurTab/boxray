@@ -2,7 +2,7 @@
 	<div class="flex cursor-default items-center gap-1.5">
 		<p class="me-2 text-sm text-muted-foreground max-sm:hidden">
 			<span
-				v-for="access in (['limited', 'open'] as const)"
+				v-for="access in (['local', 'limited', 'open'] as const)"
 				:key="access"
 				class="ms-4"
 			>
