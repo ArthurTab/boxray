@@ -19,7 +19,8 @@
             "Port": 443,
             "Vantage": ""
           }
-        ]
+        ],
+        "Through": ""
       }
     },
     {
@@ -46,7 +47,8 @@
             "Port": 3001,
             "Vantage": ""
           }
-        ]
+        ],
+        "Through": ""
       }
     },
     {
@@ -59,7 +61,8 @@
           "*.wild.example.com"
         ],
         "Path": "",
-        "Upstreams": []
+        "Upstreams": [],
+        "Through": ""
       }
     },
     {
@@ -81,7 +84,8 @@
             "Port": 3001,
             "Vantage": ""
           }
-        ]
+        ],
+        "Through": ""
       }
     },
     {
@@ -103,7 +107,8 @@
             "Port": 3001,
             "Vantage": ""
           }
-        ]
+        ],
+        "Through": ""
       }
     },
     {
@@ -125,7 +130,8 @@
             "Port": 3001,
             "Vantage": ""
           }
-        ]
+        ],
+        "Through": ""
       }
     },
     {
@@ -144,7 +150,8 @@
             "Port": 443,
             "Vantage": ""
           }
-        ]
+        ],
+        "Through": ""
       }
     },
     {
@@ -161,7 +168,8 @@
             "Port": 5432,
             "Vantage": ""
           }
-        ]
+        ],
+        "Through": ""
       }
     },
     {
@@ -181,7 +189,8 @@
             "Port": 3002,
             "Vantage": ""
           }
-        ]
+        ],
+        "Through": ""
       }
     }
   ],

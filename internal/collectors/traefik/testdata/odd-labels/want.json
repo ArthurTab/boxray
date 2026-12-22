@@ -17,7 +17,8 @@
             "Port": 80,
             "Vantage": ""
           }
-        ]
+        ],
+        "Through": ""
       }
     },
     {
@@ -30,7 +31,8 @@
           "dash.example.com"
         ],
         "Path": "",
-        "Upstreams": null
+        "Upstreams": null,
+        "Through": ""
       }
     },
     {
@@ -43,7 +45,8 @@
           "file.example.com"
         ],
         "Path": "",
-        "Upstreams": []
+        "Upstreams": [],
+        "Through": ""
       }
     },
     {
@@ -62,7 +65,8 @@
             "Port": 8000,
             "Vantage": ""
           }
-        ]
+        ],
+        "Through": ""
       }
     },
     {
@@ -75,7 +79,8 @@
           "noport.example.com"
         ],
         "Path": "",
-        "Upstreams": []
+        "Upstreams": [],
+        "Through": ""
       }
     },
     {
@@ -92,7 +97,8 @@
             "Port": 80,
             "Vantage": ""
           }
-        ]
+        ],
+        "Through": ""
       }
     },
     {
@@ -116,7 +122,8 @@
             "Port": 80,
             "Vantage": ""
           }
-        ]
+        ],
+        "Through": ""
       }
     },
     {
@@ -129,7 +136,8 @@
           "shared.example.com"
         ],
         "Path": "",
-        "Upstreams": []
+        "Upstreams": [],
+        "Through": ""
       }
     },
     {
@@ -142,7 +150,8 @@
           "two.example.com"
         ],
         "Path": "",
-        "Upstreams": []
+        "Upstreams": [],
+        "Through": ""
       }
     },
     {
@@ -155,7 +164,8 @@
           "url.example.com"
         ],
         "Path": "",
-        "Upstreams": []
+        "Upstreams": [],
+        "Through": ""
       }
     }
   ],

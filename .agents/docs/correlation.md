@@ -47,6 +47,21 @@ Match wildcard listeners (`0.0.0.0`, `::`, `*`) after exact addresses. A port pu
 
 If two unrelated candidates remain, create no edge and add an `ambiguous_endpoint` diagnostic listing them. If a route leads to the machine or its containers but nothing known listens there, create no edge and add `unresolved_value`, which says so when the listener exists but its process is hidden. A missing edge with an explanation is better than a wrong one.
 
+## Exposure of ports
+
+Each port of `listens` says who can reach it and what the firewall does with it. See `internal/graph/exposure.go`.
+
+`reach` is about the address only, first match: `loopback`; `vpn`, on the interface of a `VPN` fact; `interface`, all addresses but bound to one interface; `any`, all addresses; `private`; `public`. A router or the firewall of a hosting provider is not known, so `any` does not mean "from the Internet".
+
+`firewall` is absent when it is not sure. A wrong "blocked" is worse than no answer.
+
+1. Nothing for a socket of `dockerd` or `docker-proxy`, or the UDP port of `tailscaled`: they add their own rules before the others. Nothing for loopback, without exactly one active firewall for that version of IP, or if it is `Incomplete`.
+2. A port that a runtime publishes is `bypassed` if the firewall names that runtime in `Bypass`: Docker redirects it before the rules for incoming traffic are read. Only for IPv4: over IPv6, `docker-proxy` may receive it on the machine, where rules apply. Otherwise nothing. A container on the network of the machine is an ordinary program.
+3. Nothing for an address of a VPN that is `Exempt`: Tailscale puts its rules first.
+4. Else follow the rules. One that depends on the source, or on an interface or address that the socket does not fix, may apply or not: what it does and what follows are both possible. All accept: `allowed`. All refuse: `blocked`. Both: `limited`.
+5. `*` needs both versions of IP, and is `limited` if they differ. `::` may be for IPv6 only: nothing if they differ.
+6. With an `Exempt` VPN, a socket on all addresses that is `blocked` becomes `limited`, and one on another address of the machine gets nothing: the VPN may lead there.
+
 ## Direction of connections
 
 A connection is seen from both ends. The end whose local port has a listener is the server. Only the client end creates an edge, so clients outside the machine never appear: not the visitors of a site, nor the SSH session used by the scan.

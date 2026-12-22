@@ -63,6 +63,10 @@ func (k known) Collect(context.Context, collector.Input) (collector.Result, erro
 				f = decode[fact.Container](k.t, raw)
 			case "Listener":
 				f = decode[fact.Listener](k.t, raw)
+			case "HostAddress":
+				f = decode[fact.HostAddress](k.t, raw)
+			case "Unit":
+				f = decode[fact.Unit](k.t, raw)
 			default:
 				k.t.Errorf("known.json: add %s to collectortest", name)
 				continue

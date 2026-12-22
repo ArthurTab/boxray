@@ -89,6 +89,13 @@
         "$ref": "#/$defs/edge"
       }
     },
+    "firewalls": {
+      "type": "array",
+      "description": "Absent when no firewall is known. Since 1.2.",
+      "items": {
+        "$ref": "#/$defs/firewall"
+      }
+    },
     "collectors": {
       "type": "array",
       "items": {
@@ -178,6 +185,32 @@
             "tcp",
             "udp"
           ]
+        },
+        "interface": {
+          "type": "string",
+          "description": "The interface that the port is bound to, or that holds the address."
+        },
+        "reach": {
+          "type": "string",
+          "enum": [
+            "loopback",
+            "vpn",
+            "interface",
+            "private",
+            "public",
+            "any"
+          ],
+          "description": "Who can reach the address, firewalls aside."
+        },
+        "firewall": {
+          "type": "string",
+          "enum": [
+            "allowed",
+            "blocked",
+            "limited",
+            "bypassed"
+          ],
+          "description": "What the firewall of the machine does with the port. Absent when it is not known."
         }
       }
     },
@@ -246,6 +279,93 @@
           "type": "string"
         },
         "detail": {
+          "type": "string"
+        }
+      }
+    },
+    "firewall": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tool",
+        "family",
+        "active"
+      ],
+      "properties": {
+        "tool": {
+          "type": "string"
+        },
+        "family": {
+          "type": "string",
+          "enum": [
+            "ipv4",
+            "ipv6"
+          ]
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "incoming": {
+          "type": "string",
+          "enum": [
+            "allow",
+            "deny",
+            "reject"
+          ],
+          "description": "What happens without a matching rule."
+        },
+        "incomplete": {
+          "type": "boolean",
+          "description": "Something else than these rules can decide."
+        },
+        "bypassed_by": {
+          "type": "array",
+          "description": "Container runtimes whose published ports skip the rules.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "rules": {
+          "type": "array",
+          "description": "For incoming traffic. The first that matches wins.",
+          "items": {
+            "$ref": "#/$defs/firewall_rule"
+          }
+        }
+      }
+    },
+    "firewall_rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "action"
+      ],
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "allow",
+            "deny",
+            "reject",
+            "limit"
+          ]
+        },
+        "protocol": {
+          "type": "string"
+        },
+        "ports": {
+          "type": "string"
+        },
+        "source_ports": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "interface": {
           "type": "string"
         }
       }

@@ -17,7 +17,8 @@
             "Port": 80,
             "Vantage": ""
           }
-        ]
+        ],
+        "Through": ""
       }
     },
     {
@@ -36,7 +37,8 @@
             "Port": 3000,
             "Vantage": ""
           }
-        ]
+        ],
+        "Through": ""
       }
     },
     {
@@ -49,7 +51,8 @@
           "static.example.com"
         ],
         "Path": "",
-        "Upstreams": null
+        "Upstreams": null,
+        "Through": ""
       }
     },
     {
@@ -73,7 +76,8 @@
             "Port": 3002,
             "Vantage": ""
           }
-        ]
+        ],
+        "Through": ""
       }
     },
     {
@@ -86,7 +90,8 @@
           "known.example.com"
         ],
         "Path": "",
-        "Upstreams": []
+        "Upstreams": [],
+        "Through": ""
       }
     },
     {
@@ -99,7 +104,8 @@
           "php.example.com"
         ],
         "Path": "",
-        "Upstreams": []
+        "Upstreams": [],
+        "Through": ""
       }
     },
     {
@@ -112,7 +118,8 @@
           "dynamic.example.com"
         ],
         "Path": "",
-        "Upstreams": []
+        "Upstreams": [],
+        "Through": ""
       }
     },
     {
@@ -125,7 +132,8 @@
           "www.example.com"
         ],
         "Path": "",
-        "Upstreams": null
+        "Upstreams": null,
+        "Through": ""
       }
     },
     {
@@ -138,7 +146,8 @@
           "www.main.example.com"
         ],
         "Path": "",
-        "Upstreams": null
+        "Upstreams": null,
+        "Through": ""
       }
     },
     {
@@ -151,7 +160,8 @@
           "main.example.com"
         ],
         "Path": "",
-        "Upstreams": null
+        "Upstreams": null,
+        "Through": ""
       }
     },
     {
@@ -170,7 +180,8 @@
             "Port": 80,
             "Vantage": ""
           }
-        ]
+        ],
+        "Through": ""
       }
     }
   ],

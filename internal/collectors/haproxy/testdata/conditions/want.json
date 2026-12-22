@@ -11,7 +11,8 @@
           "old.example.com"
         ],
         "Path": "",
-        "Upstreams": null
+        "Upstreams": null,
+        "Through": ""
       }
     },
     {
@@ -30,7 +31,8 @@
             "Port": 80,
             "Vantage": ""
           }
-        ]
+        ],
+        "Through": ""
       }
     },
     {
@@ -50,7 +52,8 @@
             "Port": 80,
             "Vantage": ""
           }
-        ]
+        ],
+        "Through": ""
       }
     },
     {
@@ -67,7 +70,8 @@
             "Port": 80,
             "Vantage": ""
           }
-        ]
+        ],
+        "Through": ""
       }
     }
   ],

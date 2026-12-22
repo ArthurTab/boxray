@@ -25,6 +25,7 @@ type Source struct {
 type Graph struct {
 	Nodes       []Node
 	Edges       []Edge
+	Firewalls   []Firewall
 	Diagnostics []Diagnostic
 	Pruned      int
 }
@@ -47,6 +48,31 @@ type Listen struct {
 	Address  string `json:"address"`
 	Port     uint16 `json:"port"`
 	Protocol string `json:"protocol"`
+	// The others are omitted when they are not known: see exposure.go.
+	Interface string `json:"interface,omitempty"`
+	Reach     string `json:"reach,omitempty"`
+	Firewall  string `json:"firewall,omitempty"`
+}
+
+// Firewall is a tool that filters what enters the machine, for one version of IP.
+type Firewall struct {
+	Tool       string         `json:"tool"`
+	Family     string         `json:"family"`
+	Active     bool           `json:"active"`
+	Incoming   string         `json:"incoming,omitempty"`
+	Incomplete bool           `json:"incomplete,omitempty"`
+	BypassedBy []string       `json:"bypassed_by,omitempty"`
+	Rules      []FirewallRule `json:"rules,omitempty"` // the first that matches wins
+}
+
+type FirewallRule struct {
+	Action      string `json:"action"`
+	Protocol    string `json:"protocol,omitempty"`
+	Ports       string `json:"ports,omitempty"`
+	SourcePorts string `json:"source_ports,omitempty"`
+	From        string `json:"from,omitempty"`
+	To          string `json:"to,omitempty"`
+	Interface   string `json:"interface,omitempty"`
 }
 
 type Edge struct {
@@ -100,6 +126,7 @@ type builder struct {
 
 	resolved map[lookup]resolution
 	hostname string
+	filters  map[string][]fact.Firewall // active ones, by family
 }
 
 // Build links facts found on the machine called hostname. keepAll keeps the units that are normally pruned.
@@ -113,7 +140,9 @@ func Build(sources []Source, hostname string, keepAll bool) Graph {
 
 		resolved: map[lookup]resolution{},
 		hostname: strings.ToLower(hostname),
+		filters:  map[string][]fact.Firewall{},
 	}
+	b.checkFirewalls()
 	b.addContainers()
 	for _, u := range b.units {
 		b.unit(u.Name).State = u.State
@@ -121,6 +150,7 @@ func Build(sources []Source, hostname string, keepAll bool) Graph {
 	b.addListeners()
 	b.addRoutes()
 	b.addDatastores()
+	b.addDeployments()
 	b.addDependencies()
 	b.addConnections()
 	b.addTriggers()
@@ -160,7 +190,7 @@ func (b *builder) addContainers() {
 			n.Parent = b.node("project", c.Project, c.Project).ID
 		}
 		for _, p := range c.Ports {
-			n.Listens = append(n.Listens, Listen{Address: p.HostIP, Port: p.HostPort, Protocol: p.Protocol})
+			n.Listens = append(n.Listens, b.published(p, c.Runtime))
 		}
 	}
 }
@@ -200,7 +230,7 @@ func (b *builder) addListeners() {
 			continue
 		}
 		if n := b.owner(l.pid, false); n != nil && l.namespace == "" {
-			n.Listens = append(n.Listens, Listen{Address: l.host, Port: l.port, Protocol: l.protocol})
+			n.Listens = append(n.Listens, b.listen(l))
 		}
 	}
 }
@@ -212,6 +242,7 @@ func (b *builder) addRoutes() {
 			continue
 		}
 		for _, h := range r.fact.Hosts {
+			b.through(b.node("domain", h, h), r.fact.Through)
 			b.edge(b.node("domain", h, h), servedBy, proxy, declared, Evidence{r.collector, "route"})
 		}
 		for _, u := range r.fact.Upstreams {
@@ -466,6 +497,64 @@ func (b *builder) addDatastores() {
 	}
 }
 
+// addDeployments gives containers the names that people know them by. A Compose
+// project gets those that all its containers share.
+func (b *builder) addDeployments() {
+	of := map[string]map[string]string{} // by node
+	for _, d := range b.deployments {
+		n := b.ref(d.At)
+		if n == nil {
+			continue
+		}
+		if n.Attributes == nil {
+			n.Attributes = map[string]string{}
+		}
+		of[n.ID] = map[string]string{}
+		for name, value := range map[string]string{
+			"managed_by": d.By, "managed_project": d.Project, "environment": d.Environment,
+			"resource": d.Resource, "resource_type": d.Type,
+		} {
+			if value != "" {
+				n.Attributes[name], of[n.ID][name] = value, value
+			}
+		}
+	}
+	shared := map[string]map[string]string{} // by project
+	for _, c := range b.containers {
+		if c.Project == "" {
+			continue
+		}
+		mine := of[b.node("container", c.Runtime+"/"+c.Name, c.Name).ID]
+		if before, seen := shared[c.Project]; !seen {
+			shared[c.Project] = maps.Clone(mine)
+		} else {
+			maps.DeleteFunc(before, func(name, value string) bool { return mine[name] != value })
+		}
+	}
+	for project, attributes := range shared {
+		if len(attributes) > 0 {
+			b.node("project", project, project).Attributes = attributes
+		}
+	}
+}
+
+// through records how visitors come to a domain without an open port.
+func (b *builder) through(domain *Node, name string) {
+	if name == "" {
+		return
+	}
+	if domain.Attributes == nil {
+		domain.Attributes = map[string]string{}
+	}
+	names := strings.Split(domain.Attributes["through"], ",")
+	if names[0] == "" {
+		names = nil
+	}
+	names = append(names, name)
+	slices.Sort(names)
+	domain.Attributes["through"] = strings.Join(slices.Compact(names), ",")
+}
+
 func (b *builder) addJobs() {
 	for _, j := range b.jobs {
 		n := b.node("job", j.Source+"#"+j.Name, j.Name)
@@ -532,14 +621,14 @@ func (b *builder) prune() int {
 
 // graph sorts everything, so that the same facts give the same output.
 func (b *builder) graph(pruned int) Graph {
-	g := Graph{Pruned: pruned, Diagnostics: slices.Collect(maps.Keys(b.diags))}
+	g := Graph{Pruned: pruned, Firewalls: b.reportFirewalls(), Diagnostics: slices.Collect(maps.Keys(b.diags))}
 	slices.SortFunc(g.Diagnostics, func(x, y Diagnostic) int {
 		return cmp.Or(cmp.Compare(x.Code, y.Code), cmp.Compare(x.Message, y.Message))
 	})
 	for _, id := range slices.Sorted(maps.Keys(b.nodes)) {
 		n := b.nodes[id]
 		slices.SortFunc(n.Listens, func(x, y Listen) int {
-			return cmp.Or(cmp.Compare(x.Port, y.Port), cmp.Compare(x.Protocol, y.Protocol), cmp.Compare(x.Address, y.Address))
+			return cmp.Or(cmp.Compare(x.Port, y.Port), cmp.Compare(x.Protocol, y.Protocol), cmp.Compare(x.Address, y.Address), cmp.Compare(x.Interface, y.Interface))
 		})
 		n.Listens = slices.Compact(n.Listens)
 		g.Nodes = append(g.Nodes, *n)

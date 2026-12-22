@@ -25,6 +25,10 @@ export interface BoxrayScanResult {
   };
   nodes: Node[];
   edges: Edge[];
+  /**
+   * Absent when no firewall is known. Since 1.2.
+   */
+  firewalls?: Firewall[];
   collectors: Collector[];
   diagnostics: Diagnostic[];
   pruned: number;
@@ -47,6 +51,18 @@ export interface Listen {
   address: string;
   port: number;
   protocol: "tcp" | "udp";
+  /**
+   * The interface that the port is bound to, or that holds the address.
+   */
+  interface?: string;
+  /**
+   * Who can reach the address, firewalls aside.
+   */
+  reach?: "loopback" | "vpn" | "interface" | "private" | "public" | "any";
+  /**
+   * What the firewall of the machine does with the port. Absent when it is not known.
+   */
+  firewall?: "allowed" | "blocked" | "limited" | "bypassed";
 }
 export interface Edge {
   id: string;
@@ -60,6 +76,36 @@ export interface Edge {
 export interface Evidence {
   collector: string;
   detail: string;
+}
+export interface Firewall {
+  tool: string;
+  family: "ipv4" | "ipv6";
+  active: boolean;
+  /**
+   * What happens without a matching rule.
+   */
+  incoming?: "allow" | "deny" | "reject";
+  /**
+   * Something else than these rules can decide.
+   */
+  incomplete?: boolean;
+  /**
+   * Container runtimes whose published ports skip the rules.
+   */
+  bypassed_by?: string[];
+  /**
+   * For incoming traffic. The first that matches wins.
+   */
+  rules?: FirewallRule[];
+}
+export interface FirewallRule {
+  action: "allow" | "deny" | "reject" | "limit";
+  protocol?: string;
+  ports?: string;
+  source_ports?: string;
+  from?: string;
+  to?: string;
+  interface?: string;
 }
 export interface Collector {
   name: string;

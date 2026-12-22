@@ -17,7 +17,8 @@
             "Port": 1,
             "Vantage": ""
           }
-        ]
+        ],
+        "Through": ""
       }
     },
     {
@@ -30,7 +31,8 @@
           "broken.example.com"
         ],
         "Path": "",
-        "Upstreams": null
+        "Upstreams": null,
+        "Through": ""
       }
     }
   ],

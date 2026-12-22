@@ -4,7 +4,7 @@ JSON is the only output format. Other tools will parse it, so it is a public API
 
 ```json
 {
-  "schema_version": "1.1",
+  "schema_version": "1.2",
   "boxray_version": "0.1.0",
   "scan": {
     "started_at": "2027-01-10T18:00:00Z",
@@ -25,7 +25,7 @@ JSON is the only output format. Other tools will parse it, so it is a public API
       "name": "myapp-web-1",
       "parent": "project:myapp",
       "state": "running",
-      "listens": [{ "address": "0.0.0.0", "port": 3000, "protocol": "tcp" }],
+      "listens": [{ "address": "0.0.0.0", "port": 3000, "protocol": "tcp", "reach": "any", "firewall": "bypassed" }],
       "attributes": { "image": "ghcr.io/acme/web:1.4" }
     },
     { "id": "domain:app.example.com", "kind": "domain", "name": "app.example.com" },
@@ -49,6 +49,16 @@ JSON is the only output format. Other tools will parse it, so it is a public API
       "confidence": "declared",
       "domains": ["app.example.com"],
       "evidence": [{ "collector": "caddy", "detail": "localhost:3000" }]
+    }
+  ],
+  "firewalls": [
+    {
+      "tool": "ufw",
+      "family": "ipv4",
+      "active": true,
+      "incoming": "deny",
+      "bypassed_by": ["docker"],
+      "rules": [{ "action": "allow", "protocol": "tcp", "ports": "22", "from": "10.0.0.0/8" }]
     }
   ],
   "collectors": [
@@ -81,10 +91,21 @@ JSON is the only output format. Other tools will parse it, so it is a public API
 | `image` | containers | 1.0 |
 | `datastore` | any node | 1.0 |
 | `schedule`, `user` | jobs: as written in the crontab, or `@daily` for `/etc/cron.daily` | 1.1 |
+| `managed_by`, `managed_project`, `environment`, `resource`, `resource_type` | containers that a platform such as `coolify` manages, and Compose projects for what all their containers share | 1.2 |
+| `through` | domains that need no open port: `cloudflare_tunnel`, `tailscale_funnel` (on the Internet), `tailscale_serve` (in the tailnet), sorted and separated by commas | 1.2 |
+
+Since 1.2, an entry of `listens` can have:
+
+- `interface`: the one that the port is bound to, or that holds the address
+- `reach`: `loopback`, `vpn`, `interface`, `private`, `public` or `any`, firewalls aside
+- `firewall`: `allowed`, `blocked`, `limited` (some sources, interfaces or addresses) or `bypassed`. Absent means unknown, not open. See [correlation](correlation.md#exposure-of-ports)
+
+`firewalls`, since 1.2, is absent when none is known. There is one entry for each tool and version of IP. The first of its `rules` that matches wins, and `incoming` applies to the rest; a field that is missing in a rule means "any". `incomplete` says that something else can decide.
 
 ## Rules
 
 - Field names are `snake_case`. Times are RFC 3339 in UTC.
+- `firewalls` is sorted by tool, then family. Its `rules` keep their order, which matters.
 - `nodes`, `edges`, `collectors` and `diagnostics` are always present, as `[]` when empty.
 - Optional scalar fields are omitted, not `null`.
 - `diagnostics[].collector` is optional: it is absent when correlation reports the diagnostic.

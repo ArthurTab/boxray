@@ -9,7 +9,8 @@
           "Vantage": ""
         },
         "Protocol": "tcp",
-        "PID": 9000
+        "PID": 9000,
+        "Interface": ""
       }
     },
     {
@@ -20,7 +21,8 @@
           "Vantage": ""
         },
         "Protocol": "udp",
-        "PID": 300
+        "PID": 300,
+        "Interface": "lo"
       }
     },
     {
@@ -31,7 +33,8 @@
           "Vantage": ""
         },
         "Protocol": "udp",
-        "PID": 0
+        "PID": 0,
+        "Interface": ""
       }
     },
     {
@@ -42,7 +45,8 @@
           "Vantage": ""
         },
         "Protocol": "tcp",
-        "PID": 700
+        "PID": 700,
+        "Interface": ""
       }
     },
     {
@@ -53,7 +57,8 @@
           "Vantage": ""
         },
         "Protocol": "tcp",
-        "PID": 1
+        "PID": 1,
+        "Interface": ""
       }
     },
     {

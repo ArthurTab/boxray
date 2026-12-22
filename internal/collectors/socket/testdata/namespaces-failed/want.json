@@ -9,7 +9,8 @@
           "Vantage": ""
         },
         "Protocol": "tcp",
-        "PID": 5
+        "PID": 5,
+        "Interface": ""
       }
     }
   ],

@@ -13,7 +13,7 @@ import (
 )
 
 // SchemaVersion is the version of the output format, not of boxray.
-const SchemaVersion = "1.1"
+const SchemaVersion = "1.2"
 
 type Report struct {
 	SchemaVersion string       `json:"schema_version"` // set by Write
@@ -22,6 +22,7 @@ type Report struct {
 	Host          Host         `json:"host"`
 	Nodes         []Node       `json:"nodes"`
 	Edges         []Edge       `json:"edges"`
+	Firewalls     []Firewall   `json:"firewalls,omitempty"`
 	Collectors    []Collector  `json:"collectors"`
 	Diagnostics   []Diagnostic `json:"diagnostics"`
 	Pruned        int          `json:"pruned"`
@@ -43,11 +44,13 @@ type Host struct {
 
 // The graph owns the types of its content.
 type (
-	Node       = graph.Node
-	Listen     = graph.Listen
-	Edge       = graph.Edge
-	Evidence   = graph.Evidence
-	Diagnostic = graph.Diagnostic
+	Node         = graph.Node
+	Listen       = graph.Listen
+	Edge         = graph.Edge
+	Firewall     = graph.Firewall
+	FirewallRule = graph.FirewallRule
+	Evidence     = graph.Evidence
+	Diagnostic   = graph.Diagnostic
 )
 
 type Collector struct {
@@ -62,6 +65,11 @@ func Write(w io.Writer, r Report) error {
 	r.Scan.StartedAt = r.Scan.StartedAt.UTC()
 	r.Nodes = sorted(r.Nodes, func(a, b Node) int { return cmp.Compare(a.ID, b.ID) })
 	r.Edges = sorted(r.Edges, func(a, b Edge) int { return cmp.Compare(a.ID, b.ID) })
+	if len(r.Firewalls) > 0 {
+		r.Firewalls = sorted(r.Firewalls, func(a, b Firewall) int {
+			return cmp.Or(cmp.Compare(a.Tool, b.Tool), cmp.Compare(a.Family, b.Family))
+		})
+	}
 	r.Collectors = sorted(r.Collectors, func(a, b Collector) int { return cmp.Compare(a.Name, b.Name) })
 	r.Diagnostics = sorted(r.Diagnostics, func(a, b Diagnostic) int {
 		return cmp.Or(

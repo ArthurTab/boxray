@@ -61,7 +61,7 @@ func full() Report {
 			{
 				ID: "container:docker/myapp-web-1", Kind: "container", Name: "myapp-web-1",
 				Parent: "project:myapp", State: "running",
-				Listens:    []Listen{{Address: "0.0.0.0", Port: 3000, Protocol: "tcp"}},
+				Listens:    []Listen{{Address: "0.0.0.0", Port: 3000, Protocol: "tcp", Reach: "any", Firewall: "bypassed"}},
 				Attributes: map[string]string{"image": "ghcr.io/acme/web:1.4"},
 			},
 			{ID: "domain:app.example.com", Kind: "domain", Name: "app.example.com"},
@@ -78,6 +78,13 @@ func full() Report {
 				From: "domain:app.example.com", To: "unit:caddy.service",
 				Kind: "served_by", Confidence: "declared",
 				Evidence: []Evidence{{Collector: "caddy", Detail: "route"}},
+			},
+		},
+		Firewalls: []Firewall{
+			{Tool: "ufw", Family: "ipv6", Active: true, Incoming: "deny"},
+			{
+				Tool: "ufw", Family: "ipv4", Active: true, Incoming: "deny", BypassedBy: []string{"docker"},
+				Rules: []FirewallRule{{Action: "allow", Protocol: "tcp", Ports: "22", From: "10.0.0.0/8"}},
 			},
 		},
 		Collectors: []Collector{

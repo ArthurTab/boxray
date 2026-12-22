@@ -19,7 +19,8 @@
             "Port": 3000,
             "Vantage": ""
           }
-        ]
+        ],
+        "Through": ""
       }
     },
     {
@@ -40,7 +41,8 @@
             "Port": 80,
             "Vantage": ""
           }
-        ]
+        ],
+        "Through": ""
       }
     },
     {
@@ -64,7 +66,8 @@
             "Port": 8080,
             "Vantage": ""
           }
-        ]
+        ],
+        "Through": ""
       }
     },
     {
@@ -83,7 +86,8 @@
             "Port": 3001,
             "Vantage": ""
           }
-        ]
+        ],
+        "Through": ""
       }
     },
     {
@@ -96,7 +100,8 @@
           "pool.example.com"
         ],
         "Path": "",
-        "Upstreams": []
+        "Upstreams": [],
+        "Through": ""
       }
     },
     {
@@ -109,7 +114,8 @@
           "static.example.com"
         ],
         "Path": "",
-        "Upstreams": null
+        "Upstreams": null,
+        "Through": ""
       }
     },
     {
@@ -122,7 +128,8 @@
           "env.example.com"
         ],
         "Path": "/",
-        "Upstreams": []
+        "Upstreams": [],
+        "Through": ""
       }
     }
   ],

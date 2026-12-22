@@ -231,7 +231,7 @@ func buildReport(info host.Info, runs []collector.Run, keepAll bool) report.Repo
 		}
 	}
 	g := graph.Build(sources, info.Name, keepAll)
-	r.Nodes, r.Edges, r.Pruned = g.Nodes, g.Edges, g.Pruned
+	r.Nodes, r.Edges, r.Firewalls, r.Pruned = g.Nodes, g.Edges, g.Firewalls, g.Pruned
 	r.Diagnostics = append(r.Diagnostics, g.Diagnostics...)
 	return r
 }

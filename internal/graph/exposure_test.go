@@ -1,0 +1,128 @@
+package graph
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/ArthurTab/boxray/internal/fact"
+)
+
+func ufw(family, incoming string, rules ...fact.FirewallRule) fact.Firewall {
+	return fact.Firewall{Tool: "ufw", Family: family, Active: true, Incoming: incoming, Rules: rules}
+}
+
+func TestExposure(t *testing.T) {
+	allow := func(ports string) fact.FirewallRule { return fact.FirewallRule{Action: "allow", Ports: ports} }
+	from := func(action, source string) fact.FirewallRule {
+		return fact.FirewallRule{Action: action, Protocol: "tcp", Ports: "80", From: source}
+	}
+	on := func(iface string) fact.Fact {
+		return fact.Listener{Endpoint: at("0.0.0.0", 80, ""), Protocol: "tcp", PID: 10, Interface: iface}
+	}
+	closed4, closed6 := ufw(ipv4, "deny"), ufw(ipv6, "deny")
+	incomplete := closed4
+	incomplete.Incomplete = true
+	bypass := closed4
+	bypass.Bypass = []string{"docker"}
+	inactive := closed4
+	inactive.Active = false
+	other := closed4
+	other.Tool = "other"
+	vpn := fact.VPN{Tool: "tailscale", Interface: "tailscale0", Exempt: true}
+	tail := fact.HostAddress{IP: "100.101.102.103", Interface: "tailscale0"}
+	lan := fact.HostAddress{IP: "192.168.1.10", Interface: "eth0"}
+	hostNet := fact.Container{ID: "c1", Name: "c1", Runtime: "docker", State: "running", PID: 10, HostNet: true}
+
+	for _, tt := range []struct {
+		name  string
+		facts []fact.Fact
+		want  string // "reach firewall interface" of the only port
+	}{
+		{"no firewall", []fact.Fact{listen("0.0.0.0", 80, "", 10)}, "any  "},
+		{"loopback", []fact.Fact{listen("127.0.0.1", 80, "", 10), closed4}, "loopback  "},
+		{"bound to loopback", []fact.Fact{on("lo"), closed4}, "loopback  lo"},
+		{"bound to an interface", []fact.Fact{on("virbr0"), closed4}, "interface blocked virbr0"},
+		{"private address", []fact.Fact{listen("192.168.1.10", 80, "", 10), lan, closed4}, "private blocked eth0"},
+		{"public address", []fact.Fact{listen("192.0.2.4", 80, "", 10), ufw(ipv4, "deny", allow("80,443"))}, "public allowed "},
+		{"inactive", []fact.Fact{listen("0.0.0.0", 80, "", 10), inactive}, "any  "},
+		{"incomplete", []fact.Fact{listen("0.0.0.0", 80, "", 10), incomplete}, "any  "},
+		{"range", []fact.Fact{listen("0.0.0.0", 80, "", 10), ufw(ipv4, "deny", allow("70:90"))}, "any allowed "},
+		{"other port", []fact.Fact{listen("0.0.0.0", 80, "", 10), ufw(ipv4, "deny", allow("8080"))}, "any blocked "},
+		{"other protocol", []fact.Fact{listen("0.0.0.0", 80, "", 10), ufw(ipv4, "deny", fact.FirewallRule{Action: "allow", Protocol: "udp"})}, "any blocked "},
+		{"some sources only", []fact.Fact{listen("0.0.0.0", 80, "", 10), ufw(ipv4, "deny", from("allow", "10.0.0.0/8"))}, "any limited "},
+		{"one source refused", []fact.Fact{listen("0.0.0.0", 80, "", 10), ufw(ipv4, "deny", from("deny", "192.0.2.9"), from("allow", ""))}, "any limited "},
+		{"first match wins", []fact.Fact{listen("0.0.0.0", 80, "", 10), ufw(ipv4, "allow", from("reject", ""), from("allow", ""))}, "any blocked "},
+		{"rate limit", []fact.Fact{listen("0.0.0.0", 80, "", 10), ufw(ipv4, "deny", from("limit", ""))}, "any allowed "},
+		{"rule for another address", []fact.Fact{listen("192.168.1.10", 80, "", 10), ufw(ipv4, "deny", fact.FirewallRule{Action: "allow", To: "192.168.1.11"})}, "private blocked "},
+		{"rule for an interface", []fact.Fact{listen("0.0.0.0", 80, "", 10), ufw(ipv4, "deny", fact.FirewallRule{Action: "allow", Interface: "eth0"})}, "any limited "},
+		{"rule for another interface", []fact.Fact{on("virbr0"), ufw(ipv4, "deny", fact.FirewallRule{Action: "allow", Interface: "eth0"})}, "interface blocked virbr0"},
+		{"both families agree", []fact.Fact{listen("*", 80, "", 10), closed4, closed6}, "any blocked "},
+		{"both families differ", []fact.Fact{listen("*", 80, "", 10), closed4, ufw(ipv6, "allow")}, "any limited "},
+		{"maybe one family", []fact.Fact{listen("::", 80, "", 10), closed4, ufw(ipv6, "allow")}, "any  "},
+		{"one family unknown", []fact.Fact{listen("*", 80, "", 10), closed4}, "any  "},
+		{"vpn before the firewall", []fact.Fact{listen("0.0.0.0", 80, "", 10), closed4, vpn}, "any limited "},
+		{"vpn address", []fact.Fact{listen("100.101.102.103", 80, "", 10), closed4, vpn, tail}, "vpn  tailscale0"},
+		{"published by docker", []fact.Fact{container("c1", 10, publish("0.0.0.0", 80, 80)), bypass}, "any bypassed "},
+		{"published, not known to skip", []fact.Fact{container("c1", 10, publish("0.0.0.0", 80, 80)), closed4}, "any  "},
+		{"published over IPv6", []fact.Fact{container("c1", 10, publish("::", 80, 80)), bypass, closed6}, "any  "},
+		{"published on loopback", []fact.Fact{container("c1", 10, publish("127.0.0.1", 80, 80)), bypass}, "loopback  "},
+		{"container on the host network", []fact.Fact{hostNet, inContainer(10, "web", "c1"), listen("0.0.0.0", 80, "", 10), bypass}, "any blocked "},
+		{"rule for several interfaces", []fact.Fact{on("eth0"), ufw(ipv4, "deny", fact.FirewallRule{Action: "allow", Interface: "eth+"})}, "interface allowed eth0"},
+		{"several interfaces, not bound", []fact.Fact{listen("0.0.0.0", 80, "", 10), ufw(ipv4, "deny", fact.FirewallRule{Action: "allow", Interface: "eth+"})}, "any limited "},
+		{"other address with a vpn", []fact.Fact{listen("192.168.1.10", 80, "", 10), lan, closed4, vpn}, "private  eth0"},
+		{"other interface with a vpn", []fact.Fact{on("virbr0"), closed4, vpn}, "interface blocked virbr0"},
+		{"swarm ingress", []fact.Fact{dockerd, listen("0.0.0.0", 80, "", 5), bypass}, "any  "},
+		{"port of tailscale", []fact.Fact{service(20, "tailscaled"), fact.Listener{Endpoint: at("0.0.0.0", 41641, ""), Protocol: "udp", PID: 20}, closed4, vpn}, "any  "},
+		{"two firewalls", []fact.Fact{listen("0.0.0.0", 80, "", 10), closed4, other}, "any  "},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			facts := tt.facts
+			if !strings.Contains(tt.name, "container") && !strings.HasPrefix(tt.name, "published") {
+				facts = append(facts, service(10, "app"))
+			}
+			g := build(t, facts)
+			var got []string
+			for _, n := range g.Nodes {
+				for _, l := range n.Listens {
+					got = append(got, l.Reach+" "+l.Firewall+" "+l.Interface)
+				}
+			}
+			if len(got) != 1 || got[0] != tt.want {
+				t.Errorf("got %q, want %q", got, tt.want)
+			}
+			if warned := len(g.Diagnostics) > 0; warned != (tt.name == "two firewalls") {
+				t.Errorf("diagnostics: %+v", g.Diagnostics)
+			}
+		})
+	}
+}
+
+func TestDeployments(t *testing.T) {
+	in := func(id, resource string) []fact.Fact {
+		return []fact.Fact{
+			fact.Container{ID: id, Name: id, Runtime: "docker", State: "running", Project: "kcw0gk8"},
+			fact.Deployment{At: inside(id), By: "coolify", Project: "acme", Resource: resource},
+		}
+	}
+	g := build(t, append(in("c1", "shop"), in("c2", "db")...))
+	attributes := map[string]map[string]string{}
+	for _, n := range g.Nodes {
+		attributes[n.ID] = n.Attributes
+	}
+	if got := attributes["container:docker/c1"]; got["resource"] != "shop" || got["managed_by"] != "coolify" {
+		t.Errorf("container: %v", got)
+	}
+	if got := attributes["project:kcw0gk8"]; got["managed_project"] != "acme" || got["resource"] != "" {
+		t.Errorf("project: %v", got)
+	}
+}
+
+func TestThrough(t *testing.T) {
+	tunnel := func(name string) fact.Fact {
+		return fact.Route{By: app, Hosts: []string{"a.example.com"}, Through: name}
+	}
+	g := build(t, []fact.Fact{tunnel("tailscale_serve"), tunnel("cloudflare_tunnel"), tunnel("cloudflare_tunnel"), tunnel("")})
+	if got := g.Nodes[0]; got.Kind != "domain" || got.Attributes["through"] != "cloudflare_tunnel,tailscale_serve" {
+		t.Errorf("got %+v", got)
+	}
+}

@@ -44,6 +44,8 @@ type Listener struct {
 	Endpoint Endpoint
 	Protocol string // "tcp" or "udp"
 	PID      int    // 0 when permissions hide it
+	// Interface is the only one that the socket is bound to, or "" for any.
+	Interface string
 }
 
 type Connection struct {
@@ -56,7 +58,8 @@ type Connection struct {
 // HostAddress is an address of the machine itself, on any interface. The
 // gateways of container networks are among them.
 type HostAddress struct {
-	IP string
+	IP        string
+	Interface string
 }
 
 type Unit struct {
@@ -105,6 +108,9 @@ type Route struct {
 	Hosts     []string // empty means any host
 	Path      string
 	Upstreams []Endpoint
+	// Through names the network that brings visitors to the proxy without an open
+	// port, such as "cloudflare_tunnel", or "".
+	Through string
 }
 
 // Dependency is a declared link, e.g. found in DATABASE_URL.
@@ -128,6 +134,48 @@ type Job struct {
 	Source   string // file it was declared in
 }
 
+// Firewall is what one tool says about the traffic that enters the machine.
+type Firewall struct {
+	Tool     string // "ufw"
+	Family   string // "ipv4" or "ipv6"
+	Active   bool   // as configured
+	Incoming string // what happens without a matching rule: "allow", "deny", "reject", or "" when unknown
+	Rules    []FirewallRule
+	// Incomplete means that something else than Rules can decide: nothing can be
+	// concluded about a port.
+	Incomplete bool
+	// Bypass names the container runtimes whose published ports skip the rules.
+	Bypass []string
+}
+
+// FirewallRule is a rule for incoming traffic. The first that matches wins.
+type FirewallRule struct {
+	Action      string // "allow", "deny", "reject" or "limit"
+	Protocol    string // "tcp", "udp"..., or "" for any
+	Ports       string // "22", "80,443", "6000:6007", or "" for any
+	SourcePorts string // the same
+	From        string // an IP or a CIDR, or "" for any
+	To          string // the same
+	Interface   string // that the traffic comes from, or "" for any
+}
+
+// VPN is a private network that the machine is part of.
+type VPN struct {
+	Tool      string
+	Interface string
+	Exempt    bool // its tool may let traffic in before the firewall looks at it
+}
+
+// Deployment says which platform manages a container, and under what names.
+type Deployment struct {
+	At          Ref
+	By          string // "coolify"
+	Project     string
+	Environment string
+	Resource    string
+	Type        string // "application", "database", "service"..., as the platform calls it
+}
+
 func (Process) isFact()     {}
 func (Listener) isFact()    {}
 func (Connection) isFact()  {}
@@ -138,3 +186,6 @@ func (Route) isFact()       {}
 func (Dependency) isFact()  {}
 func (Datastore) isFact()   {}
 func (Job) isFact()         {}
+func (Firewall) isFact()    {}
+func (VPN) isFact()         {}
+func (Deployment) isFact()  {}

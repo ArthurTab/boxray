@@ -247,7 +247,7 @@ func parse(data []byte) (facts []fact.Fact, bad, unknown int) {
 		pid := owner(users)
 		switch state {
 		case "LISTEN", "UNCONN": // a UDP socket never listens, it is unconnected
-			facts = append(facts, fact.Listener{Endpoint: local, Protocol: protocol, PID: pid})
+			facts = append(facts, fact.Listener{Endpoint: local, Protocol: protocol, PID: pid, Interface: boundTo(fields[4])})
 		// The others are closing. Linux remembers a connection for a minute after its
 		// end, without its process: short ones are rarely seen otherwise.
 		case "ESTAB", "CLOSE-WAIT", "LAST-ACK", "FIN-WAIT-1", "FIN-WAIT-2", "CLOSING", "TIME-WAIT":
@@ -271,7 +271,7 @@ func parseAddresses(data []byte) (facts []fact.Fact) {
 			continue
 		}
 		ip, _, _ := strings.Cut(fields[3], "/")
-		facts = append(facts, fact.HostAddress{IP: ip})
+		facts = append(facts, fact.HostAddress{IP: ip, Interface: fields[1]})
 	}
 	return facts
 }
@@ -288,6 +288,16 @@ func endpoint(s, vantage string) (fact.Endpoint, bool) {
 	}
 	address, _, _ := strings.Cut(s[:i], "%") // the interface it is bound to
 	return fact.Endpoint{Host: strings.Trim(address, "[]"), Port: uint16(port), Vantage: vantage}, true
+}
+
+// boundTo returns the interface of "0.0.0.0%virbr0:67". That of a link-local
+// address, as in "[fe80::1]%eth0:546", is only a part of it.
+func boundTo(s string) string {
+	address, after, found := strings.Cut(s, "%")
+	if !found || strings.HasPrefix(strings.ToLower(strings.Trim(address, "[]")), "fe80:") {
+		return ""
+	}
+	return strings.TrimSuffix(after[:strings.LastIndexByte(after, ':')], "]")
 }
 
 var (

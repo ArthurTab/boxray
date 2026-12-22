@@ -23,7 +23,8 @@
             "Port": 3001,
             "Vantage": ""
           }
-        ]
+        ],
+        "Through": ""
       }
     },
     {
@@ -43,7 +44,8 @@
             "Port": 80,
             "Vantage": ""
           }
-        ]
+        ],
+        "Through": ""
       }
     },
     {
@@ -63,7 +65,8 @@
             "Port": 4000,
             "Vantage": ""
           }
-        ]
+        ],
+        "Through": ""
       }
     },
     {
@@ -77,7 +80,8 @@
           "www.app.example.com"
         ],
         "Path": "",
-        "Upstreams": []
+        "Upstreams": [],
+        "Through": ""
       }
     },
     {
@@ -97,7 +101,8 @@
             "Port": 9000,
             "Vantage": ""
           }
-        ]
+        ],
+        "Through": ""
       }
     },
     {
@@ -111,7 +116,8 @@
           "static.example.com"
         ],
         "Path": "",
-        "Upstreams": null
+        "Upstreams": null,
+        "Through": ""
       }
     },
     {
@@ -130,7 +136,8 @@
             "Port": 8096,
             "Vantage": ""
           }
-        ]
+        ],
+        "Through": ""
       }
     },
     {
@@ -143,7 +150,8 @@
           "named.example.com"
         ],
         "Path": "/x/",
-        "Upstreams": []
+        "Upstreams": [],
+        "Through": ""
       }
     },
     {
@@ -156,7 +164,8 @@
           "named.example.com"
         ],
         "Path": "/y/",
-        "Upstreams": []
+        "Upstreams": [],
+        "Through": ""
       }
     }
   ],

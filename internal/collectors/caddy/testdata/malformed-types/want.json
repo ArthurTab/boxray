@@ -15,7 +15,8 @@
             "Port": 80,
             "Vantage": ""
           }
-        ]
+        ],
+        "Through": ""
       }
     },
     {
@@ -34,7 +35,8 @@
             "Port": 1,
             "Vantage": ""
           }
-        ]
+        ],
+        "Through": ""
       }
     }
   ],

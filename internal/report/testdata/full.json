@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.1",
+  "schema_version": "1.2",
   "boxray_version": "0.1.0",
   "scan": {
     "started_at": "2027-01-10T18:00:00Z",
@@ -24,7 +24,9 @@
         {
           "address": "0.0.0.0",
           "port": 3000,
-          "protocol": "tcp"
+          "protocol": "tcp",
+          "reach": "any",
+          "firewall": "bypassed"
         }
       ],
       "attributes": {
@@ -77,6 +79,31 @@
           "detail": "localhost:3000"
         }
       ]
+    }
+  ],
+  "firewalls": [
+    {
+      "tool": "ufw",
+      "family": "ipv4",
+      "active": true,
+      "incoming": "deny",
+      "bypassed_by": [
+        "docker"
+      ],
+      "rules": [
+        {
+          "action": "allow",
+          "protocol": "tcp",
+          "ports": "22",
+          "from": "10.0.0.0/8"
+        }
+      ]
+    },
+    {
+      "tool": "ufw",
+      "family": "ipv6",
+      "active": true,
+      "incoming": "deny"
     }
   ],
   "collectors": [

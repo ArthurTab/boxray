@@ -20,7 +20,8 @@ type listener struct {
 	port      uint16
 	protocol  string
 	pid       int
-	plumbing  bool // holds a published port on behalf of a container
+	bound     string // the only interface it is bound to, or ""
+	plumbing  bool   // holds a published port on behalf of a container
 }
 
 // holders are programs that open ports on behalf of others: a unit that systemd
@@ -62,15 +63,19 @@ type index struct {
 	dependencies  []sourced[fact.Dependency]
 	datastores    []fact.Datastore
 	jobs          []fact.Job
-	addresses     map[netip.Addr]bool // of the machine
-	namespaces    map[string]string   // container ID to the namespace it is in
-	proxies       map[int]bool        // PIDs of docker-proxy, or of dockerd in its place
+	addresses     map[netip.Addr]bool   // of the machine
+	interfaces    map[netip.Addr]string // that hold them
+	firewalls     []fact.Firewall
+	vpns          map[string]fact.VPN // by interface
+	deployments   []fact.Deployment
+	namespaces    map[string]string // container ID to the namespace it is in
+	proxies       map[int]bool      // PIDs of docker-proxy, or of dockerd in its place
 }
 
 func newIndex(sources []Source) index {
 	x := index{
 		containers: map[string]fact.Container{}, processes: map[int]fact.Process{}, undescribed: map[string]bool{},
-		addresses: map[netip.Addr]bool{}, namespaces: map[string]string{}, proxies: map[int]bool{},
+		addresses: map[netip.Addr]bool{}, interfaces: map[netip.Addr]string{}, vpns: map[string]fact.VPN{}, namespaces: map[string]string{}, proxies: map[int]bool{},
 		at: map[place][]listener{}, inUse: map[place]bool{}, lowest: map[int]portChoice{}, onMachine: map[int]bool{},
 	}
 	// The order of facts must not matter, so they are put in one first.
@@ -115,7 +120,14 @@ func newIndex(sources []Source) index {
 		case fact.HostAddress:
 			if a, err := netip.ParseAddr(f.IP); err == nil {
 				x.addresses[a.Unmap()] = true
+				x.interfaces[a.Unmap()] = f.Interface
 			}
+		case fact.Firewall:
+			x.firewalls = append(x.firewalls, f)
+		case fact.VPN:
+			x.vpns[f.Interface] = f
+		case fact.Deployment:
+			x.deployments = append(x.deployments, f)
 		}
 	}
 	x.assignContainers(mainPID)
@@ -176,7 +188,7 @@ func (x *index) addListeners(sockets []fact.Listener) {
 	for _, s := range sockets {
 		l := listener{
 			namespace: x.namespace(s.Endpoint.Vantage), host: s.Endpoint.Host, port: s.Endpoint.Port,
-			protocol: s.Protocol, pid: s.PID,
+			protocol: s.Protocol, pid: s.PID, bound: s.Interface,
 		}
 		if a, err := netip.ParseAddr(l.host); err == nil {
 			l.addr = a.Unmap()
