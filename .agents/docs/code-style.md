@@ -19,9 +19,29 @@
 
 ## Git
 
-- Branches: `feat/<topic>`, `fix/<topic>`.
-- Conventional Commits, with the package as scope: `feat(caddy): read routes from autosave.json`.
-- One collector per pull request.
-- Changing behaviour described in `.agents/docs/` means changing the document in the same pull request.
+Work in small steps, and commit each one before starting the next:
+
+1. Make one change that is useful alone: a collector, a fix, a text. Its tests, documentation, `want.json` and `frontend/dist` belong to it.
+2. Run the checks for what it touches. A commit never leaves the build or the tests broken.
+3. Read `git status` and `git diff`, and stage only the files of this step.
+4. Commit, without waiting to be asked.
+
+Two subjects are two commits: if the message needs an "and", split it. A fix found in review is a commit of its own, and so is a move or a rename without any change of behaviour.
+
+Messages are Conventional Commits, in English, with the package as scope:
+
+```
+fix(caddy): ignore addresses that visitors can forge
+
+Why, when the title does not say it.
+```
+
+- Types: `feat`, `fix`, `refactor`, `docs`, `test`, `ci`, `chore`. `!` after the scope for a breaking change.
+- The title says what changes for the reader, in the imperative, without a final period.
+
+Pushing is different, as others see it: only when the maintainer asks, and after all the checks of `AGENTS.md`. Then look at the CI until it is green. Never rewrite what is already pushed.
+
+- The maintainer works on `main`. Other contributors use `feat/<topic>` or `fix/<topic>`, with one collector per pull request.
+- Changing behaviour described in `.agents/docs/` means changing the document in the same commit.
 
 For the page, see [the frontend](frontend.md#style).

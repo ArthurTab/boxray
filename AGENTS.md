@@ -30,7 +30,7 @@ cd frontend && pnpm lint && pnpm typecheck && pnpm test:unit && pnpm build # aft
 - A collector that fails must not fail the scan. It returns the facts it has, plus diagnostics.
 - The JSON output is a public API. Follow the `change-json-schema` skill for any change to it.
 - stdout carries JSON only. Progress and logs go to stderr.
-- Conventional Commits.
+- Commit each small step as soon as it works, without waiting to be asked, as a Conventional Commit. Push only when the maintainer asks. See [Git](.agents/docs/code-style.md#git).
 
 ## Skills
 
