@@ -1,0 +1,11 @@
+{
+  "status": "partial",
+  "facts": null,
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "unresolved_value",
+      "Message": "newt in newt.service: it publishes services through a Pangolin server, which alone knows which ones"
+    }
+  ]
+}
