@@ -1,0 +1,26 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "VPN": {
+        "Tool": "wireguard",
+        "Interface": "office",
+        "Exempt": false
+      }
+    },
+    {
+      "VPN": {
+        "Tool": "wireguard",
+        "Interface": "wg0",
+        "Exempt": false
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "Level": "info",
+      "Code": "unresolved_value",
+      "Message": "how many peers WireGuard has is not known: it takes the command wg, and --sudo"
+    }
+  ]
+}

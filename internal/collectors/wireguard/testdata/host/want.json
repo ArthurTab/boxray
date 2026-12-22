@@ -1,0 +1,44 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "VPN": {
+        "Tool": "wireguard",
+        "Interface": "office",
+        "Exempt": false
+      }
+    },
+    {
+      "Detail": {
+        "At": {
+          "Kind": "unit",
+          "ID": "wg-quick@office.service"
+        },
+        "Name": "peers",
+        "Values": [
+          "0"
+        ]
+      }
+    },
+    {
+      "VPN": {
+        "Tool": "wireguard",
+        "Interface": "wg0",
+        "Exempt": false
+      }
+    },
+    {
+      "Detail": {
+        "At": {
+          "Kind": "unit",
+          "ID": "wg-quick@wg0.service"
+        },
+        "Name": "peers",
+        "Values": [
+          "2"
+        ]
+      }
+    }
+  ],
+  "diagnostics": null
+}

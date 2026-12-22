@@ -1,0 +1,13 @@
+[
+  {
+    "args": [
+      "wg",
+      "show",
+      "all",
+      "peers"
+    ],
+    "stdout": "wg0\tAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\nwg0\tBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB=\nBOXRAY_TEST_SECRET\n",
+    "stderr": "",
+    "exit_code": 0
+  }
+]

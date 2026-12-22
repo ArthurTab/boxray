@@ -1,0 +1,32 @@
+[
+  {
+    "HostAddress": {
+      "IP": "10.8.0.1",
+      "Interface": "wg0"
+    }
+  },
+  {
+    "HostAddress": {
+      "IP": "10.9.0.1",
+      "Interface": "office"
+    }
+  },
+  {
+    "HostAddress": {
+      "IP": "192.168.1.10",
+      "Interface": "eth0"
+    }
+  },
+  {
+    "Unit": {
+      "Name": "wg-quick@wg0.service",
+      "State": "exited"
+    }
+  },
+  {
+    "Unit": {
+      "Name": "wg-quick@office.service",
+      "State": "exited"
+    }
+  }
+]

@@ -1,0 +1,11 @@
+[
+  {
+    "args": [
+      "wg",
+      "show",
+      "all",
+      "peers"
+    ],
+    "error": "not_exist"
+  }
+]

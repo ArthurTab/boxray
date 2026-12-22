@@ -389,6 +389,7 @@ Order has no effect on the result.
 | `manager` | Service | `~/.pm2/pids`, configuration of Supervisor | Commands of PM2 and Supervisor are not run. A PID in a file is only believed if that process is a child of the manager. In cluster mode, the ports of PM2 stay with its unit. Supervisor keeps no PIDs: its programs are found by command, when only one has it. Not in containers. |
 | `fail2ban` | Service | `fail2ban-client status` | Root only. Names of jails, not who is banned. |
 | `crowdsec` | Service | Names of the files in `/etc/crowdsec/collections` | Bouncers are in its database, which is not read. |
+| `wireguard` | Service | Interfaces, `wg show all peers` | Interfaces called `wg…`, or of a `wg-quick` unit. The command only runs when there is one: it would load the kernel module. Interfaces inside containers, as with wg-easy, are missed. |
 | `ufw` | Service | `/etc/ufw`, `/etc/default/ufw` | Rules are only readable by root. What the files say, not what the kernel loaded: `before.init`, bans of fail2ban and `dockerd --iptables=false` are missed. In `before.rules` and `after.rules`, stock lines and simple rules are understood; any other makes the firewall `Incomplete`, as do another active firewall and a `ufw.service` that is not started. Comments are free text and dropped. |
 
 When a value cannot be resolved statically (an nginx variable, a regex host), emit what is certain and add an `unresolved_value` diagnostic. Never guess.

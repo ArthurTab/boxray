@@ -31,6 +31,7 @@ import (
 	"github.com/ArthurTab/boxray/internal/collectors/traefik"
 	"github.com/ArthurTab/boxray/internal/collectors/ufw"
 	"github.com/ArthurTab/boxray/internal/collectors/varnish"
+	"github.com/ArthurTab/boxray/internal/collectors/wireguard"
 )
 
 // All returns every collector. Order has no effect on the result.
@@ -64,5 +65,6 @@ func All() []collector.Collector {
 		manager.New(),
 		fail2ban.New(),
 		crowdsec.New(),
+		wireguard.New(),
 	}
 }

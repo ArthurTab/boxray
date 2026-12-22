@@ -1,0 +1,14 @@
+[
+  {
+    "HostAddress": {
+      "IP": "192.168.1.10",
+      "Interface": "eth0"
+    }
+  },
+  {
+    "Unit": {
+      "Name": "wg-quick@old.service",
+      "State": "dead"
+    }
+  }
+]
