@@ -1,0 +1,30 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Detail": {
+        "At": {
+          "Kind": "container",
+          "ID": "0101010101010101010101010101010101010101010101010101010101010101"
+        },
+        "Name": "root_login",
+        "Values": [
+          "no"
+        ]
+      }
+    },
+    {
+      "Detail": {
+        "At": {
+          "Kind": "container",
+          "ID": "0101010101010101010101010101010101010101010101010101010101010101"
+        },
+        "Name": "password_login",
+        "Values": [
+          "yes"
+        ]
+      }
+    }
+  ],
+  "diagnostics": null
+}

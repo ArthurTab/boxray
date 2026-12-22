@@ -1,0 +1,30 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Detail": {
+        "At": {
+          "Kind": "unit",
+          "ID": "ssh.service"
+        },
+        "Name": "root_login",
+        "Values": [
+          "key_only"
+        ]
+      }
+    },
+    {
+      "Detail": {
+        "At": {
+          "Kind": "unit",
+          "ID": "ssh.service"
+        },
+        "Name": "password_login",
+        "Values": [
+          "yes"
+        ]
+      }
+    }
+  ],
+  "diagnostics": null
+}

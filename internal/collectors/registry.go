@@ -26,6 +26,7 @@ import (
 	"github.com/ArthurTab/boxray/internal/collectors/process"
 	"github.com/ArthurTab/boxray/internal/collectors/socket"
 	"github.com/ArthurTab/boxray/internal/collectors/squid"
+	"github.com/ArthurTab/boxray/internal/collectors/sshd"
 	"github.com/ArthurTab/boxray/internal/collectors/systemd"
 	"github.com/ArthurTab/boxray/internal/collectors/tailscale"
 	"github.com/ArthurTab/boxray/internal/collectors/traefik"
@@ -66,5 +67,6 @@ func All() []collector.Collector {
 		fail2ban.New(),
 		crowdsec.New(),
 		wireguard.New(),
+		sshd.New(),
 	}
 }

@@ -1,0 +1,36 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Detail": {
+        "At": {
+          "Kind": "unit",
+          "ID": "ssh.service"
+        },
+        "Name": "root_login",
+        "Values": [
+          "key_only"
+        ]
+      }
+    },
+    {
+      "Detail": {
+        "At": {
+          "Kind": "unit",
+          "ID": "ssh.service"
+        },
+        "Name": "password_login",
+        "Values": [
+          "no"
+        ]
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "Level": "info",
+      "Code": "unresolved_value",
+      "Message": "an SSH server has other rules for some users or addresses, which are not read"
+    }
+  ]
+}

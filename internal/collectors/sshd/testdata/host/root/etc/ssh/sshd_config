@@ -1,0 +1,11 @@
+# This is the sshd server system-wide configuration file.
+Include /etc/ssh/sshd_config.d/*.conf
+
+#PermitRootLogin prohibit-password
+PermitRootLogin yes
+PasswordAuthentication yes
+KbdInteractiveAuthentication no
+UsePAM yes
+AuthorizedKeysCommand /bin/BOXRAY_TEST_SECRET
+Match User backup
+	PasswordAuthentication yes
