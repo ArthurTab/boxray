@@ -1,0 +1,11 @@
+{
+  "status": "partial",
+  "facts": null,
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "parse_error",
+      "Message": "frpc in frpc.service: its configuration was not fully understood"
+    }
+  ]
+}

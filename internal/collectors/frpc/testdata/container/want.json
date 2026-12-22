@@ -1,0 +1,30 @@
+{
+  "status": "partial",
+  "facts": [
+    {
+      "Route": {
+        "By": {
+          "Kind": "container",
+          "ID": "0101010101010101010101010101010101010101010101010101010101010101"
+        },
+        "Hosts": null,
+        "Path": "",
+        "Upstreams": [
+          {
+            "Host": "web",
+            "Port": 80,
+            "Vantage": "0101010101010101010101010101010101010101010101010101010101010101"
+          }
+        ],
+        "Through": "frp"
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "unresolved_value",
+      "Message": "frpc in container frpc: 1 hosts or upstreams depend on values known only at run time"
+    }
+  ]
+}

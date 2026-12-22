@@ -1,0 +1,3 @@
+auth: {token: BOXRAY_TEST_SECRET}
+proxies:
+  - {name: web, type: http, localIP: web, localPort: 80, subdomain: app}

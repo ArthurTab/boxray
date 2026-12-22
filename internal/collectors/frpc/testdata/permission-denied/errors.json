@@ -1,0 +1,11 @@
+{
+  "/etc/frp/frpc.toml": "permission",
+  "/etc/frp/frpc.yaml": "permission",
+  "/etc/frp/frpc.ini": "permission",
+  "/usr/local/frp/frpc.toml": "permission",
+  "/usr/local/frp/frpc.yaml": "permission",
+  "/usr/local/frp/frpc.ini": "permission",
+  "/opt/frp/frpc.toml": "permission",
+  "/opt/frp/frpc.yaml": "permission",
+  "/opt/frp/frpc.ini": "permission"
+}

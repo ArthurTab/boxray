@@ -1,0 +1,27 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "frpc.service"
+        },
+        "Hosts": [
+          "a.example.com",
+          "b.example.com"
+        ],
+        "Path": "",
+        "Upstreams": [
+          {
+            "Host": "127.0.0.1",
+            "Port": 8443,
+            "Vantage": ""
+          }
+        ],
+        "Through": "frp"
+      }
+    }
+  ],
+  "diagnostics": null
+}

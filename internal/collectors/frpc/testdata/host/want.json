@@ -1,0 +1,44 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "frpc.service"
+        },
+        "Hosts": [
+          "app.example.com"
+        ],
+        "Path": "",
+        "Upstreams": [
+          {
+            "Host": "127.0.0.1",
+            "Port": 3000,
+            "Vantage": ""
+          }
+        ],
+        "Through": "frp"
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "frpc.service"
+        },
+        "Hosts": null,
+        "Path": "",
+        "Upstreams": [
+          {
+            "Host": "localhost",
+            "Port": 22,
+            "Vantage": ""
+          }
+        ],
+        "Through": "frp"
+      }
+    }
+  ],
+  "diagnostics": null
+}

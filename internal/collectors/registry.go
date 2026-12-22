@@ -11,6 +11,7 @@ import (
 	"github.com/ArthurTab/boxray/internal/collectors/datastore"
 	"github.com/ArthurTab/boxray/internal/collectors/docker"
 	"github.com/ArthurTab/boxray/internal/collectors/envoy"
+	"github.com/ArthurTab/boxray/internal/collectors/frpc"
 	"github.com/ArthurTab/boxray/internal/collectors/haproxy"
 	"github.com/ArthurTab/boxray/internal/collectors/nginx"
 	"github.com/ArthurTab/boxray/internal/collectors/ngrok"
@@ -52,5 +53,6 @@ func All() []collector.Collector {
 		varnish.New(),
 		squid.New(),
 		ngrok.New(),
+		frpc.New(),
 	}
 }

@@ -1,0 +1,21 @@
+serverAddr = "192.0.2.1"
+serverPort = 7000
+auth.token = "BOXRAY_TEST_SECRET"
+includes = ["./conf.d/*.toml"]
+
+[[proxies]]
+name = "web"
+type = "http"
+localIP = "127.0.0.1"
+localPort = 3000
+customDomains = ["app.example.com"]
+httpPassword = "BOXRAY_TEST_SECRET"
+
+[[proxies]]
+name = "files"
+type = "tcp"
+remotePort = 6000
+[proxies.plugin]
+type = "static_file"
+localPath = "/srv"
+httpPassword = "BOXRAY_TEST_SECRET"

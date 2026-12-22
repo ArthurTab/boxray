@@ -1,0 +1,5 @@
+[[proxies]]
+name = "ssh"
+type = "tcp"
+localPort = 22
+remotePort = 6001

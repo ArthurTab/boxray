@@ -1,0 +1,4 @@
+{
+  "/etc/frp/frpc.toml": "not_exist",
+  "/etc/frp/frpc.yaml": "not_exist"
+}
