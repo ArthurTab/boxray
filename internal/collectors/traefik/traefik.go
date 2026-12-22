@@ -65,6 +65,7 @@ var errAPI = errors.New("unexpected answer")
 // which also holds the middlewares, and with them password hashes.
 func readAPI(ctx context.Context, p *collector.Proxy) (ok bool, err error) {
 	var entryPoints map[string]string
+	truncated := false
 	for _, protocol := range []string{"http", "tcp"} {
 		var routers []apiRouter
 		var services []apiService
@@ -83,6 +84,7 @@ func readAPI(ctx context.Context, p *collector.Proxy) (ok bool, err error) {
 			}
 		}
 		if len(routers) >= perPage || len(services) >= perPage {
+			truncated = true
 			p.Warn("only its first routers and services are known")
 			routers, services = routers[:min(perPage, len(routers))], services[:min(perPage, len(services))]
 		}
@@ -90,6 +92,9 @@ func readAPI(ctx context.Context, p *collector.Proxy) (ok bool, err error) {
 			entryPoints = readEntryPoints(ctx, p)
 		}
 		addAPI(p, routers, services, entryPoints)
+	}
+	if truncated { // the others could serve the same domains elsewhere
+		p.ServedOn(0, nil)
 	}
 	return true, nil
 }

@@ -125,6 +125,7 @@ type builder struct {
 	diags map[Diagnostic]bool
 
 	resolved map[lookup]resolution
+	behind   map[string]bool // IDs of nodes that a proxy leads to, itself included
 	hostname string
 	filters  map[string][]fact.Firewall // active ones, by family
 }
@@ -139,6 +140,7 @@ func Build(sources []Source, hostname string, keepAll bool) Graph {
 		diags: map[Diagnostic]bool{},
 
 		resolved: map[lookup]resolution{},
+		behind:   map[string]bool{},
 		hostname: strings.ToLower(hostname),
 		filters:  map[string][]fact.Firewall{},
 	}
@@ -288,6 +290,9 @@ func (b *builder) addRoutes() {
 			}
 			target := address(u)
 			found := b.resolve(u, "tcp")
+			for _, o := range found.owners {
+				b.behind[b.ownerNode(o).ID] = true
+			}
 			switch {
 			case found.ambiguous:
 				b.warn("ambiguous_endpoint", fmt.Sprintf("%s routes to %s, which could be %s", proxy.Name, target, strings.Join(b.names(found.owners), " or ")))

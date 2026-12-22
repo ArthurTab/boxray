@@ -20,14 +20,7 @@
             "Vantage": ""
           }
         ],
-        "Through": "",
-        "Listens": [
-          {
-            "Host": "*",
-            "Port": 80,
-            "Vantage": ""
-          }
-        ]
+        "Through": ""
       }
     },
     {
@@ -49,14 +42,7 @@
             "Vantage": ""
           }
         ],
-        "Through": "",
-        "Listens": [
-          {
-            "Host": "*",
-            "Port": 80,
-            "Vantage": ""
-          }
-        ]
+        "Through": ""
       }
     },
     {
@@ -81,14 +67,7 @@
             "Vantage": ""
           }
         ],
-        "Through": "",
-        "Listens": [
-          {
-            "Host": "*",
-            "Port": 443,
-            "Vantage": ""
-          }
-        ]
+        "Through": ""
       }
     },
     {
@@ -108,14 +87,7 @@
             "Vantage": ""
           }
         ],
-        "Through": "",
-        "Listens": [
-          {
-            "Host": "*",
-            "Port": 443,
-            "Vantage": ""
-          }
-        ]
+        "Through": ""
       }
     },
     {
@@ -136,14 +108,7 @@
             "Socket": "/run/php/php-fpm.sock"
           }
         ],
-        "Through": "",
-        "Listens": [
-          {
-            "Host": "*",
-            "Port": 443,
-            "Vantage": ""
-          }
-        ]
+        "Through": ""
       }
     },
     {
@@ -157,14 +122,7 @@
         ],
         "Path": "",
         "Upstreams": null,
-        "Through": "",
-        "Listens": [
-          {
-            "Host": "*",
-            "Port": 80,
-            "Vantage": ""
-          }
-        ]
+        "Through": ""
       }
     },
     {
@@ -178,14 +136,7 @@
         ],
         "Path": "/",
         "Upstreams": [],
-        "Through": "",
-        "Listens": [
-          {
-            "Host": "*",
-            "Port": 80,
-            "Vantage": ""
-          }
-        ]
+        "Through": ""
       }
     }
   ],

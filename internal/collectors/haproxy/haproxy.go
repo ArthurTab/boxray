@@ -103,9 +103,10 @@ func parse(data []byte, p *collector.Proxy) {
 		switch w[0] {
 		case "bind":
 			if len(w) > 1 && s.frontend {
+				restricted := slices.Contains(w, "interface")
 				for a := range strings.SplitSeq(w[1], ",") {
 					p.Listen(address(a), 0)
-					if slices.Contains(w, "interface") {
+					if restricted {
 						a = ""
 					}
 					s.binds = append(s.binds, address(a))

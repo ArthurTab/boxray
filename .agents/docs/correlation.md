@@ -51,7 +51,7 @@ If two unrelated candidates remain, create no edge and add an `ambiguous_endpoin
 
 Each port of `listens` says who can reach it and what the firewall does with it. See `internal/graph/exposure.go`.
 
-`reach` is about the address only, first match: `loopback`; `vpn`, on the interface of a `VPN` fact; `interface`, all addresses but bound to one interface; `any`, all addresses; `private`; `public`. A router or the firewall of a hosting provider is not known, so `any` does not mean "from the Internet".
+`reach` is about the address only, first match: `loopback`; `vpn`, on the interface of a `VPN` fact, unless the address is a public one; `interface`, all addresses but bound to one interface; `any`, all addresses; `private`; `public`. A router or the firewall of a hosting provider is not known, so `any` does not mean "from the Internet".
 
 `firewall` is absent when it is not sure. A wrong "blocked" is worse than no answer.
 
@@ -64,14 +64,15 @@ Each port of `listens` says who can reach it and what the firewall does with it.
 
 ### Of domains
 
-A domain has the `reach` of the addresses where its proxy serves it, `Listens` of the route: the widest, over all routes for that name and for wildcards that cover it. A wrong "private" is worse than no answer, so nothing is said when:
+A domain has the `reach` of the addresses where its proxy serves it, `Listens` of the route: the widest, over all routes for that name, for wildcards and patterns that cover it, and for any name when they lead to the same program. A wrong "vpn" is worse than no answer, so only `vpn`, `public` and `any` are given, and nothing when:
 
-- an address is not known, or a file of the configuration is missing or not understood
-- a tunnel publishes the domain, or something on the machine routes to the proxy
-- the proxy only listens on loopback: visitors must come through something else
+- an address or a host is not known, or a file of the configuration is missing or not understood
+- a tunnel publishes the domain. A tunnel whose routes are not known removes every `vpn`
+- something on the machine routes to the proxy, itself included
+- the address is loopback, as visitors must come through something else, or private, as a router or a hosting provider may lead a public address there
 - the proxy is in a container that does not publish the port. Else, the address on the machine counts
 
-A proxy on another machine can still lead there, for instance through the VPN.
+What boxray cannot see can still lead there: a proxy on another machine of the VPN, or one here whose configuration is not readable.
 
 ## Direction of connections
 
@@ -120,5 +121,5 @@ Nodes and edges are sorted by ID before being written.
 - **Unix sockets.** A route to a socket leads to the program that says it listens there, `fact.UnixSocket`, when both are on the machine or in the same container. A path means nothing elsewhere, even for a container on the network of the machine. Without a match, nothing is said here: the collector of the proxy counts these routes.
 - **Applications of a process manager.** All that PM2 or Supervisor runs is in one unit. A process, or its nearest ancestor, with a `fact.App` is a node of its own. A container still comes first.
 - **Guests.** The processes of a virtual machine or system container belong to the guest, never to a unit or container of the machine, even with the same name.
-- **Certificates.** Only for domains that are already known, and not for those that a tunnel publishes. A name that matches exactly comes before a wildcard, which covers one label, then the latest expiry wins.
+- **Certificates.** Only for domains that are already known, and not for those that a tunnel publishes. A name that matches exactly comes before a wildcard, which covers one label, then the latest expiry wins. Before all that, what root has comes first, then what service accounts and containers have, then users.
 - **Details.** Attributes that a collector gives to a program. Such a unit is never pruned.

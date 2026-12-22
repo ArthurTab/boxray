@@ -130,7 +130,16 @@ func TestThrough(t *testing.T) {
 func TestReachOfDomains(t *testing.T) {
 	const host = "a.example.com"
 	served := func(by fact.Ref, name, through string, on ...fact.Endpoint) fact.Fact {
-		return fact.Route{By: by, Hosts: []string{name}, Through: through, Listens: on}
+		r := fact.Route{By: by, Hosts: []string{name}, Through: through, Listens: on}
+		if name == "" {
+			r.Hosts = nil
+		}
+		return r
+	}
+	to := func(f fact.Fact, port uint16) fact.Fact {
+		r := f.(fact.Route)
+		r.Upstreams = []fact.Endpoint{at("127.0.0.1", port, "")}
+		return r
 	}
 	private, public, all := at("10.8.0.1", 443, ""), at("203.0.113.10", 443, ""), at("*", 443, "")
 	inC1 := at("*", 443, "c1")
@@ -144,6 +153,19 @@ func TestReachOfDomains(t *testing.T) {
 		{"everywhere", []fact.Fact{served(caddy, host, "", private, all)}, "any"},
 		{"not known", []fact.Fact{served(caddy, host, "")}, ""},
 		{"loopback", []fact.Fact{served(caddy, host, "", at("127.0.0.1", 443, ""))}, ""},
+		{"loopback too", []fact.Fact{served(caddy, host, "", private, at("127.0.0.1", 443, ""))}, ""},
+		{"local network", []fact.Fact{served(caddy, host, "", at("10.0.0.5", 443, ""))}, ""},
+		{"public address of a vpn", []fact.Fact{served(caddy, host, "", at("198.51.100.7", 443, ""))}, "public"},
+		{"any name elsewhere, same program", []fact.Fact{to(served(caddy, host, "", private), 8082), to(served(caddy, "", "", public), 8082)}, "public"},
+		{"any name elsewhere, other program", []fact.Fact{to(served(caddy, host, "", private), 8082), to(served(caddy, "", "", public), 8083)}, "vpn"},
+		{"any name, not known where", []fact.Fact{to(served(caddy, host, "", private), 8082), to(served(caddy, "", ""), 8082)}, ""},
+		{"pattern elsewhere", []fact.Fact{served(caddy, host, "", private), served(caddy, "a.*", "", public)}, "public"},
+		{"star elsewhere", []fact.Fact{served(caddy, host, "", private), served(caddy, "*", "", public)}, "public"},
+		{"through itself", []fact.Fact{served(caddy, host, "", private), service(20, "caddy"), listen("10.8.0.1", 443, "", 20), route(caddy, "", private)}, ""},
+		{"tunnel without known routes", []fact.Fact{served(caddy, host, "", private), service(30, "newt")}, ""},
+		{"public with such a tunnel", []fact.Fact{served(caddy, host, "", public), service(30, "newt")}, "public"},
+		{"tunnel for another domain", []fact.Fact{served(caddy, host, "", private), service(30, "cloudflared"),
+			served(fact.Ref{Kind: fact.RefUnit, ID: "cloudflared.service"}, "b.example.com", "cloudflare_tunnel")}, "vpn"},
 		{"two routes", []fact.Fact{served(caddy, host, "", private), served(caddy, host, "", public)}, "public"},
 		{"two routes, one not known", []fact.Fact{served(caddy, host, "", private), served(app, host, "")}, ""},
 		{"tunnel too", []fact.Fact{served(caddy, host, "", private), served(app, host, "cloudflare_tunnel")}, ""},
@@ -159,7 +181,7 @@ func TestReachOfDomains(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			g := build(t, append(tt.facts, fact.VPN{Tool: "wireguard", Interface: "wg0"},
-				fact.HostAddress{IP: "10.8.0.1", Interface: "wg0"}, fact.HostAddress{IP: "203.0.113.10", Interface: "eth0"}))
+				fact.HostAddress{IP: "10.8.0.1", Interface: "wg0"}, fact.HostAddress{IP: "198.51.100.7", Interface: "wg0"}, fact.HostAddress{IP: "10.0.0.5", Interface: "eth0"}, fact.HostAddress{IP: "203.0.113.10", Interface: "eth0"}))
 			for _, n := range g.Nodes {
 				if n.ID == "domain:"+host && n.Attributes["reach"] != tt.want {
 					t.Errorf("got %q, want %q", n.Attributes["reach"], tt.want)

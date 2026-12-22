@@ -94,7 +94,7 @@ func CollectProxies(ctx context.Context, in Input, read func(ctx context.Context
 		}
 		total += min(p.size, maxRoutes)
 		// What is missing could open a site to more people.
-		partial := err != nil || p.denied > 0 || p.missing > 0 || p.Full()
+		partial := err != nil || p.denied > 0 || p.missing > 0 || p.unresolved > 0 || p.Full()
 		for _, r := range p.routes {
 			r.By = inst.Ref
 			for i := range r.Upstreams {

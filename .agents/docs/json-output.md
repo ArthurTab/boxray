@@ -104,7 +104,7 @@ JSON is the only output format. Other tools will parse it, so it is a public API
 | `jails`, `collections` | the unit or container of fail2ban, of CrowdSec: what they watch | 1.3 |
 | `peers` | the unit of a WireGuard interface: how many | 1.3 |
 | `shares` | the unit or container of an NFS or Samba server: directories, or names of shares | 1.3 |
-| `reach` | domains: who can reach the addresses where their proxy serves them, `vpn`, `private`, `public` or `any`, as in `listens`. Absent when it is not sure. Firewalls and rules of the proxy itself are not considered | 1.4 |
+| `reach` | domains: who can reach the addresses where their proxy serves them, `vpn`, `public` or `any`, as in `listens`. Absent when it is not sure, which includes private addresses: a router or a hosting provider may lead a public one there. Firewalls and rules of the proxy itself are not considered | 1.4 |
 | `backup` | jobs, units and containers that make backups: the tool | 1.3 |
 | `root_login`, `password_login` | the unit of the SSH server: `yes`, `no`, and `key_only` for root | 1.3 |
 

@@ -18,14 +18,7 @@
             "Vantage": ""
           }
         ],
-        "Through": "",
-        "Listens": [
-          {
-            "Host": "*",
-            "Port": 80,
-            "Vantage": ""
-          }
-        ]
+        "Through": ""
       }
     }
   ],
