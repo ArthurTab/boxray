@@ -4,12 +4,25 @@
     {
       "Certificate": {
         "Names": [
+          "old.b.example.com"
+        ],
+        "NotBefore": "0001-01-01T00:00:00Z",
+        "NotAfter": "0001-01-01T00:00:00Z",
+        "Tool": "caddy",
+        "User": "",
+        "Isolated": true
+      }
+    },
+    {
+      "Certificate": {
+        "Names": [
           "shop.example.com"
         ],
         "NotBefore": "2026-01-01T00:00:00Z",
         "NotAfter": "2026-04-01T00:00:00Z",
         "Tool": "caddy",
-        "User": ""
+        "User": "",
+        "Isolated": true
       }
     },
     {
@@ -20,7 +33,8 @@
         "NotBefore": "2026-01-01T00:00:00Z",
         "NotAfter": "2026-04-01T00:00:00Z",
         "Tool": "caddy",
-        "User": ""
+        "User": "",
+        "Isolated": true
       }
     }
   ],

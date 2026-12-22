@@ -65,6 +65,29 @@ func TestCertificates(t *testing.T) {
 	}
 }
 
+func TestCertificateOwners(t *testing.T) {
+	day := func(n int) time.Time { return time.Date(2027, 1, n, 0, 0, 0, 0, time.UTC) }
+	names := []string{"a.example.com"}
+	root := fact.Certificate{Names: []string{"*.example.com"}, NotAfter: day(3), Tool: "certbot"}
+	isolated := fact.Certificate{Names: names, NotAfter: day(9), Tool: "caddy", Isolated: true}
+	user := fact.Certificate{Names: names, NotAfter: day(30), Tool: "acme.sh", User: "bob"}
+	unsure := fact.Certificate{Names: names, Tool: "caddy", Isolated: true}
+	for _, tt := range []struct {
+		facts []fact.Fact
+		want  string
+	}{
+		{[]fact.Fact{root, isolated, user}, "certbot"},
+		{[]fact.Fact{isolated, user}, "caddy"},
+		{[]fact.Fact{user}, "acme.sh"},
+		{[]fact.Fact{unsure, user}, ""},
+	} {
+		got := byID(build(t, append(tt.facts, route(caddy, "a.example.com"))))["domain:a.example.com"].Attributes["certificate_by"]
+		if got != tt.want {
+			t.Errorf("got %q, want %q", got, tt.want)
+		}
+	}
+}
+
 func TestDetailsAndGuests(t *testing.T) {
 	nfs := fact.Ref{Kind: fact.RefUnit, ID: "nfs-server.service"}
 	nodes := byID(build(t, []fact.Fact{

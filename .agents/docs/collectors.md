@@ -302,9 +302,12 @@ const (
 type Certificate struct {
 	Names     []string // may start with "*."
 	NotBefore time.Time
-	NotAfter  time.Time
+	NotAfter  time.Time // zero when it is not sure that the site uses this one
 	Tool      string
 	User      string // that obtained it without root, or ""
+	// Isolated means that a service account or a container wrote it: what root has
+	// comes first, then this, then what users have.
+	Isolated bool
 }
 
 // Guest is a virtual machine or a system container, which has its own units.

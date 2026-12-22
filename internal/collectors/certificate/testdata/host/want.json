@@ -10,7 +10,8 @@
         "NotBefore": "2026-12-22T13:59:22Z",
         "NotAfter": "2126-11-28T13:59:22Z",
         "Tool": "certbot",
-        "User": ""
+        "User": "",
+        "Isolated": false
       }
     },
     {
@@ -22,7 +23,8 @@
         "NotBefore": "2026-12-22T13:59:22Z",
         "NotAfter": "2126-11-28T13:59:22Z",
         "Tool": "acme.sh",
-        "User": ""
+        "User": "",
+        "Isolated": false
       }
     }
   ],

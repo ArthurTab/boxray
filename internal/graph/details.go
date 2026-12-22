@@ -86,32 +86,53 @@ func (b *builder) addCertificates() {
 			continue
 		}
 		var best fact.Certificate
-		exact := false
+		found, exact := false, false
 		for _, c := range b.certificates {
 			same, covers := false, false
 			for _, name := range c.Names {
 				same = same || strings.EqualFold(name, n.Name)
 				covers = covers || same || isUnder(n.Name, name)
 			}
-			if !covers || exact && !same && (c.User != "" || best.User == "") {
+			if !covers {
 				continue
 			}
-			// What a user can write never replaces what root has.
-			if c.User != "" && best.User == "" && !best.NotAfter.IsZero() {
-				continue
-			}
-			if c.User == "" && best.User != "" || same && !exact || c.NotAfter.After(best.NotAfter) || c.NotAfter.Equal(best.NotAfter) && cmp.Less(c.Tool, best.Tool) {
-				best, exact = c, same
+			if !found || cmp.Or(
+				cmp.Compare(rank(c), rank(best)),
+				boolToInt(exact)-boolToInt(same),
+				best.NotAfter.Compare(c.NotAfter),
+				cmp.Compare(c.Tool, best.Tool),
+			) < 0 {
+				best, found, exact = c, true, same
 			}
 		}
-		if !best.NotAfter.IsZero() {
-			if !best.NotBefore.IsZero() {
-				n.set("certificate_issued", best.NotBefore.UTC().Format(time.RFC3339))
-			}
-			n.set("certificate_expires", best.NotAfter.UTC().Format(time.RFC3339))
-			n.set("certificate_by", best.Tool)
+		if best.NotAfter.IsZero() {
+			continue
 		}
+		if !best.NotBefore.IsZero() {
+			n.set("certificate_issued", best.NotBefore.UTC().Format(time.RFC3339))
+		}
+		n.set("certificate_expires", best.NotAfter.UTC().Format(time.RFC3339))
+		n.set("certificate_by", best.Tool)
 	}
+}
+
+// rank says who wrote a certificate, the most trusted first. What others can write
+// never replaces what root has.
+func rank(c fact.Certificate) int {
+	switch {
+	case c.User != "":
+		return 2
+	case c.Isolated:
+		return 1
+	}
+	return 0
+}
+
+func boolToInt(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
 }
 
 // isUnder tells whether a wildcard such as "*.example.com" covers a name. The star
