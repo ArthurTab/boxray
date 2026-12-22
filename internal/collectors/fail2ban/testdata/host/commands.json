@@ -1,0 +1,11 @@
+[
+  {
+    "args": [
+      "fail2ban-client",
+      "status"
+    ],
+    "stdout": "Status\n|- Number of jail:\t2\n`- Jail list:\tnginx-http-auth, sshd\n",
+    "stderr": "",
+    "exit_code": 0
+  }
+]

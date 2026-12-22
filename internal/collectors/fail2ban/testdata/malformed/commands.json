@@ -1,0 +1,11 @@
+[
+  {
+    "args": [
+      "fail2ban-client",
+      "status"
+    ],
+    "stdout": "ERROR BOXRAY_TEST_SECRET",
+    "stderr": "",
+    "exit_code": 1
+  }
+]

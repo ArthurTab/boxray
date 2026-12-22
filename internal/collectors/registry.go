@@ -12,6 +12,7 @@ import (
 	"github.com/ArthurTab/boxray/internal/collectors/datastore"
 	"github.com/ArthurTab/boxray/internal/collectors/docker"
 	"github.com/ArthurTab/boxray/internal/collectors/envoy"
+	"github.com/ArthurTab/boxray/internal/collectors/fail2ban"
 	"github.com/ArthurTab/boxray/internal/collectors/frpc"
 	"github.com/ArthurTab/boxray/internal/collectors/haproxy"
 	"github.com/ArthurTab/boxray/internal/collectors/manager"
@@ -60,5 +61,6 @@ func All() []collector.Collector {
 		newt.New(),
 		backup.New(),
 		manager.New(),
+		fail2ban.New(),
 	}
 }

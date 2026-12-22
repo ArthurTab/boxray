@@ -1,0 +1,11 @@
+{
+  "status": "partial",
+  "facts": null,
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "unsupported_output",
+      "Message": "fail2ban did not give its jails"
+    }
+  ]
+}

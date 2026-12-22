@@ -1,0 +1,19 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Detail": {
+        "At": {
+          "Kind": "unit",
+          "ID": "fail2ban.service"
+        },
+        "Name": "jails",
+        "Values": [
+          "nginx-http-auth",
+          "sshd"
+        ]
+      }
+    }
+  ],
+  "diagnostics": null
+}
