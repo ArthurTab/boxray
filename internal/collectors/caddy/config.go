@@ -2,6 +2,7 @@ package caddy
 
 import (
 	"encoding/json"
+	"errors"
 	"maps"
 	"slices"
 	"strings"
@@ -11,21 +12,23 @@ import (
 )
 
 type route struct {
-	Match []struct {
-		Host []string `json:"host"`
-		Path []string `json:"path"`
-	} `json:"match"`
-	Handle []struct {
-		Handler   string `json:"handler"`
-		Upstreams []struct {
-			Dial string `json:"dial"`
-		} `json:"upstreams"`
-		DynamicUpstreams *struct{} `json:"dynamic_upstreams"`
-		Routes           []route   `json:"routes"`
-		HandleResponse   []struct {
-			Routes []route `json:"routes"`
-		} `json:"handle_response"`
-	} `json:"handle"`
+	Group  string    `json:"group"`
+	Match  []matcher `json:"match"`
+	Handle []handler `json:"handle"`
+}
+
+type handler struct {
+	Handler    string          `json:"handler"`
+	StatusCode json.RawMessage `json:"status_code"`
+	Abort      bool            `json:"abort"`
+	Upstreams  []struct {
+		Dial string `json:"dial"`
+	} `json:"upstreams"`
+	DynamicUpstreams *struct{} `json:"dynamic_upstreams"`
+	Routes           []route   `json:"routes"`
+	HandleResponse   []struct {
+		Routes []route `json:"routes"`
+	} `json:"handle_response"`
 }
 
 // parse fills p with what it understood, even when it returns an error. Only
@@ -47,12 +50,19 @@ func parse(data []byte, p *collector.Proxy) error {
 	}
 	// After a value of the wrong type, Unmarshal still decodes the others.
 	err := json.Unmarshal(data, &doc)
-	c := config{p}
+	c := config{Proxy: p}
 	for _, name := range slices.Sorted(maps.Keys(doc.Apps.HTTP.Servers)) {
 		server := doc.Apps.HTTP.Servers[name]
 		before := len(c.Routes())
-		c.walk(server.Routes, nil, "")
-		c.walk(server.Errors.Routes, nil, "")
+		c.audience = audience{gets: map[string][]string{}}
+		c.walk(server.Routes, nil, "", nil)
+		// Those who are allowed in get error pages too, but this gives them nothing new.
+		var from []string
+		if !c.refusesWithPage {
+			from = []string{}
+		}
+		c.walk(server.Errors.Routes, nil, "", from)
+		c.apply(c.Routes()[before:])
 		for i, address := range server.Listen { // "tcp/host:port"
 			if network, rest, ok := strings.Cut(address, "/"); ok && (network == "tcp" || network == "tcp4" || network == "tcp6") {
 				server.Listen[i] = rest
@@ -60,18 +70,30 @@ func parse(data []byte, p *collector.Proxy) error {
 		}
 		c.ServedOn(before, collector.Addresses(server.Listen, 0))
 	}
+	if err == nil && c.wrong {
+		err = errors.New("a matcher is not as expected")
+	}
 	return err
 }
 
-type config struct{ *collector.Proxy }
+type config struct {
+	*collector.Proxy
+	audience
+	wrong bool // a matcher was not understood
+}
 
 // walk adds a fact.Route per reverse_proxy, with the hosts and path that lead to
 // it. Hosts that lead to no proxy, such as a static site, get a fact without
-// upstreams, so that the domain is still known.
-func (c *config) walk(routes []route, hosts []string, path string) {
+// upstreams, so that the domain is still known. from is who gets there, as in
+// fact.Route.From.
+func (c *config) walk(routes []route, hosts []string, path string, from []string) {
+	groups := map[string]bool{}
 	for _, r := range routes {
 		if c.Full() {
 			return
+		}
+		if slices.ContainsFunc(r.Match, func(m matcher) bool { return m.wrong }) {
+			c.wrong = true
 		}
 		hosts, path := hosts, path
 		own := false // has hosts of its own
@@ -83,10 +105,11 @@ func (c *config) walk(routes []route, hosts []string, path string) {
 		}
 
 		before := len(c.Routes())
+		inside := within(r.Match, from)
 		for _, h := range r.Handle {
 			switch h.Handler {
 			case "subroute":
-				c.walk(h.Routes, hosts, path)
+				c.walk(h.Routes, hosts, path, inside)
 			case "reverse_proxy":
 				upstreams := []fact.Endpoint{}
 				for _, u := range h.Upstreams {
@@ -98,12 +121,31 @@ func (c *config) walk(routes []route, hosts []string, path string) {
 					c.Unresolved()
 				}
 				c.Add(fact.Route{Hosts: hosts, Path: path, Upstreams: upstreams})
+				c.give(hosts, inside)
 			case "invoke": // a named route, defined elsewhere
 				c.Unresolved()
+			case "static_response":
+				if !h.refuses() {
+					c.give(hosts, inside)
+				}
+			case "error":
+				c.refusesWithPage = true
+			default:
+				if !slices.Contains(helpers, h.Handler) {
+					c.give(hosts, inside)
+				}
 			}
 			for _, response := range h.HandleResponse {
-				c.walk(response.Routes, hosts, path)
+				c.walk(response.Routes, hosts, path, inside)
 			}
+		}
+		// Only the first route of a group that matches applies, so another one can come
+		// instead of the guard.
+		if guard := r.guard(); guard != nil && !groups[r.Group] && (from == nil || len(from) > 0) {
+			from = guard
+		}
+		if r.Group != "" {
+			groups[r.Group] = true
 		}
 		if !own {
 			continue
