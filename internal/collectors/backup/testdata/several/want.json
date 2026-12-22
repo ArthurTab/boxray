@@ -1,0 +1,54 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Detail": {
+        "At": {
+          "Kind": "unit",
+          "ID": "nightly.timer"
+        },
+        "Name": "backup",
+        "Values": [
+          "restic"
+        ]
+      }
+    },
+    {
+      "Detail": {
+        "At": {
+          "Kind": "unit",
+          "ID": "borgmatic.timer"
+        },
+        "Name": "backup",
+        "Values": [
+          "borgmatic"
+        ]
+      }
+    },
+    {
+      "Detail": {
+        "At": {
+          "Kind": "unit",
+          "ID": "duplicati.service"
+        },
+        "Name": "backup",
+        "Values": [
+          "duplicati"
+        ]
+      }
+    },
+    {
+      "Detail": {
+        "At": {
+          "Kind": "container",
+          "ID": "0101010101010101010101010101010101010101010101010101010101010101"
+        },
+        "Name": "backup",
+        "Values": [
+          "pg_dump"
+        ]
+      }
+    }
+  ],
+  "diagnostics": null
+}

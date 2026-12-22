@@ -1,0 +1,52 @@
+[
+  {
+    "Unit": {
+      "Name": "nightly.timer",
+      "State": "waiting",
+      "Triggers": [
+        "restic-home.service"
+      ]
+    }
+  },
+  {
+    "Unit": {
+      "Name": "restic-home.service",
+      "State": "dead"
+    }
+  },
+  {
+    "Unit": {
+      "Name": "borgmatic.timer",
+      "State": "waiting",
+      "Triggers": [
+        "borgmatic.service"
+      ]
+    }
+  },
+  {
+    "Unit": {
+      "Name": "duplicati.service",
+      "State": "running"
+    }
+  },
+  {
+    "Container": {
+      "ID": "0101010101010101010101010101010101010101010101010101010101010101",
+      "Name": "dumps",
+      "Image": "prodrigestivill/postgres-backup-local:17",
+      "Runtime": "docker",
+      "State": "running",
+      "PID": 20
+    }
+  },
+  {
+    "Container": {
+      "ID": "0202020202020202020202020202020202020202020202020202020202020202",
+      "Name": "old",
+      "Image": "offen/docker-volume-backup:v2",
+      "Runtime": "docker",
+      "State": "exited",
+      "PID": 0
+    }
+  }
+]

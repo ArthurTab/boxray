@@ -28,7 +28,7 @@
         "User": "root",
         "Program": "pg_dump",
         "Source": "/etc/cron.d/certbot",
-        "Backup": ""
+        "Backup": "pg_dump"
       }
     },
     {
@@ -38,7 +38,7 @@
         "User": "alice",
         "Program": "pg_dump",
         "Source": "/var/spool/cron/crontabs/alice",
-        "Backup": ""
+        "Backup": "pg_dump"
       }
     },
     {

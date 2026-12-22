@@ -4,6 +4,7 @@ package collectors
 import (
 	"github.com/ArthurTab/boxray/internal/collector"
 	"github.com/ArthurTab/boxray/internal/collectors/apache"
+	"github.com/ArthurTab/boxray/internal/collectors/backup"
 	"github.com/ArthurTab/boxray/internal/collectors/caddy"
 	"github.com/ArthurTab/boxray/internal/collectors/cloudflared"
 	"github.com/ArthurTab/boxray/internal/collectors/coolify"
@@ -56,5 +57,6 @@ func All() []collector.Collector {
 		ngrok.New(),
 		frpc.New(),
 		newt.New(),
+		backup.New(),
 	}
 }

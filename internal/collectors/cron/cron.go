@@ -110,7 +110,7 @@ func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Res
 			if base == "0anacron" || noDots && strings.Contains(base, ".") || len(res.Facts) >= maxJobs {
 				continue
 			}
-			res.Facts = append(res.Facts, fact.Job{Name: base, Schedule: schedule, User: "root", Program: base, Source: dir})
+			res.Facts = append(res.Facts, fact.Job{Name: base, Schedule: schedule, User: "root", Program: base, Source: dir, Backup: collector.BackupTool(base)})
 		}
 	}
 
@@ -202,7 +202,7 @@ func parse(data []byte, source, user string, limit int) (jobs []fact.Job, bad in
 		if name == "run-parts" && periodic.MatchString(rest) {
 			continue // the files of its directory are listed instead
 		}
-		job := fact.Job{Name: name, Schedule: strings.Join(words, " "), User: owner, Program: name, Source: source}
+		job := fact.Job{Name: name, Schedule: strings.Join(words, " "), User: owner, Program: name, Source: source, Backup: collector.BackupTool(name)}
 		// Names identify jobs: the second one of a file gets a number.
 		if seen[name]++; seen[name] > 1 {
 			job.Name += "#" + strconv.Itoa(seen[name])

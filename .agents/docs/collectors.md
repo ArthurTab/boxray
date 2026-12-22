@@ -385,6 +385,7 @@ Order has no effect on the result.
 | `ngrok` | Service | `/api/tunnels` of its web interface | On ports 4040 to 4049 only. The file of the agent holds its token and is not read. Not reachable in a container, where a diagnostic says that the domains are unknown. |
 | `frpc` | Service | `frpc.toml`, `.yaml` or `.ini` in `/etc/frp`, `/usr/local/frp` or `/opt/frp` | The client of frp. A `subdomain` is under a domain that only the server knows. The server, `frps`, has no routes of its own. |
 | `newt` | Service | Nothing but its process | The tunnel of Pangolin gets its routes from the server and keeps no copy: a diagnostic says that they are missing. |
+| `backup` | Service | Names of units and images | Only tools that do nothing else than backups: a script called `backup.sh` is not recognised, nor is rsync. The jobs of cron are marked by `cron`, with the same list, `collector.BackupTool`. |
 | `ufw` | Service | `/etc/ufw`, `/etc/default/ufw` | Rules are only readable by root. What the files say, not what the kernel loaded: `before.init`, bans of fail2ban and `dockerd --iptables=false` are missed. In `before.rules` and `after.rules`, stock lines and simple rules are understood; any other makes the firewall `Incomplete`, as do another active firewall and a `ufw.service` that is not started. Comments are free text and dropped. |
 
 When a value cannot be resolved statically (an nginx variable, a regex host), emit what is certain and add an `unresolved_value` diagnostic. Never guess.

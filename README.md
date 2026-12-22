@@ -84,8 +84,12 @@ Without administrator rights the scan works, but misses parts of the machine and
 | **Services** | systemd services, sockets and timers |
 | **Proxies** | Caddy, FrankenPHP, nginx, Traefik, Apache, HAProxy, Envoy, Varnish, Squid, and PHP-FPM behind them |
 | **Databases** | PostgreSQL, MySQL, MariaDB, Redis, MongoDB, RabbitMQ, Elasticsearch, MinIO and others |
-| **Jobs** | cron |
-| **Network** | Listening ports, who can reach them, open connections, UFW rules |
+| **Jobs** | cron, and which jobs, timers and containers make backups |
+| **Programs** | What PM2 and Supervisor run |
+| **Security** | Jails of fail2ban, collections of CrowdSec, whether SSH accepts passwords, expiry of certbot and acme.sh certificates |
+| **Guests** | Virtual machines and containers of Proxmox, libvirt, LXC and Incus |
+| **File shares** | NFS, Samba |
+| **Network** | Listening ports, who can reach them, open connections, UFW rules, WireGuard |
 | **Without an open port** | Cloudflare Tunnel, Tailscale serve and funnel, ngrok, frp |
 | **Platforms** | Coolify projects, environments and resources; what Dokploy, CapRover, Dokku, CasaOS and Portainer deployed |
 

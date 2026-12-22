@@ -33,6 +33,8 @@ Secrets are dropped where they are read, not filtered at the end. Fact types hav
 - Parser errors often quote the offending line. Never pass one through to a diagnostic: report the file and line number.
 - The addresses in firewall rules are part of the result: they can show where administrators connect from.
 - `tailscale serve status` is the only subcommand allowed: the others publish ports, or list people.
+- `fail2ban-client status` and `wg show all peers` are the only forms allowed: the others list addresses of people, or private keys. Of the keys of peers, only the number is kept.
+- Names of files are enough for the collections of CrowdSec, the guests of libvirt and the applications of PM2: `dump.pm2` has the whole environment of each. Of the SSH server and file shares, only settings and names are kept, not who may use them.
 - `--verbose` logs commands, never their output.
 
 ## Untrusted input

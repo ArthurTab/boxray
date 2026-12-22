@@ -36,6 +36,10 @@ var policy = map[string]func(args []string) bool{
 	// Asks the local daemon, which any user may do. The other subcommands of serve
 	// publish ports.
 	"tailscale": exactly("serve status --json"),
+	// The status of each jail would list addresses of people.
+	"fail2ban-client": exactly("status"),
+	// Public keys. Other things to show are the private ones.
+	"wg": exactly("show all peers"),
 	"podman": func(args []string) bool {
 		return exactly("--remote=false ps -aq --no-trunc")(args) || len(args) > 1 && args[0] == "--remote=false" && isContainerInspect(args[1:]) || isContainerRead(append([]string{"podman"}, args...))
 	},

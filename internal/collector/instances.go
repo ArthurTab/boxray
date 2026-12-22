@@ -3,6 +3,7 @@ package collector
 import (
 	"cmp"
 	"slices"
+	"strings"
 
 	"github.com/ArthurTab/boxray/internal/fact"
 	"github.com/ArthurTab/boxray/internal/host"
@@ -14,6 +15,17 @@ type Instance struct {
 	PID     int
 	Vantage string  // pass it to every fact.Endpoint read from this instance
 	FS      host.FS // the machine's files, or the container's
+}
+
+// ManagerOf returns "pm2" or "supervisor" for the name of the process of one, or "".
+func ManagerOf(program string) string {
+	switch {
+	case program == "supervisord":
+		return "supervisor"
+	case strings.HasPrefix(program, "PM2 v"): // "PM2 v6.0.8: God"
+		return "pm2"
+	}
+	return ""
 }
 
 // Instances returns one entry per container, unit or standalone process whose
@@ -62,7 +74,7 @@ func Instances(in Input, names ...string) []Instance {
 			if !c.HostNet {
 				i.Vantage = p.ContainerID
 			}
-		case p.Unit != "":
+		case p.Unit != "" && !managed(p, processes):
 			i.Ref = fact.Ref{Kind: fact.RefUnit, ID: p.Unit}
 		default:
 			i.Ref = fact.ProcessRef(p.PID)
@@ -72,4 +84,20 @@ func Instances(in Input, names ...string) []Instance {
 		}
 	}
 	return instances
+}
+
+// managed tells whether a process manager runs p. The unit is then that of the
+// manager, and of everything else that it runs.
+func managed(p fact.Process, processes map[int]fact.Process) bool {
+	for range len(processes) {
+		parent, ok := processes[p.PPID]
+		if !ok {
+			return false
+		}
+		if ManagerOf(parent.Name) != "" {
+			return true
+		}
+		p = parent
+	}
+	return false
 }
