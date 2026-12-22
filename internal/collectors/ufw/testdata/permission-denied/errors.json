@@ -1,0 +1,8 @@
+{
+  "/etc/ufw/before.rules": "permission",
+  "/etc/ufw/before6.rules": "permission",
+  "/etc/ufw/user.rules": "permission",
+  "/etc/ufw/user6.rules": "permission",
+  "/etc/ufw/after.rules": "permission",
+  "/etc/ufw/after6.rules": "permission"
+}

@@ -1,0 +1,56 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Firewall": {
+        "Tool": "ufw",
+        "Family": "ipv4",
+        "Active": true,
+        "Incoming": "deny",
+        "Rules": [
+          {
+            "Action": "allow",
+            "Protocol": "udp",
+            "Ports": "68",
+            "SourcePorts": "67",
+            "From": "",
+            "To": "",
+            "Interface": ""
+          },
+          {
+            "Action": "allow",
+            "Protocol": "udp",
+            "Ports": "5353",
+            "SourcePorts": "",
+            "From": "",
+            "To": "224.0.0.251",
+            "Interface": ""
+          },
+          {
+            "Action": "allow",
+            "Protocol": "udp",
+            "Ports": "1900",
+            "SourcePorts": "",
+            "From": "",
+            "To": "239.255.255.250",
+            "Interface": ""
+          }
+        ],
+        "Incomplete": false,
+        "Bypass": null
+      }
+    },
+    {
+      "Firewall": {
+        "Tool": "ufw",
+        "Family": "ipv6",
+        "Active": true,
+        "Incoming": "deny",
+        "Rules": null,
+        "Incomplete": false,
+        "Bypass": null
+      }
+    }
+  ],
+  "diagnostics": null
+}

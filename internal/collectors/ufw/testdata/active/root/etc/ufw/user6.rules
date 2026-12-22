@@ -1,0 +1,8 @@
+*filter
+:ufw6-user-input - [0:0]
+### RULES ###
+
+### tuple ### allow tcp 80,443 ::/0 any ::/0 Nginx%20Full - in
+
+### END RULES ###
+COMMIT

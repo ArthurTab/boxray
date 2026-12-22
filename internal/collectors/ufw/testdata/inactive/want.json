@@ -1,0 +1,28 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Firewall": {
+        "Tool": "ufw",
+        "Family": "ipv4",
+        "Active": false,
+        "Incoming": "",
+        "Rules": null,
+        "Incomplete": false,
+        "Bypass": null
+      }
+    },
+    {
+      "Firewall": {
+        "Tool": "ufw",
+        "Family": "ipv6",
+        "Active": false,
+        "Incoming": "",
+        "Rules": null,
+        "Incomplete": false,
+        "Bypass": null
+      }
+    }
+  ],
+  "diagnostics": null
+}

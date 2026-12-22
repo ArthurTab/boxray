@@ -1,0 +1,17 @@
+*filter
+:ufw-user-input - [0:0]
+### RULES ###
+
+### tuple ### allow tcp 22 0.0.0.0/0 any 10.0.0.0/8 in comment=BOXRAY_TEST_SECRET
+-A ufw-user-input -p tcp --dport 22 -s 10.0.0.0/8 -j ACCEPT
+
+### tuple ### allow tcp 80,443 0.0.0.0/0 any 0.0.0.0/0 Nginx%20Full - in
+-A ufw-user-input -p tcp -m multiport --dports 80,443 -j ACCEPT -m comment --comment 'dapp_Nginx%20Full'
+
+### tuple ### limit_log tcp 2222 0.0.0.0/0 any 0.0.0.0/0 in
+### tuple ### allow udp 6000:6007 192.168.1.10 any 0.0.0.0/0 in_eth0
+### tuple ### deny any 25 0.0.0.0/0 any 0.0.0.0/0 out
+### tuple ### route:allow tcp 8080 172.18.0.2 any 0.0.0.0/0 in_eth0!out_docker0
+
+### END RULES ###
+COMMIT

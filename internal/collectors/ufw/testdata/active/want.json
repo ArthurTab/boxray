@@ -1,0 +1,131 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Firewall": {
+        "Tool": "ufw",
+        "Family": "ipv4",
+        "Active": true,
+        "Incoming": "deny",
+        "Rules": [
+          {
+            "Action": "allow",
+            "Protocol": "udp",
+            "Ports": "68",
+            "SourcePorts": "67",
+            "From": "",
+            "To": "",
+            "Interface": ""
+          },
+          {
+            "Action": "allow",
+            "Protocol": "udp",
+            "Ports": "5353",
+            "SourcePorts": "",
+            "From": "",
+            "To": "224.0.0.251",
+            "Interface": ""
+          },
+          {
+            "Action": "allow",
+            "Protocol": "udp",
+            "Ports": "1900",
+            "SourcePorts": "",
+            "From": "",
+            "To": "239.255.255.250",
+            "Interface": ""
+          },
+          {
+            "Action": "allow",
+            "Protocol": "tcp",
+            "Ports": "22",
+            "SourcePorts": "",
+            "From": "10.0.0.0/8",
+            "To": "",
+            "Interface": ""
+          },
+          {
+            "Action": "allow",
+            "Protocol": "tcp",
+            "Ports": "80,443",
+            "SourcePorts": "",
+            "From": "",
+            "To": "",
+            "Interface": ""
+          },
+          {
+            "Action": "limit",
+            "Protocol": "tcp",
+            "Ports": "2222",
+            "SourcePorts": "",
+            "From": "",
+            "To": "",
+            "Interface": ""
+          },
+          {
+            "Action": "allow",
+            "Protocol": "udp",
+            "Ports": "6000:6007",
+            "SourcePorts": "",
+            "From": "",
+            "To": "192.168.1.10",
+            "Interface": "eth0"
+          }
+        ],
+        "Incomplete": false,
+        "Bypass": [
+          "docker"
+        ]
+      }
+    },
+    {
+      "Firewall": {
+        "Tool": "ufw",
+        "Family": "ipv6",
+        "Active": true,
+        "Incoming": "deny",
+        "Rules": [
+          {
+            "Action": "allow",
+            "Protocol": "udp",
+            "Ports": "546",
+            "SourcePorts": "547",
+            "From": "fe80::/10",
+            "To": "fe80::/10",
+            "Interface": ""
+          },
+          {
+            "Action": "allow",
+            "Protocol": "udp",
+            "Ports": "5353",
+            "SourcePorts": "",
+            "From": "",
+            "To": "ff02::fb",
+            "Interface": ""
+          },
+          {
+            "Action": "allow",
+            "Protocol": "udp",
+            "Ports": "1900",
+            "SourcePorts": "",
+            "From": "",
+            "To": "ff02::f",
+            "Interface": ""
+          },
+          {
+            "Action": "allow",
+            "Protocol": "tcp",
+            "Ports": "80,443",
+            "SourcePorts": "",
+            "From": "",
+            "To": "",
+            "Interface": ""
+          }
+        ],
+        "Incomplete": false,
+        "Bypass": null
+      }
+    }
+  ],
+  "diagnostics": null
+}

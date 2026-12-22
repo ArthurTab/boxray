@@ -1,0 +1,14 @@
+[
+  {
+    "Unit": {
+      "Name": "nftables.service",
+      "State": "exited"
+    }
+  },
+  {
+    "Unit": {
+      "Name": "ufw.service",
+      "State": "exited"
+    }
+  }
+]

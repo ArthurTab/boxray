@@ -1,0 +1,9 @@
+*filter
+:ufw-user-input - [0:0]
+### RULES ###
+
+### tuple ### allow tcp BOXRAY_TEST_SECRET 0.0.0.0/0 any 0.0.0.0/0 in
+### tuple ### allow
+
+### END RULES ###
+COMMIT

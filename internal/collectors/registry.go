@@ -15,6 +15,7 @@ import (
 	"github.com/ArthurTab/boxray/internal/collectors/socket"
 	"github.com/ArthurTab/boxray/internal/collectors/systemd"
 	"github.com/ArthurTab/boxray/internal/collectors/traefik"
+	"github.com/ArthurTab/boxray/internal/collectors/ufw"
 )
 
 // All returns every collector. Order has no effect on the result.
@@ -32,5 +33,6 @@ func All() []collector.Collector {
 		haproxy.New(),
 		cron.New(),
 		datastore.New(),
+		ufw.New(),
 	}
 }
