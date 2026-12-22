@@ -19,6 +19,9 @@
           80,
           81
         ],
+        "Health": "",
+        "Restarts": 0,
+        "Volumes": null,
         "Labels": null
       }
     }

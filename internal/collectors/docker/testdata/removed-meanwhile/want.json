@@ -16,6 +16,9 @@
         "HostNet": false,
         "NetOf": "0202020202020202020202020202020202020202020202020202020202020202",
         "Exposed": null,
+        "Health": "",
+        "Restarts": 0,
+        "Volumes": null,
         "Labels": null
       }
     }

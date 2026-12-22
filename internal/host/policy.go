@@ -84,7 +84,15 @@ const ContainerInspectFormat = `{"id":{{json .ID}},"name":{{json .Name}},"image"
 	`"state":{{json .State.Status}},"pid":{{json .State.Pid}},"network_mode":{{json .HostConfig.NetworkMode}},` +
 	`"project":{{json (index .Config.Labels "com.docker.compose.project")}},` +
 	`"service":{{json (index .Config.Labels "com.docker.compose.service")}},` +
+	`"health":` + health + `,"restarts":{{json .RestartCount}},"mounts":[null{{range .Mounts}},{"type":{{json .Type}},"name":{{json .Name}},"source":{{json .Source}}}{{end}}],` +
 	`"ports":{{json .NetworkSettings.Ports}},"networks":{{json .NetworkSettings.Networks}},"labels":` + keptLabels + `,"env":` + addressVariables + `}`
+
+// health prints the result of the health check, or "". It is taken out of the JSON
+// of the state, as .State.Health is an error in old versions of Podman. That JSON
+// also has the output of the checks, which stays on the machine; it cannot
+// imitate what is looked for, as its quotes are escaped.
+const health = `{{$h := split (json .State) "\"Health\":{\"Status\":\""}}` +
+	`{{if gt (len $h) 1}}{{json (index (split (index $h 1) "\"") 0)}}{{else}}""{{end}}`
 
 // addressVariables prints the environment variables that can hold an address: a
 // URL, whose password the parser drops, or one named like DB_HOST or DB_PORT. The
@@ -99,12 +107,13 @@ const addressVariables = `[""{{if .State.Pid}}{{range $i, $e := .Config.Env}}{{i
 // Kept are traefik.enable, traefik.docker.*, and of routers the rule and the
 // service, of services the port. A URL only shows that it exists.
 //
-// Those of Coolify that name what it deployed are kept too, by exact name.
+// Those that name what a platform such as Coolify deployed are kept too, by exact
+// name.
 //
 // "_" is there for the commas. Nested ifs, because the "and" of old versions
 // evaluates all its arguments, and index would fail.
 const keptLabels = `{"_":""{{range $k, $v := .Config.Labels}}` +
-	`{{if eq $k "coolify.managed" "coolify.type" "coolify.projectName" "coolify.environmentName" "coolify.resourceName"}},{{json $k}}:{{json $v}}{{end}}` +
+	`{{if eq $k "coolify.managed" "coolify.type" "coolify.projectName" "coolify.environmentName" "coolify.resourceName" "com.docker.swarm.service.name" "com.docker.compose.project.working_dir" "com.dokku.app-name"}},{{json $k}}:{{json $v}}{{end}}` +
 	`{{$p := split (lower $k) "."}}` +
 	`{{if eq (index $p 0) "traefik"}}{{$keep := false}}{{if eq (len $p) 2}}{{$keep = eq (index $p 1) "enable"}}` +
 	`{{else if eq (len $p) 3}}{{$keep = eq (index $p 1) "docker" "swarm"}}` +

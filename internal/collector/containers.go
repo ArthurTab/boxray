@@ -79,7 +79,14 @@ type containerLine struct {
 	NetworkMode string `json:"network_mode"`
 	Project     string `json:"project"` // null without Compose
 	Service     string `json:"service"`
-	Ports       map[string][]struct {
+	Health      string `json:"health"`
+	Restarts    int    `json:"restarts"`
+	Mounts      []struct {
+		Type   string `json:"type"`
+		Name   string `json:"name"`
+		Source string `json:"source"`
+	} `json:"mounts"` // after a null
+	Ports map[string][]struct {
 		HostIP   string `json:"HostIp"`
 		HostPort string `json:"HostPort"`
 	} `json:"ports"` // "8080/tcp" to null when it is not published
@@ -113,6 +120,17 @@ func parseContainers(data []byte, runtime string) (facts []fact.Fact, bad int) {
 			Service: c.Service,
 			HostNet: c.NetworkMode == "host",
 		}
+		if slices.Contains([]string{"starting", "healthy", "unhealthy"}, c.Health) {
+			f.Health = c.Health
+		}
+		f.Restarts = max(0, c.Restarts)
+		for _, m := range c.Mounts {
+			if name := volume(m.Type, m.Name, m.Source); name != "" && len(f.Volumes) < maxVolumes {
+				f.Volumes = append(f.Volumes, name)
+			}
+		}
+		slices.Sort(f.Volumes)
+		f.Volumes = slices.Compact(f.Volumes)
 		f.NetOf, _ = strings.CutPrefix(c.NetworkMode, "container:")
 		if f.NetOf == c.NetworkMode {
 			f.NetOf = ""
@@ -170,6 +188,26 @@ func parseContainers(data []byte, runtime string) (facts []fact.Fact, bad int) {
 		}
 	}
 	return facts, bad
+}
+
+const maxVolumes = 50
+
+var (
+	volumeName = regexp.MustCompile(`^[A-Za-z0-9][\w.-]{0,127}$`)
+	anonymous  = regexp.MustCompile(`^[0-9a-f]{64}$`)
+	mountPath  = regexp.MustCompile(`^/[\p{L}\p{N} _./@:+~-]{0,250}$`)
+)
+
+// volume names what a container keeps its data in, or returns "" for what has no
+// name to speak of.
+func volume(kind, name, source string) string {
+	switch {
+	case kind == "volume" && volumeName.MatchString(name) && !anonymous.MatchString(name):
+		return name
+	case kind == "bind" && mountPath.MatchString(source):
+		return source
+	}
+	return ""
 }
 
 var (

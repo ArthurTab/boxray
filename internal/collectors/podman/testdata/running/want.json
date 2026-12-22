@@ -37,6 +37,9 @@
           2019,
           8080
         ],
+        "Health": "",
+        "Restarts": 0,
+        "Volumes": null,
         "Labels": null
       }
     },
@@ -65,6 +68,9 @@
         "Exposed": [
           5432
         ],
+        "Health": "",
+        "Restarts": 0,
+        "Volumes": null,
         "Labels": null
       }
     },
@@ -110,6 +116,9 @@
           443,
           2019
         ],
+        "Health": "",
+        "Restarts": 0,
+        "Volumes": null,
         "Labels": null
       }
     }

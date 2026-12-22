@@ -26,6 +26,9 @@
         "Exposed": [
           5432
         ],
+        "Health": "",
+        "Restarts": 0,
+        "Volumes": null,
         "Labels": null
       }
     }

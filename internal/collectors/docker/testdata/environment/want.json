@@ -22,6 +22,9 @@
         "HostNet": true,
         "NetOf": "",
         "Exposed": null,
+        "Health": "",
+        "Restarts": 0,
+        "Volumes": null,
         "Labels": null
       }
     },
@@ -76,6 +79,9 @@
         "HostNet": true,
         "NetOf": "",
         "Exposed": null,
+        "Health": "",
+        "Restarts": 0,
+        "Volumes": null,
         "Labels": null
       }
     },
@@ -113,6 +119,9 @@
         "Exposed": [
           3000
         ],
+        "Health": "",
+        "Restarts": 0,
+        "Volumes": null,
         "Labels": null
       }
     }

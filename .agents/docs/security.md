@@ -21,7 +21,9 @@ Secrets are dropped where they are read, not filtered at the end. Fact types hav
 | Environment variables | Host, port and protocol parsed from URLs and from variables such as `DB_HOST` and `DB_PORT`, and the variable name | Every value |
 | Command lines | Program name | Arguments |
 | Proxy config | Domains, paths, upstream addresses | Auth blocks, headers, TLS keys, tokens |
-| Labels | Compose project and service, Traefik labels for the rule, service, port and network, and of Coolify `managed`, `type`, `projectName`, `environmentName` and `resourceName` | Everything else, including Traefik `basicauth`, and values of matchers such as `Header` |
+| Labels | Compose project and service, Traefik labels for the rule, service, port and network, of Coolify `managed`, `type`, `projectName`, `environmentName` and `resourceName`, and those that name a Dokku application, a Swarm service and the directory of a Compose project | Everything else, including Traefik `basicauth`, and values of matchers such as `Header` |
+| Health checks of containers | The status | The output of the checks |
+| Mounts of containers | Names of volumes, paths of the machine | Options |
 | Firewall rules | Action, protocol, ports, addresses, interface | Comments, names of application profiles, rules that are not understood |
 | URLs | Scheme, host, port | User info, query, fragment |
 

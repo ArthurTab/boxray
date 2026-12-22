@@ -13,7 +13,7 @@ import (
 )
 
 // SchemaVersion is the version of the output format, not of boxray.
-const SchemaVersion = "1.2"
+const SchemaVersion = "1.3"
 
 type Report struct {
 	SchemaVersion string       `json:"schema_version"` // set by Write

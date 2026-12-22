@@ -84,6 +84,9 @@ type Container struct {
 	HostNet  bool
 	NetOf    string   // ID of the container whose network it uses instead of its own
 	Exposed  []uint16 // TCP ports that the image declares, published or not
+	Health   string   // "starting", "healthy", "unhealthy", or "" without a check
+	Restarts int      // by its restart policy
+	Volumes  []string // named volumes, and paths of the machine
 	// Labels can hold secrets. Runtime collectors fill it from an allowlist, for
 	// service collectors only. It is never written to the report.
 	Labels map[string]string

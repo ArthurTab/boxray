@@ -40,6 +40,9 @@
         "Exposed": [
           80
         ],
+        "Health": "",
+        "Restarts": 0,
+        "Volumes": null,
         "Labels": null
       }
     },
@@ -77,6 +80,9 @@
         "Exposed": [
           80
         ],
+        "Health": "",
+        "Restarts": 0,
+        "Volumes": null,
         "Labels": {
           "traefik.docker.network": "front",
           "traefik.enable": "true",
@@ -110,6 +116,9 @@
         "Exposed": [
           80
         ],
+        "Health": "",
+        "Restarts": 0,
+        "Volumes": null,
         "Labels": {
           "traefik.http.routers.a.rule": "Host(`a.example.com`)",
           "traefik.http.routers.a.service": "sa",
@@ -146,6 +155,9 @@
         "Exposed": [
           80
         ],
+        "Health": "",
+        "Restarts": 0,
+        "Volumes": null,
         "Labels": {
           "traefik.enable": "false",
           "traefik.http.routers.off.rule": "Host(`off.example.com`)"

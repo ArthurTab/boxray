@@ -186,6 +186,15 @@ func (b *builder) addContainers() {
 		n := b.node("container", c.Runtime+"/"+c.Name, c.Name)
 		n.State = c.State
 		n.Attributes = map[string]string{"image": c.Image}
+		if c.Health != "" {
+			n.Attributes["health"] = c.Health
+		}
+		if c.Restarts > 0 {
+			n.Attributes["restarts"] = strconv.Itoa(c.Restarts)
+		}
+		if len(c.Volumes) > 0 {
+			n.Attributes["volumes"] = strings.Join(slices.Sorted(slices.Values(c.Volumes)), ",")
+		}
 		if c.Project != "" {
 			n.Parent = b.node("project", c.Project, c.Project).ID
 		}

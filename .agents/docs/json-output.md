@@ -4,7 +4,7 @@ JSON is the only output format. Other tools will parse it, so it is a public API
 
 ```json
 {
-  "schema_version": "1.2",
+  "schema_version": "1.3",
   "boxray_version": "0.1.0",
   "scan": {
     "started_at": "2027-01-10T18:00:00Z",
@@ -93,6 +93,9 @@ JSON is the only output format. Other tools will parse it, so it is a public API
 | `schedule`, `user` | jobs: as written in the crontab, or `@daily` for `/etc/cron.daily` | 1.1 |
 | `managed_by`, `managed_project`, `environment`, `resource`, `resource_type` | containers that a platform such as `coolify` manages, and Compose projects for what all their containers share | 1.2 |
 | `through` | domains that need no open port: `cloudflare_tunnel`, `tailscale_funnel` (on the Internet), `tailscale_serve` (in the tailnet), sorted and separated by commas | 1.2 |
+| `health` | containers with a health check: `starting`, `healthy` or `unhealthy` | 1.3 |
+| `restarts` | containers that their runtime started again, how many times | 1.3 |
+| `volumes` | containers: named volumes and paths of the machine, sorted and separated by commas | 1.3 |
 
 Since 1.2, an entry of `listens` can have:
 
