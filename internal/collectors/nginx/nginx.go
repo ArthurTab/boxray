@@ -27,7 +27,12 @@ func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Res
 // read parses the files themselves. `nginx -T` would print them all, but it
 // tests the configuration, which can create or touch log files.
 func read(ctx context.Context, p *collector.Proxy) error {
-	main, err := p.ReadFirst(ctx, "/etc/nginx/nginx.conf", "/usr/local/nginx/conf/nginx.conf", "/usr/local/openresty/nginx/conf/nginx.conf")
+	paths := []string{"/etc/nginx/nginx.conf", "/usr/local/nginx/conf/nginx.conf", "/usr/local/openresty/nginx/conf/nginx.conf"}
+	if p.Instance.Ref.Kind == fact.RefContainer {
+		// The images of LinuxServer, such as SWAG, keep theirs with the data.
+		paths = append([]string{"/config/nginx/nginx.conf"}, paths...)
+	}
+	main, err := p.ReadFirst(ctx, paths...)
 	if err != nil {
 		return err
 	}
