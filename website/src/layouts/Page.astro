@@ -1,0 +1,43 @@
+---
+import '../styles/global.css'
+import { getImage } from 'astro:assets'
+import displayFont from '@fontsource-variable/funnel-display/files/funnel-display-latin-wght-normal.woff2?url'
+import screenshot from '../../../docs/images/diagram-light.png'
+import { defaultLocale, locales, messages, url, type Locale } from '../i18n'
+
+interface Props {
+	locale: Locale
+}
+
+const { locale } = Astro.props
+const t = messages[locale]
+const preview = await getImage({ src: screenshot, width: 1200, format: 'png' })
+---
+
+<!doctype html>
+<html lang={locale} class="scroll-smooth bg-flame motion-reduce:scroll-auto">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>{t.title}</title>
+		<meta name="description" content={t.description} />
+		<meta name="theme-color" content="#ff5c34" />
+		<link rel="icon" type="image/svg+xml" href={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/favicon.svg`} />
+		<link rel="preload" as="font" type="font/woff2" href={displayFont} crossorigin />
+		<link rel="canonical" href={url(locale)} />
+		{locales.map((l) => <link rel="alternate" hreflang={l} href={url(l)} />)}
+		<link rel="alternate" hreflang="x-default" href={url(defaultLocale)} />
+		<meta property="og:type" content="website" />
+		<meta property="og:title" content={t.title} />
+		<meta property="og:description" content={t.description} />
+		<meta property="og:url" content={url(locale)} />
+		<meta property="og:locale" content={locale} />
+		<meta property="og:image" content={new URL(preview.src, Astro.site)} />
+		<meta property="og:image:alt" content={t.diagram.alt} />
+		<meta name="twitter:card" content="summary_large_image" />
+	</head>
+	<body class="bg-sand font-sans text-lg leading-relaxed text-slate antialiased">
+		<a href="#content" class="sr-only bg-ink px-4 py-2 text-sand focus:not-sr-only focus:absolute focus:z-20">{t.skip}</a>
+		<slot />
+	</body>
+</html>

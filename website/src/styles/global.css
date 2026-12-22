@@ -1,0 +1,48 @@
+@import "tailwindcss";
+@import "@fontsource-variable/funnel-display";
+@import "@fontsource-variable/funnel-sans";
+@import "@fontsource-variable/jetbrains-mono";
+
+@theme {
+	--color-slate: #2d3036;
+	--color-flame: #ff5c34;
+	--color-sand: #f3eee7;
+	/* Slate is too light for small text on flame (4.3:1). This one has 5.6:1. */
+	--color-ink: #1c1e22;
+
+	--font-display: "Funnel Display Variable", ui-sans-serif, system-ui, sans-serif;
+	--font-sans: "Funnel Sans Variable", ui-sans-serif, system-ui, sans-serif;
+	--font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+
+	--animate-reveal: reveal 2.6s cubic-bezier(0.22, 1, 0.36, 1) 0.4s backwards;
+
+	@keyframes reveal {
+		from {
+			--reveal: 0;
+		}
+	}
+}
+
+/* Registered, so that it can be animated. The share of the machine that is open, in percent. */
+@property --reveal {
+	syntax: "<number>";
+	inherits: true;
+	initial-value: 100;
+}
+
+@layer base {
+	code,
+	.font-mono {
+		font-variant-ligatures: none;
+	}
+
+	::selection {
+		background: var(--color-ink);
+		color: var(--color-sand);
+	}
+
+	:focus-visible {
+		outline: 3px solid currentColor;
+		outline-offset: 3px;
+	}
+}

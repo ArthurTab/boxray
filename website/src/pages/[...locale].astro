@@ -1,0 +1,173 @@
+---
+import { Image, getImage } from 'astro:assets'
+import screenshot from '../../../docs/images/diagram-light.png'
+import Install from '../components/Install.astro'
+import Xray from '../components/Xray.astro'
+import { defaultLocale, locales, messages, path, type Locale } from '../i18n'
+import Page from '../layouts/Page.astro'
+import { repository, script } from '../site'
+
+export function getStaticPaths() {
+	return locales.map((locale) => ({
+		params: { locale: locale === defaultLocale ? undefined : locale },
+		props: { locale },
+	}))
+}
+
+interface Props {
+	locale: Locale
+}
+
+const { locale } = Astro.props
+const t = messages[locale]
+const full = await getImage({ src: screenshot, format: 'webp' })
+
+const steps = [
+	{ ...t.usage.scan, command: 'boxray scan --host my-server -o server.json' },
+	{ ...t.usage.open, command: 'boxray ui server.json' },
+	{ ...t.usage.machines, command: 'boxray ui' },
+]
+const width = 'mx-auto w-full max-w-7xl px-5 sm:px-8'
+const heading = 'font-display text-4xl leading-[1.05] font-bold tracking-tight text-balance sm:text-6xl'
+const link = 'inline-flex min-h-11 items-center font-semibold underline decoration-2 underline-offset-4 hover:decoration-4'
+---
+
+<Page locale={locale}>
+	<div class="bg-flame text-ink">
+		<header class:list={[width, 'flex items-center justify-between gap-4 py-4']}>
+			<a href={path(locale)} class="inline-flex min-h-11 items-center font-display text-2xl font-extrabold tracking-tight">boxray</a>
+			<div class="flex items-center gap-5 text-base sm:gap-8">
+				<nav aria-label={t.languages} class="flex gap-4">
+					{locales.map((l) => (
+						<a
+							href={path(l)}
+							hreflang={l}
+							lang={l}
+							aria-label={messages[l].language}
+							aria-current={l === locale ? 'page' : undefined}
+							class="inline-flex min-h-11 min-w-6 items-center justify-center uppercase decoration-2 underline-offset-4 hover:underline aria-[current=page]:font-bold aria-[current=page]:underline"
+						>{l}</a>
+					))}
+				</nav>
+				<a href={repository} class={link}>GitHub</a>
+			</div>
+		</header>
+
+		<main id="content">
+			<section class:list={[width, 'pt-6 pb-16 sm:pt-10 sm:pb-20']}>
+				<h1 class="max-w-5xl font-display text-[2.75rem] leading-[0.98] font-extrabold tracking-[-0.03em] text-balance sm:text-7xl lg:text-[5rem]">{t.hero.title}</h1>
+				<div class="mt-7 grid gap-7 lg:grid-cols-[2fr_3fr] lg:gap-12">
+					<p class="max-w-xl text-xl leading-snug text-pretty">{t.hero.text}</p>
+					<Install locale={locale} />
+				</div>
+				<Xray locale={locale} class="mt-10 hidden lg:block" />
+				<Xray locale={locale} compact class="mx-auto mt-10 max-w-lg lg:hidden" />
+				<p class="mt-4 text-center text-base">{t.xray.hint}</p>
+			</section>
+
+			<section class="bg-sand py-20 text-slate sm:py-28">
+				<div class={width}>
+					<h2 class:list={[heading, 'max-w-3xl']}>{t.diagram.title}</h2>
+					<p class="mt-5 max-w-2xl text-xl leading-snug text-pretty">{t.diagram.text}</p>
+					<a href={full.src} aria-label={t.diagram.enlarge} class="mt-12 block overflow-hidden rounded-2xl border border-slate/25">
+						<Image src={screenshot} alt={t.diagram.alt} format="webp" widths={[720, 1280, 1920, 2720]} sizes="(min-width: 80rem) 76rem, 100vw" class="h-auto w-full" />
+					</a>
+					<dl class="mt-10 grid gap-8 md:grid-cols-3 md:gap-12">
+						<div>
+							<dt class="flex items-center gap-3 font-display text-2xl font-bold">
+								<svg viewBox="0 0 40 24" aria-hidden="true" class="w-10 fill-none stroke-[#17834f] stroke-3"><path d="M0 4h12q8 0 8 8t8 8h12" /></svg>
+								{t.diagram.link.name}
+							</dt>
+							<dd class="mt-2 text-pretty">{t.diagram.link.text}</dd>
+						</div>
+						<div>
+							<dt class="flex items-center gap-3 font-display text-2xl font-bold">
+								<span aria-hidden="true" class="font-sans text-xl text-[#b04a00]">443</span>
+								{t.diagram.port.name}
+							</dt>
+							<dd class="mt-2 text-pretty">{t.diagram.port.text}</dd>
+						</div>
+						<div>
+							<dt class="flex items-center gap-3 font-display text-2xl font-bold">
+								<span aria-hidden="true" class="h-6 w-10 rounded-md border-2 border-[#d3101c] bg-white"></span>
+								{t.diagram.problem.name}
+							</dt>
+							<dd class="mt-2 text-pretty">{t.diagram.problem.text}</dd>
+						</div>
+					</dl>
+				</div>
+			</section>
+
+			<section class="bg-slate py-20 text-sand sm:py-28">
+				<div class={width}>
+					<h2 class:list={[heading, 'max-w-3xl']}>{t.usage.title}</h2>
+					<p class="mt-5 max-w-2xl text-xl leading-snug text-pretty">{t.usage.text}</p>
+					<ol class="mt-12 border-t border-sand/25">
+						{steps.map((s) => (
+							<li class="grid items-center gap-x-12 gap-y-5 border-b border-sand/25 py-8 lg:grid-cols-[2fr_3fr]">
+								<div>
+									<h3 class="font-display text-2xl font-bold">{s.name}</h3>
+									<p class="mt-1 max-w-md text-pretty">{s.text}</p>
+								</div>
+								<code class="rounded-xl bg-ink px-5 py-4 font-mono text-[0.9375rem] wrap-anywhere">{s.command}</code>
+							</li>
+						))}
+					</ol>
+				</div>
+			</section>
+
+			<section class="bg-sand py-20 text-slate sm:py-28">
+				<div class:list={[width, 'grid gap-12 lg:grid-cols-[2fr_3fr]']}>
+					<div class="self-start lg:sticky lg:top-12">
+						<h2 class={heading}>{t.detects.title}</h2>
+						<p class="mt-5 max-w-sm text-xl leading-snug text-pretty">{t.detects.text}</p>
+					</div>
+					<dl class="border-t border-slate/25">
+						{t.detects.rows.map(([name, text]) => (
+							<div class="grid gap-x-8 gap-y-1 border-b border-slate/25 py-5 sm:grid-cols-[13rem_1fr] sm:items-baseline">
+								<dt class="font-display text-2xl leading-tight font-bold">{name}</dt>
+								<dd class="text-pretty">{text}</dd>
+							</div>
+						))}
+					</dl>
+				</div>
+			</section>
+
+			<section class="bg-slate py-20 text-sand sm:py-28">
+				<div class={width}>
+					<h2 class:list={[heading, 'max-w-4xl']}>{t.safe.title}</h2>
+					<p class="mt-5 max-w-2xl text-xl leading-snug text-pretty">{t.safe.text}</p>
+					<dl class="mt-12 grid gap-px overflow-hidden rounded-2xl lg:grid-cols-[3fr_2fr]">
+						<div class="bg-ink p-6 sm:p-8">
+							<dt>{t.safe.before}</dt>
+							<dd class="mt-3 font-mono text-lg wrap-anywhere sm:text-xl"><s class="decoration-flame decoration-2">postgres://shop:hunter2@</s>db:5432<s class="decoration-flame decoration-2">/orders</s></dd>
+						</div>
+						<div class="bg-flame p-6 text-ink sm:p-8">
+							<dt>{t.safe.after}</dt>
+							<dd class="mt-3 font-mono text-lg font-semibold sm:text-xl">db:5432</dd>
+						</div>
+					</dl>
+					<dl class="mt-12 grid gap-8 md:grid-cols-3 md:gap-12">
+						{t.safe.facts.map(([name, text]) => (
+							<div>
+								<dt class="font-display text-2xl leading-tight font-bold text-balance">{name}</dt>
+								<dd class="mt-2 text-pretty">{text}</dd>
+							</div>
+						))}
+					</dl>
+				</div>
+			</section>
+
+			<section class:list={[width, 'pt-20 pb-12 sm:pt-28']}>
+				<h2 class="font-display text-6xl leading-[0.95] font-extrabold tracking-[-0.03em] text-balance sm:text-8xl">{t.end.title}</h2>
+				<div class="mt-10"><Install locale={locale} /></div>
+				<a href={script} class:list={[link, 'mt-2']}>{t.end.script}</a>
+			</section>
+		</main>
+
+		<footer class:list={[width, 'flex flex-wrap items-center justify-between gap-x-8 gap-y-2 pb-10 text-base']}>
+			<p>{t.end.license}</p>
+			<a href={repository} class={link}>{t.end.source}</a>
+		</footer>
+	</div>
+</Page>

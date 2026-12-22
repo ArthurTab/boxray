@@ -1,3 +1,4 @@
 frontend/dist/** linguist-generated -diff
 frontend/pnpm-lock.yaml linguist-generated -diff
+website/pnpm-lock.yaml linguist-generated -diff
 frontend/src/client/generated/** linguist-generated

@@ -1,0 +1,179 @@
+---
+// A closed server, and what boxray sees inside. The data is that of examples/homelab.json, shortened.
+import { messages, type Locale } from '../i18n'
+
+interface Props {
+	locale: Locale
+	/** Drawn upright, for narrow screens. */
+	compact?: boolean
+	class?: string
+}
+
+interface Node {
+	x: number
+	y: number
+	w: number
+	name: string
+	port?: string
+	open?: boolean
+	failing?: boolean
+}
+
+const { locale, compact = false, class: className } = Astro.props
+const t = messages[locale].xray
+
+const height = 48
+const size = compact ? { w: 400, h: 500 } : { w: 1200, h: 440 }
+const reveal = compact ? 90 : 71
+
+const proxy = compact ? { x: 14, y: 120, w: 146 } : { x: 36, y: 86, w: 220 }
+const sites = ['cloud', 'photos', 'shop', 'api.shop'].map((s) => (compact ? s : `${s}.example.com`))
+const siteY = (i: number) => proxy.y + 78 + i * 46
+
+const groups = compact
+	? [
+			{ x: 206, y: 14, w: 180, h: 148, name: 'cloud' },
+			{ x: 206, y: 176, w: 180, h: 148, name: 'photos' },
+			{ x: 206, y: 338, w: 180, h: 148, name: 'shop' },
+		]
+	: [
+			{ x: 336, y: 24, w: 470, h: 100, name: 'cloud' },
+			{ x: 336, y: 142, w: 470, h: 100, name: 'photos' },
+			{ x: 336, y: 260, w: 470, h: 156, name: 'shop' },
+			{ x: 888, y: 142, w: 276, h: 156, name: t.services },
+		]
+
+const nodes: Record<string, Node> = compact
+	? {
+			nextcloud: { x: 218, y: 44, w: 156, name: 'nextcloud' },
+			mariadb: { x: 218, y: 102, w: 156, name: 'mariadb' },
+			immich: { x: 218, y: 206, w: 156, name: 'immich' },
+			postgres: { x: 218, y: 264, w: 156, name: 'postgres' },
+			web: { x: 218, y: 368, w: 156, name: 'web' },
+			api: { x: 218, y: 426, w: 156, name: 'api' },
+		}
+	: {
+			nextcloud: { x: 352, y: 62, w: 190, name: 'nextcloud', port: '8081' },
+			mariadb: { x: 600, y: 62, w: 190, name: 'mariadb' },
+			immich: { x: 352, y: 180, w: 190, name: 'immich', port: '2283' },
+			postgres: { x: 600, y: 180, w: 190, name: 'postgres' },
+			web: { x: 352, y: 298, w: 190, name: 'web', port: '8080' },
+			api: { x: 352, y: 354, w: 190, name: 'api', port: '3000' },
+			db: { x: 600, y: 354, w: 190, name: 'db' },
+			ssh: { x: 904, y: 180, w: 244, name: 'ssh', port: '22', open: true },
+			bot: { x: 904, y: 236, w: 244, name: 'old-bot', port: t.failing, failing: true },
+		}
+
+/** A line with rounded corners, that turns at x = turn. */
+function wire(x1: number, y1: number, x2: number, y2: number, turn: number) {
+	if (y1 === y2) return `M${x1} ${y1}H${x2}`
+	const down = Math.sign(y2 - y1)
+	const r = Math.min(10, Math.abs(y2 - y1) / 2)
+	return `M${x1} ${y1}H${turn - r}q${r} 0 ${r} ${r * down}V${y2 - r * down}q0 ${r * down} ${r} ${r * down}H${x2}`
+}
+
+const middle = (n: Node) => n.y + height / 2
+const edge = proxy.x + proxy.w
+const targets = [nodes.nextcloud, nodes.immich, nodes.web, nodes.api]
+const wires = targets.map((n, i) => {
+	const lanes = compact ? [184, 184, 192, 176] : [300, 300, 312, 288]
+	return wire(edge, siteY(i), n.x, middle(n), lanes[i])
+})
+const beside = compact
+	? []
+	: [
+			[nodes.nextcloud, nodes.mariadb],
+			[nodes.immich, nodes.postgres],
+			[nodes.api, nodes.db],
+		]
+wires.push(...beside.map(([a, b]) => wire(a.x + a.w, middle(a), b.x, middle(b), 0)))
+if (compact) {
+	wires.push(`M296 92V102`, `M296 254V264`, `M296 416V426`)
+}
+
+const units = [0, 1, 2].map((i) => ({ y: 12 + (i * (size.h - 12)) / 3, h: (size.h - 48) / 3 }))
+const vents = Array.from({ length: compact ? 7 : 22 }, (_, i) => i)
+---
+
+<div
+	data-xray
+	class:list={['relative animate-reveal overflow-hidden rounded-2xl bg-sand select-none has-focus-visible:outline-3 has-focus-visible:outline-offset-4 has-focus-visible:outline-ink motion-reduce:animate-none', className]}
+	style={`--reveal: ${reveal}; aspect-ratio: ${size.w} / ${size.h}`}
+>
+	<svg viewBox={`0 0 ${size.w} ${size.h}`} role="img" aria-label={compact ? t.alt : `${t.alt} ${t.altServices}`} class="absolute inset-0 size-full fill-ink font-sans text-[15px]">
+		{groups.map((g) => (
+			<g>
+				<rect x={g.x} y={g.y} width={g.w} height={g.h} rx="14" class="fill-slate/8 stroke-slate/30" />
+				<text x={g.x + 16} y={g.y + 23} class="text-[14px] font-semibold">{g.name}</text>
+			</g>
+		))}
+		{wires.map((d) => <path d={d} class="fill-none stroke-slate stroke-2" />)}
+		<rect x={proxy.x} y={proxy.y} width={proxy.w} height="256" rx="12" class="fill-white stroke-slate/30" />
+		<text x={proxy.x + 16} y={proxy.y + 33} class="text-[17px] font-semibold">caddy</text>
+		<rect x={edge - 60} y={proxy.y + 15} width="46" height="26" rx="13" class="fill-flame" />
+		<text x={edge - 37} y={proxy.y + 33} text-anchor="middle" class="font-semibold">443</text>
+		<path d={`M${proxy.x} ${proxy.y + 54}h${proxy.w}`} class="stroke-slate/20" />
+		{sites.map((s, i) => <text x={edge - 14} y={siteY(i) + 5} text-anchor="end">{s}</text>)}
+		{Object.values(nodes).map((n) => (
+			<g>
+				<rect x={n.x} y={n.y} width={n.w} height={height} rx="10" class:list={['fill-white', n.failing ? 'stroke-flame stroke-[2.5]' : 'stroke-slate/30']} />
+				<text x={n.x + 16} y={n.y + 30} class="text-[16px] font-semibold">{n.name}</text>
+				{n.open && <rect x={n.x + n.w - 52} y={n.y + 11} width="38" height="26" rx="13" class="fill-flame" />}
+				{n.port && (
+					<text x={n.x + n.w - (n.open ? 33 : 16)} y={n.y + 30} text-anchor={n.open ? 'middle' : 'end'} class:list={[(n.open || n.failing) && 'font-semibold']}>{n.port}</text>
+				)}
+			</g>
+		))}
+	</svg>
+
+	<svg
+		viewBox={`0 0 ${size.w} ${size.h}`}
+		aria-hidden="true"
+		class="absolute inset-0 size-full bg-slate [clip-path:inset(0_0_0_calc(var(--reveal)*1%))]"
+	>
+		{units.map((u, n) => (
+			<g>
+				<rect x="12" y={u.y} width={size.w - 24} height={u.h} rx="8" class="fill-ink/45 stroke-sand/20" />
+				{[34, size.w - 34].map((x) => <circle cx={x} cy={u.y + u.h / 2} r="6" class="fill-slate stroke-sand/35" />)}
+				{(compact ? [0, 1] : [0, 1, 2, 3]).map((i) => (
+					<g>
+						<rect x={62 + i * (compact ? 66 : 104)} y={u.y + 18} width={compact ? 56 : 92} height={u.h - 36} rx="5" class="fill-slate stroke-sand/25" />
+						<path d={`M${74 + i * (compact ? 66 : 104)} ${u.y + u.h - 34}h${compact ? 32 : 68}`} class="stroke-sand/35 stroke-4 [stroke-linecap:round]" />
+					</g>
+				))}
+				{vents.map((i) => (
+					<path d={`M${(compact ? 214 : 520) + i * (compact ? 18 : 24)} ${u.y + 26}v${u.h - 52}`} class="stroke-slate stroke-[9] [stroke-linecap:round]" />
+				))}
+				{[0, 1].map((i) => (
+					<circle cx={size.w - (compact ? 56 : 76) } cy={u.y + u.h / 2 - 12 + i * 24} r="5" class={n === 1 && i === 1 ? 'fill-flame' : 'fill-sand/70'} />
+				))}
+			</g>
+		))}
+	</svg>
+
+	<div class="pointer-events-none absolute inset-y-0 left-[calc(var(--reveal)*1%)] w-1 -translate-x-1/2 bg-flame">
+		<svg viewBox="0 0 48 48" aria-hidden="true" class="absolute top-1/2 left-1/2 size-12 -translate-1/2 fill-none stroke-ink stroke-3 [stroke-linecap:round] [stroke-linejoin:round]">
+			<circle cx="24" cy="24" r="23" class="fill-flame stroke-none" />
+			<path d="M19 17l-7 7 7 7M29 17l7 7-7 7" />
+		</svg>
+	</div>
+
+	<input
+		type="range"
+		min="0"
+		max="100"
+		value={reveal}
+		aria-label={t.slider}
+		class="absolute inset-0 size-full cursor-ew-resize touch-pan-y opacity-0"
+	/>
+</div>
+
+<script>
+	for (const box of document.querySelectorAll<HTMLElement>('[data-xray]')) {
+		const input = box.querySelector('input')!
+		input.addEventListener('input', () => {
+			box.style.animation = 'none'
+			box.style.setProperty('--reveal', input.value)
+		})
+	}
+</script>

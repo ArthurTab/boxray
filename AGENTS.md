@@ -19,6 +19,7 @@ go test ./internal/collectors/proxy/caddy -run TestCollect
 go test -race ./...
 golangci-lint run
 cd frontend && pnpm lint && pnpm typecheck && pnpm test:unit && pnpm build # after a change there; commit dist too
+cd website && pnpm typecheck && pnpm build # after a change there, or in docs/images
 ```
 
 ## Always
