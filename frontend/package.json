@@ -2,6 +2,7 @@
   "name": "boxray-frontend",
   "description": "The page that boxray ui shows.",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "packageManager": "pnpm@10.28.2",
   "engines": {

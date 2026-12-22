@@ -7,6 +7,7 @@
 
 [![Build status](https://github.com/ArthurTab/boxray/actions/workflows/ci.yml/badge.svg)](https://github.com/ArthurTab/boxray/actions/workflows/ci.yml)
 [![Go version](https://img.shields.io/github/go-mod/go-version/ArthurTab/boxray)](go.mod)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 # boxray
 
@@ -25,6 +26,7 @@ boxray scans a Linux machine, finds its services, containers, ports, sites and s
 - [Docs](#docs)
 - [Security reports](#security-reports)
 - [Contributing](#contributing)
+- [License](#license)
 
 ## Features
 
@@ -128,3 +130,9 @@ Bug reports, ideas and pull requests are welcome. Before you start:
 go test ./...
 cd frontend && pnpm install && pnpm lint && pnpm typecheck && pnpm test:unit
 ```
+
+## License
+
+boxray is licensed under [MIT](LICENSE).
+
+The page of `boxray ui` includes other open source software under its own licenses, among them [ELK](https://github.com/kieler/elkjs) (EPL-2.0) and the typeface Instrument Sans (OFL-1.1). The main ones are listed at the top of [`frontend/index.html`](frontend/index.html). Logos belong to their owners.
