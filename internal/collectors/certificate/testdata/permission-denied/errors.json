@@ -1,0 +1,4 @@
+{
+  "/etc/letsencrypt/live": "permission",
+  "/etc/passwd": "not_exist"
+}

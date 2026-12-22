@@ -1,0 +1,11 @@
+{
+  "status": "partial",
+  "facts": null,
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "permission_denied",
+      "Message": "the certificates of certbot are only readable by root; run with --sudo"
+    }
+  ]
+}

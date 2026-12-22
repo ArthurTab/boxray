@@ -6,6 +6,7 @@ import (
 	"github.com/ArthurTab/boxray/internal/collectors/apache"
 	"github.com/ArthurTab/boxray/internal/collectors/backup"
 	"github.com/ArthurTab/boxray/internal/collectors/caddy"
+	"github.com/ArthurTab/boxray/internal/collectors/certificate"
 	"github.com/ArthurTab/boxray/internal/collectors/cloudflared"
 	"github.com/ArthurTab/boxray/internal/collectors/coolify"
 	"github.com/ArthurTab/boxray/internal/collectors/cron"
@@ -70,5 +71,6 @@ func All() []collector.Collector {
 		wireguard.New(),
 		sshd.New(),
 		share.New(),
+		certificate.New(),
 	}
 }

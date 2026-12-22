@@ -392,6 +392,7 @@ Order has no effect on the result.
 | `wireguard` | Service | Interfaces, `wg show all peers` | Interfaces called `wg…`, or of a `wg-quick` unit. The command only runs when there is one: it would load the kernel module. Interfaces inside containers, as with wg-easy, are missed. |
 | `sshd` | Service | `sshd_config`, following `Include` | `sshd -T` is not used, as it reads the private keys. Options given as arguments and `Match` blocks are not applied; a diagnostic tells about the latter. Nothing when systemd starts the server on demand and nobody is connected. |
 | `share` | Service | `/etc/exports`, `/etc/samba/smb.conf` | Names only, not who may use them. Files that `smb.conf` includes are not read. |
+| `certificate` | Service | Certificates of certbot and acme.sh | Also in the containers of Nginx Proxy Manager and SWAG. What Caddy and Traefik obtain themselves is not read, as they renew it. Keys are never opened. |
 | `ufw` | Service | `/etc/ufw`, `/etc/default/ufw` | Rules are only readable by root. What the files say, not what the kernel loaded: `before.init`, bans of fail2ban and `dockerd --iptables=false` are missed. In `before.rules` and `after.rules`, stock lines and simple rules are understood; any other makes the firewall `Incomplete`, as do another active firewall and a `ufw.service` that is not started. Comments are free text and dropped. |
 
 When a value cannot be resolved statically (an nginx variable, a regex host), emit what is certain and add an `unresolved_value` diagnostic. Never guess.

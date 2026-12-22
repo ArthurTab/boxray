@@ -1,0 +1,26 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Certificate": {
+        "Names": [
+          "app.example.com",
+          "*.example.com"
+        ],
+        "NotAfter": "2126-11-28T13:59:22Z",
+        "Tool": "certbot"
+      }
+    },
+    {
+      "Certificate": {
+        "Names": [
+          "app.example.com",
+          "*.example.com"
+        ],
+        "NotAfter": "2126-11-28T13:59:22Z",
+        "Tool": "acme.sh"
+      }
+    }
+  ],
+  "diagnostics": null
+}

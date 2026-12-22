@@ -1,0 +1,10 @@
+[
+  {
+    "Process": {
+      "PID": 1,
+      "PPID": 1,
+      "User": "root",
+      "Name": "systemd"
+    }
+  }
+]

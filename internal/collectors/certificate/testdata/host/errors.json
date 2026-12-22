@@ -1,0 +1,4 @@
+{
+  "/home/alice/.acme.sh": "not_exist",
+  "/root/.acme.sh/failed.example.com/failed.example.com.cer": "not_exist"
+}
