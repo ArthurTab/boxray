@@ -1,0 +1,4 @@
+http:
+  routers:
+   - BOXRAY_TEST_SECRET
+  services: [

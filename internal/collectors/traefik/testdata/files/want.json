@@ -1,0 +1,105 @@
+{
+  "status": "partial",
+  "facts": [
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "traefik.service"
+        },
+        "Hosts": [
+          "app.example.com"
+        ],
+        "Path": "/api",
+        "Upstreams": [
+          {
+            "Host": "192.168.1.20",
+            "Port": 3000,
+            "Vantage": ""
+          }
+        ],
+        "Through": ""
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "traefik.service"
+        },
+        "Hosts": [
+          "canary.example.com"
+        ],
+        "Path": "",
+        "Upstreams": [
+          {
+            "Host": "192.168.1.20",
+            "Port": 3000,
+            "Vantage": ""
+          },
+          {
+            "Host": "192.168.1.21",
+            "Port": 3000,
+            "Vantage": ""
+          }
+        ],
+        "Through": ""
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "traefik.service"
+        },
+        "Hosts": [
+          "traefik.example.com"
+        ],
+        "Path": "",
+        "Upstreams": null,
+        "Through": ""
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "traefik.service"
+        },
+        "Hosts": [
+          "lost.example.com"
+        ],
+        "Path": "",
+        "Upstreams": [],
+        "Through": ""
+      }
+    },
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "traefik.service"
+        },
+        "Hosts": [
+          "db.example.com"
+        ],
+        "Path": "",
+        "Upstreams": [
+          {
+            "Host": "192.168.1.22",
+            "Port": 5432,
+            "Vantage": ""
+          }
+        ],
+        "Through": ""
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "unresolved_value",
+      "Message": "traefik in traefik.service: 1 hosts or upstreams depend on values known only at run time"
+    }
+  ]
+}

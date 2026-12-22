@@ -1,3 +1,5 @@
 {
-  "/etc/traefik/traefik.yml": "permission"
+  "/etc/traefik/traefik.yml": "permission",
+  "/etc/traefik/traefik.yaml": "permission",
+  "/etc/traefik/traefik.toml": "permission"
 }

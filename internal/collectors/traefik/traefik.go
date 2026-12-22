@@ -1,5 +1,5 @@
-// Package traefik reads the routes of the Traefik proxy, from its API or from the
-// labels of containers.
+// Package traefik reads the routes of the Traefik proxy, from its API, or from
+// its files and the labels of containers.
 package traefik
 
 import (
@@ -149,22 +149,29 @@ func addAPI(p *collector.Proxy, routers []apiRouter, services []apiService) {
 	}
 }
 
-// readLabels reads the labels of containers, as Traefik does. What its own
+// readLabels reads files of routes and the labels of containers, as Traefik does. What its own
 // configuration says is not known: that it ignores containers without
 // traefik.enable, for example.
 func readLabels(ctx context.Context, in collector.Input, p *collector.Proxy, several bool) error {
-	for _, name := range []string{"/etc/traefik/traefik.yml", "/etc/traefik/traefik.yaml", "/etc/traefik/traefik.toml"} {
-		_, err := p.Instance.FS.ReadFile(ctx, name)
-		if ctx.Err() != nil {
-			return ctx.Err()
+	fromFiles, err := readFiles(ctx, p)
+	if err != nil {
+		return err
+	}
+	finish := func(labels lookup) error {
+		fromFiles.addRoutes(p, labels)
+		if fromFiles.bad {
+			return errSyntax
 		}
-		if err == nil || errors.Is(err, fs.ErrPermission) {
-			p.Warn("its API is not available, so routes defined in files are not known")
-			break
+		if len(p.Routes()) == 0 {
+			return fs.ErrNotExist
 		}
+		return nil
 	}
 	if several {
 		p.Warn("several Traefik run without an available API: which one uses the labels of containers is not known")
+		if err := finish(func(string) ([]fact.Endpoint, bool) { return nil, false }); !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
 		return nil
 	}
 
@@ -181,11 +188,7 @@ func readLabels(ctx context.Context, in collector.Input, p *collector.Proxy, sev
 	containers = slices.DeleteFunc(containers, func(c fact.Container) bool {
 		return runtime != "" && c.Runtime != runtime || strings.EqualFold(c.Labels["traefik.enable"], "false")
 	})
-	addLabels(p, containers)
-	if len(p.Routes()) == 0 {
-		return fs.ErrNotExist
-	}
-	return nil
+	return finish(addLabels(p, containers, &fromFiles))
 }
 
 // labelled is what the labels of one container say.
@@ -220,7 +223,8 @@ func parseLabels(c fact.Container) labelled {
 	return l
 }
 
-func addLabels(p *collector.Proxy, containers []fact.Container) {
+// addLabels returns the services that the labels define, for routers in files.
+func addLabels(p *collector.Proxy, containers []fact.Container, fromFiles *files) lookup {
 	var all []labelled
 	services := map[string][]fact.Endpoint{} // all replicas together
 	for _, c := range containers {
@@ -236,6 +240,11 @@ func addLabels(p *collector.Proxy, containers []fact.Container) {
 				services[name] = append(services[name], e)
 			}
 		}
+	}
+
+	find := func(name string) ([]fact.Endpoint, bool) {
+		servers, ok := services[name]
+		return slices.Clone(servers), ok
 	}
 
 	type router struct {
@@ -274,8 +283,15 @@ func addLabels(p *collector.Proxy, containers []fact.Container) {
 			switch {
 			case provider == "internal":
 				r.upstreams = nil
+			case provider == "file":
+				// The original, as names in files keep their case.
+				if servers, ok := fromFiles.find(p, protocol, labels["service"], find, 0); ok {
+					r.upstreams = servers
+				} else {
+					p.Unresolved()
+				}
 			case provider != "" && provider != "docker" && provider != "swarm":
-				p.Unresolved() // a file, for example
+				p.Unresolved()
 			case service != "":
 				if found, ok := services[protocol+"/"+service]; ok {
 					r.upstreams = append([]fact.Endpoint{}, found...)
@@ -303,6 +319,7 @@ func addLabels(p *collector.Proxy, containers []fact.Container) {
 			p.Add(fact.Route{Hosts: hosts, Path: path, Upstreams: slices.Clone(routers[name].upstreams)})
 		}
 	}
+	return find
 }
 
 // endpoint returns where Traefik reaches a container. Without a port in its

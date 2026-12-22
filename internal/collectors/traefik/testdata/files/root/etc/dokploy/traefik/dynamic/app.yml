@@ -1,0 +1,44 @@
+http:
+  routers:
+    app-router-1:
+      rule: Host(`app.example.com`) && PathPrefix(`/api`)
+      service: app-service-1
+      middlewares: [auth]
+      entryPoints:
+        - websecure
+      tls:
+        certResolver: letsencrypt
+    dashboard:
+      rule: Host(`traefik.example.com`)
+      service: api@internal
+    canary:
+      rule: Host(`canary.example.com`)
+      service: canary
+    lost:
+      rule: Host(`lost.example.com`)
+      service: nowhere
+  services:
+    app-service-1:
+      loadBalancer:
+        servers:
+          - url: http://alice:BOXRAY_TEST_SECRET@192.168.1.20:3000
+        passHostHeader: true
+    canary:
+      weighted:
+        services:
+          - name: app-service-1
+            weight: 3
+          - name: next
+            weight: 1
+    next:
+      loadBalancer:
+        servers:
+          - url: http://192.168.1.21:3000
+    loop:
+      weighted:
+        services: [{name: loop}, {name: loop}]
+  middlewares:
+    auth:
+      basicAuth:
+        users:
+          - "alice:BOXRAY_TEST_SECRET"

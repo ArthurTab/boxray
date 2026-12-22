@@ -1,0 +1,11 @@
+entryPoints:
+  websecure:
+    address: ":443"
+providers:
+  file:
+    directory: /etc/dokploy/traefik/dynamic
+    watch: true
+certificatesResolvers:
+  letsencrypt:
+    acme:
+      email: BOXRAY_TEST_SECRET@example.com

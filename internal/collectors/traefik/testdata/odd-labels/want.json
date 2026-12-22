@@ -173,11 +173,6 @@
     {
       "Level": "warning",
       "Code": "unresolved_value",
-      "Message": "traefik in traefik.service: its API is not available, so routes defined in files are not known"
-    },
-    {
-      "Level": "warning",
-      "Code": "unresolved_value",
       "Message": "traefik in traefik.service: 11 containers have routes but no label traefik.enable: Traefik ignores them if exposedByDefault is off"
     },
     {

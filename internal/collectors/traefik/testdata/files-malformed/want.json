@@ -1,0 +1,16 @@
+{
+  "status": "partial",
+  "facts": null,
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "parse_error",
+      "Message": "traefik in traefik.service: its configuration was not fully understood"
+    },
+    {
+      "Level": "warning",
+      "Code": "unresolved_value",
+      "Message": "traefik in traefik.service: its API is not available, so the routes that it gets from another program over HTTP are not known"
+    }
+  ]
+}

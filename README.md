@@ -104,7 +104,7 @@ The details are in [the security notes](.agents/docs/security.md).
 
 - One machine at a time, and Linux only for the machine that is scanned.
 - UFW is the only firewall that boxray reads, from its files and with `--sudo`. What a router or a hosting provider lets through is not known.
-- Routes that Traefik reads from files are only found when its API is enabled. Those in container labels always are.
+- Traefik files that are templates, and routes that it gets from another program, are only known when its API is enabled.
 - Containers of a rootless Docker or Podman are not listed.
 
 ## Docs

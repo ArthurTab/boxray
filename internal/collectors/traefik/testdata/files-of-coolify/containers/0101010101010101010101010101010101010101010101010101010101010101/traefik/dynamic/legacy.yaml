@@ -1,0 +1,10 @@
+http:
+  routers:
+    web:
+      rule: Host(`web.example.com`)
+      service: web@docker
+  services:
+    Legacy:
+      loadBalancer:
+        servers:
+          - url: http://host.docker.internal:8000

@@ -1,0 +1,4 @@
+[providers.file]
+filename = "/etc/traefik/routes.yml"
+[providers.http]
+endpoint = "https://alice:BOXRAY_TEST_SECRET@example.com"

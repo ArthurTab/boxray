@@ -1,0 +1,21 @@
+[
+  {
+    "Process": {
+      "PID": 20,
+      "PPID": 1,
+      "User": "root",
+      "Name": "traefik",
+      "Unit": "traefik.service"
+    }
+  },
+  {
+    "Listener": {
+      "Endpoint": {
+        "Host": "0.0.0.0",
+        "Port": 443
+      },
+      "Protocol": "tcp",
+      "PID": 20
+    }
+  }
+]

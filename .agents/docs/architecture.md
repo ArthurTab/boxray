@@ -34,7 +34,7 @@ There are exactly two phases. Within a phase, collectors run concurrently and ca
 | `internal/host` | `Host` interface, local and SSH implementations, command policy | standard library |
 | `internal/host/hosttest` | Fake `Host` backed by fixtures | `host` |
 | `internal/fact` | Fact types | standard library |
-| `internal/collector` | `Collector` interface, runner, `CgroupOwner`, `Instances`, `CollectProxies`, `InspectContainers` and `Dependencies` helpers | `host`, `fact` |
+| `internal/collector` | `Collector` interface, runner, `CgroupOwner`, `Instances`, `CollectProxies`, `InspectContainers`, `Dependencies` and `Decode` helpers | `host`, `fact` |
 | `internal/collector/collectortest` | Runs a collector against its fixtures | `collector`, `fact`, `hosttest` |
 | `internal/collectors/<name>` | One package per technology | `collector`, `host`, `fact` |
 | `internal/collectors` | The registry: `All()` | every collector |
@@ -62,6 +62,8 @@ A collector never imports another collector, `graph` or `report`. `graph` never 
 **The page is one file, and it is committed.** `frontend/` builds `frontend/dist/index.html`, with its script, style and font inside, and `frontend/embed.go` embeds it. `go build` and `go install` therefore never need Node, and the same file works when it is opened from a disk or put on any web server. CI builds it again and fails if it differs.
 
 **Partial results are normal.** Missing permissions and unreadable files are expected. They appear in the output as diagnostics so that a reader can tell "nothing there" from "could not look".
+
+**Two parsers from outside.** `go.yaml.in/yaml/v3` and `github.com/BurntSushi/toml` read the files of Traefik, Envoy and frp. Both are pure Go without dependencies, and writing them again would be thousands of lines. Only `collector.Decode` may call them: it limits what a hostile file can do, and never returns their errors, which quote the file.
 
 ## When to revisit
 
