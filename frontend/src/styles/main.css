@@ -1,4 +1,5 @@
-@import "tailwindcss";
+/* Only src/: reading the page built before would make each build depend on the last. */
+@import "tailwindcss" source("../");
 @import "tw-animate-css";
 
 /* The theme of shadcn-vue (neutral). It follows the system, there is no switch. */

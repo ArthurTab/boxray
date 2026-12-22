@@ -21,7 +21,7 @@ importers:
         specifier: 0.7.1
         version: 0.7.1
       cn:
-        specifier: ^0.5.2
+        specifier: 0.5.2
         version: 0.5.2
       elkjs:
         specifier: 0.12.2
