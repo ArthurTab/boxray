@@ -1,39 +1,29 @@
-/* An X-ray: the pictures of what is connected are on blue film, the lists are on
-   the lightbox behind it. What holds data is dense, so it shows as solid. */
 :root {
-  --lightbox: #e9f0f3;
-  --sheet: #f8fbfc;
-  --ink: #0e2736;
-  --faded: #47616f;
-  --film: #11344b;
-  --film-line: #7fb0c9;
-  --bone: #e3f1f7;
-  --marker: #b93a08;
-  color-scheme: light;
-  font: 400 1.0625rem/1.45 "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
+  color-scheme: light dark;
+  --back: light-dark(#f4f5f7, #15171c);
+  --dot: light-dark(#d9dce2, #282c34);
+  --card: light-dark(#ffffff, #21242b);
+  --edge: light-dark(#d3d7de, #3a3f4a);
+  --ink: light-dark(#1b1f27, #eceef2);
+  --faded: light-dark(#5c6471, #a0a7b4);
+  --open: light-dark(#b34700, #ffa860);
+  --bad: light-dark(#c4232f, #ff7f86);
+  font: 400 1rem/1.45 "Instrument Sans Variable", system-ui, sans-serif;
   color: var(--ink);
-  background: var(--lightbox);
+  background: var(--back);
 }
 * { box-sizing: border-box; }
 body { margin: 0; }
 h1, h2, h3, p, ul, dl, dd { margin: 0; padding: 0; }
 ul { list-style: none; }
-h1, h2, h3, strong { font-weight: 600; }
-h2 { font-size: 1.375rem; line-height: 1.2; }
-button, input { font: inherit; color: inherit; }
-button { cursor: pointer; }
+h1, h2, h3 { font-weight: 600; line-height: 1.2; }
+button { font: inherit; color: inherit; cursor: pointer; }
 a { color: inherit; }
+:focus-visible { outline: 3px solid #3b82f6; outline-offset: 2px; }
+
+.button { padding: 0.4rem 0.8rem; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+.button:hover { border-color: var(--faded); }
+.text { padding: 0; border: 0; background: none; text-align: start; font-weight: 600; overflow-wrap: anywhere; }
+.text:hover { text-decoration: underline; }
+.note { color: var(--faded); }
 code { font: 0.9em ui-monospace, monospace; overflow-wrap: anywhere; }
-:focus-visible { outline: 3px solid #e58a1f; outline-offset: 2px; }
-
-.plain { padding: 0; border: 0; background: none; text-align: start; text-decoration: underline; text-decoration-color: rgb(14 39 54 / 0.35); text-underline-offset: 0.2em; overflow-wrap: anywhere; }
-.plain:hover { text-decoration-color: currentColor; }
-.note { max-width: 78ch; color: var(--faded); }
-.film { background: var(--film); color: var(--bone); border-radius: 14px; }
-
-/* A thing on the film */
-.bone { padding: 0.25rem 0.75rem; border: 1px solid rgb(227 241 247 / 0.45); border-radius: 999px; background: rgb(227 241 247 / 0.13); color: var(--bone); text-align: start; }
-.bone:hover { background: rgb(227 241 247 / 0.28); }
-.bone.dense { background: var(--bone); color: var(--ink); }
-.bone.dense:hover { background: #fff; }
-.bone.broken { border: 2px solid #ffab7d; }

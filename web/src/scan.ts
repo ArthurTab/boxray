@@ -80,90 +80,14 @@ export function parse(text: string): Scan {
   };
 }
 
-// Sites
-
-export interface Step {
-  node: Node;
-  edge: Edge;
-  next: Step[];
-}
-
-export interface Site {
-  domains: Node[];
-  steps: Step[]; // the proxies that serve it
-}
-
-/** The domains, each with its way through the machine. Those that share one are together. */
-export function sites(scan: Scan): Site[] {
-  const found = new Map<string, Site>();
-  for (const domain of scan.nodes.values()) {
-    if (domain.kind !== "domain") continue;
-    const steps = follow(scan, domain);
-    const answered = steps.every((s) => s.next.length === 0);
-    const key = answered ? domain.id : JSON.stringify(steps, (k, v) => (k === "edge" ? undefined : k === "node" ? v.id : v));
-    const site = found.get(key);
-    if (site) site.domains.push(domain);
-    else found.set(key, { domains: [domain], steps });
-  }
-  const length = (s: Site) => (s.steps.some((p) => p.next.length > 0) ? 0 : 1);
-  return [...found.values()].sort((a, b) => length(a) - length(b));
-}
-
-function follow(scan: Scan, domain: Node): Step[] {
-  const expanded = new Set<string>(); // each node once: loops end, and shared parts stay small
-  const step = (edge: Edge, first: boolean): Step => {
-    const node = scan.nodes.get(edge.to)!;
-    if (expanded.has(node.id)) return { node, edge, next: [] };
-    expanded.add(node.id);
-    let out = scan.out.get(node.id) ?? [];
-    const own = out.filter((e) => e.kind === "routes_to" && e.domains.includes(domain.name));
-    // A first proxy serves many sites. One behind it often names none.
-    if (first) out = own;
-    else if (own.length > 0) out = out.filter((e) => e.kind !== "routes_to" || own.includes(e));
-    return { node, edge, next: out.map((e) => step(e, false)) };
-  };
-  return (scan.out.get(domain.id) ?? []).map((e) => step(e, true));
-}
-
 // Ports
 
 export type Reach = "network" | "address" | "machine";
-
-export interface Port {
-  port: number;
-  protocol: string;
-  addresses: string[];
-  reach: Reach;
-  node: Node;
-}
-
-const reaches: Reach[] = ["network", "address", "machine"];
 
 export function reach(address: string): Reach {
   const a = address.replace(/^::ffff:/i, "").replace(/%.*$/, "");
   if (a === "*" || a === "0.0.0.0" || a === "::" || a === "") return "network";
   return a === "::1" || a.startsWith("127.") ? "machine" : "address";
-}
-
-/** The ports in use, the most reachable first. */
-export function ports(scan: Scan): Port[] {
-  const found = new Map<string, Port>();
-  for (const node of scan.nodes.values()) {
-    for (const l of node.listens) {
-      const key = `${l.port}/${l.protocol}/${node.id}`;
-      const r = reach(l.address);
-      const p = found.get(key);
-      if (!p) {
-        found.set(key, { port: l.port, protocol: l.protocol, addresses: [l.address], reach: r, node });
-      } else {
-        p.addresses.push(l.address);
-        if (reaches.indexOf(r) < reaches.indexOf(p.reach)) p.reach = r;
-      }
-    }
-  }
-  return [...found.values()].sort(
-    (a, b) => reaches.indexOf(a.reach) - reaches.indexOf(b.reach) || a.port - b.port || a.protocol.localeCompare(b.protocol),
-  );
 }
 
 // Problems
@@ -182,12 +106,17 @@ const broken: Record<string, string> = {
   dead: "is dead and could not be removed.",
 };
 
+/** Says what is wrong with a node, or nothing. */
+export function trouble(node: Node): string | undefined {
+  // "dead" is the normal state of a unit that is stopped.
+  return node.state === "dead" && node.kind !== "container" ? undefined : broken[node.state ?? ""];
+}
+
 export function problems(scan: Scan): Problem[] {
   const found: Problem[] = [];
   for (const node of scan.nodes.values()) {
-    const text = broken[node.state ?? ""];
-    // "dead" is the normal state of a unit that is stopped.
-    if (text && (node.state !== "dead" || node.kind === "container")) found.push({ serious: true, text, node });
+    const text = trouble(node);
+    if (text) found.push({ serious: true, text, node });
   }
   if (scan.scan.elevated === false) {
     found.push({ serious: true, text: "This scan ran without administrator rights, so parts of the machine are missing. Scan again with --ask-sudo-password." });
@@ -197,60 +126,6 @@ export function problems(scan: Scan): Problem[] {
   }
   for (const d of scan.diagnostics) found.push({ serious: d.level !== "info", text: d.message, source: d.collector });
   return found.sort((a, b) => Number(b.serious) - Number(a.serious));
-}
-
-// Map
-
-export interface Placed {
-  node: Node;
-  column: number;
-  row: number;
-}
-
-/** Places the linked nodes in columns, so that links go to the right, loops aside. */
-export function layout(scan: Scan): Map<string, Placed> {
-  const linked = [...scan.nodes.values()].filter((n) => scan.out.has(n.id) || scan.in.has(n.id));
-  const column = new Map<string, number>();
-  const open = new Set<string>();
-  // The longest way to the end, so that databases line up on the right.
-  const order: string[] = [];
-  const visit = (id: string) => {
-    if (column.has(id) || open.has(id)) return;
-    open.add(id);
-    for (const e of scan.out.get(id) ?? []) visit(e.to);
-    open.delete(id);
-    column.set(id, 0);
-    order.push(id);
-  };
-  for (const n of [...linked].sort((a, b) => Number(scan.in.has(a.id)) - Number(scan.in.has(b.id)))) visit(n.id);
-  // order is now reversed: a node comes after those it leads to, loops aside.
-  const rank = new Map(order.map((id, i) => [id, i]));
-  for (const id of order.toReversed()) {
-    for (const e of scan.out.get(id) ?? []) {
-      if (rank.get(e.to)! < rank.get(id)!) column.set(e.to, Math.max(column.get(e.to)!, column.get(id)! + 1));
-    }
-  }
-
-  const columns: string[][] = [];
-  for (const n of linked) (columns[column.get(n.id)!] ??= []).push(n.id);
-  const y = new Map<string, number>();
-  const spread = (ids: string[]) => ids.forEach((id, i) => y.set(id, i - (ids.length - 1) / 2));
-  columns.forEach(spread);
-  // Each node moves toward the middle of its neighbours, which untangles links.
-  for (let i = 0; i < 12; i++) {
-    for (const ids of i % 2 ? columns.toReversed() : columns) {
-      const middle = new Map(
-        ids.map((id) => {
-          const near = [...(scan.in.get(id) ?? []).map((e) => e.from), ...(scan.out.get(id) ?? []).map((e) => e.to)];
-          return [id, near.reduce((sum, n) => sum + y.get(n)!, 0) / near.length];
-        }),
-      );
-      ids.sort((a, b) => middle.get(a)! - middle.get(b)!);
-      spread(ids);
-    }
-  }
-  const top = Math.min(0, ...y.values());
-  return new Map(linked.map((n) => [n.id, { node: n, column: column.get(n.id)!, row: y.get(n.id)! - top }]));
 }
 
 // Words

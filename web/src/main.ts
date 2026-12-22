@@ -1,5 +1,4 @@
-import "@fontsource/barlow-semi-condensed/latin-400.css";
-import "@fontsource/barlow-semi-condensed/latin-600.css";
+import "@fontsource-variable/instrument-sans";
 import { createApp } from "vue";
 import App from "./App.vue";
 import "./style.css";

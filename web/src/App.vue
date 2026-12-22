@@ -1,39 +1,26 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, shallowRef } from "vue";
+import DiagramView from "./DiagramView.vue";
 import Details from "./Details.vue";
-import MapView from "./MapView.vue";
-import PortsView from "./PortsView.vue";
-import ProblemsView from "./ProblemsView.vue";
-import SitesView from "./SitesView.vue";
-import { parse, ports, problems, sites, type Node, type Scan } from "./scan.ts";
+import Rest from "./Rest.vue";
+import { build } from "./diagram.ts";
+import { parse, problems, type Node, type Scan } from "./scan.ts";
 
 const maxSize = 64 << 20; // as in internal/cli/ui.go
 
 const scan = shallowRef<Scan>();
 const selected = shallowRef<Node>();
+const rest = ref(false);
 const error = ref("");
 const waiting = ref(true);
 const over = ref(false);
 const picker = ref<HTMLInputElement>();
 
-const view = ref("sites");
-const readHash = () => (view.value = location.hash.slice(1) || "sites");
-const views = computed(() => {
-  const s = scan.value;
-  if (!s) return [];
-  const serious = problems(s).filter((p) => p.serious).length;
-  return [
-    { id: "sites", name: "Sites", count: sites(s).reduce((n, x) => n + x.domains.length, 0), component: SitesView },
-    { id: "ports", name: "Ports", count: ports(s).length, component: PortsView },
-    { id: "map", name: "Map", component: MapView },
-    { id: "problems", name: "Problems", count: serious, component: ProblemsView },
-  ];
-});
-const current = computed(() => views.value.find((v) => v.id === view.value) ?? views.value[0]);
-
+const diagram = computed(() => scan.value && build(scan.value));
+const serious = computed(() => (scan.value ? problems(scan.value).filter((p) => p.serious).length : 0));
 const when = computed(() => {
   const d = new Date(scan.value?.scan.started_at ?? "");
-  return isNaN(d.getTime()) ? "" : new Intl.DateTimeFormat(undefined, { dateStyle: "long", timeStyle: "short" }).format(d);
+  return isNaN(d.getTime()) ? "" : new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(d);
 });
 
 function show(text: string) {
@@ -55,8 +42,6 @@ async function open(file?: File) {
 }
 
 onMounted(async () => {
-  readHash();
-  addEventListener("hashchange", readHash);
   try {
     // Only boxray ui answers this. Elsewhere, a file is dropped on the page.
     const r = await fetch("scan.json");
@@ -72,49 +57,41 @@ onMounted(async () => {
   <div class="page" :class="{ over }" @dragover.prevent="over = true" @dragleave.self="over = false" @drop.prevent="open($event.dataTransfer?.files[0])">
     <input ref="picker" type="file" accept=".json,application/json" hidden @change="open(picker?.files?.[0]); picker!.value = ''" />
 
-    <template v-if="scan && current">
+    <template v-if="scan && diagram">
       <header>
-        <div>
-          <h1>{{ scan.host.name }}</h1>
-          <p class="note">{{ [scan.host.os, scan.host.arch, when && `scanned on ${when}`].filter(Boolean).join(", ") }}</p>
-        </div>
-        <button class="open" @click="picker?.click()">Open another scan</button>
+        <h1>{{ scan.host.name }}</h1>
+        <p class="note">{{ when }}</p>
+        <span class="space" />
+        <button class="button" @click="rest = true">
+          <template v-if="serious"><strong class="bad">{{ serious }} to look at</strong>, </template>{{ diagram.hidden.length }} not drawn
+        </button>
+        <button class="button" @click="picker?.click()">Open another scan</button>
       </header>
-      <nav aria-label="Views">
-        <a v-for="v in views" :key="v.id" :href="`#${v.id}`" :aria-current="v === current ? 'page' : undefined">
-          {{ v.name }} <span v-if="v.count" class="count">{{ v.count }}</span>
-        </a>
-      </nav>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
-      <main><component :is="current.component" :scan="scan" @select="selected = $event" /></main>
+      <DiagramView :diagram="diagram" @select="selected = $event" />
+      <Rest :scan="scan" :hidden="diagram.hidden" :open="rest" @close="rest = false" @select="rest = false; selected = $event" />
       <Details :scan="scan" :node="selected" @select="selected = $event" />
     </template>
 
-    <main v-else-if="!waiting" class="empty film">
+    <main v-else-if="!waiting" class="empty">
       <h1>Drop a boxray scan here</h1>
-      <p>The file stays on this computer: the page reads it and sends it nowhere.</p>
-      <button class="bone dense" @click="picker?.click()">Choose a file</button>
+      <p class="note">The file stays on this computer: the page reads it and sends it nowhere.</p>
+      <button class="button" @click="picker?.click()">Choose a file</button>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
-      <p>No scan yet? Make one with <code>boxray scan --host my-server -o scan.json</code></p>
+      <p class="note">No scan yet? Make one with <code>boxray scan --host my-server -o scan.json</code></p>
     </main>
   </div>
 </template>
 
 <style scoped>
-.page { max-width: 90rem; min-height: 100vh; margin: auto; padding: clamp(1rem, 3vw, 2.5rem); }
-.page.over { outline: 4px dashed var(--film); outline-offset: -12px; }
-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: start; gap: 1rem; }
-h1 { font-size: clamp(2.25rem, 5vw, 3.5rem); line-height: 1; letter-spacing: -0.01em; overflow-wrap: anywhere; }
-header .note { margin-top: 0.4rem; }
-.open { padding: 0.4rem 0.9rem; border: 1px solid var(--faded); border-radius: 6px; background: var(--sheet); }
-.open:hover { background: #fff; }
-nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1.75rem; margin: 1.75rem 0 1.5rem; font-size: 1.25rem; }
-nav a { padding: 0.25rem 0; border-bottom: 3px solid transparent; text-decoration: none; color: var(--faded); }
-nav a:hover { color: var(--ink); }
-nav a[aria-current] { border-color: var(--film); color: var(--ink); font-weight: 600; }
-.count { font-size: 1rem; font-weight: 400; color: var(--faded); }
-.error { margin: 0 0 1rem; padding: 0.6rem 0.9rem; border-radius: 6px; background: #fbe3d7; color: #7c2500; }
-.empty { display: grid; justify-items: start; align-content: center; gap: 1rem; min-height: 80vh; padding: clamp(1.5rem, 8vw, 7rem); }
-.empty p { max-width: 60ch; }
+.page { display: flex; flex-direction: column; height: 100dvh; }
+.page.over { outline: 4px dashed #3b82f6; outline-offset: -8px; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding: 0.75rem 1.25rem; border-bottom: 1px solid var(--edge); background: var(--card); }
+h1 { font-size: 1.375rem; overflow-wrap: anywhere; }
+.space { flex: 1; }
+.bad { color: var(--bad); font-weight: 600; }
+.error { margin: 0.75rem 1.25rem; padding: 0.6rem 0.9rem; border: 1px solid var(--bad); border-radius: 8px; color: var(--bad); }
+.empty { display: grid; justify-items: center; align-content: center; gap: 1rem; flex: 1; padding: 1.5rem; text-align: center; }
+.empty h1 { font-size: 2rem; }
 .empty .error { margin: 0; }
 </style>
