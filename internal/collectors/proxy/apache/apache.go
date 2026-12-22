@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/ArthurTab/boxray/internal/collector"
+	"github.com/ArthurTab/boxray/internal/collector/proxy"
 	"github.com/ArthurTab/boxray/internal/fact"
 )
 
@@ -26,12 +27,12 @@ func (Collector) Info() collector.Info {
 }
 
 func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Result, error) {
-	return collector.CollectProxies(ctx, in, read, "apache2", "httpd", "httpd-prefork", "httpd-worker", "httpd-event") // Debian, others, SUSE
+	return proxy.Collect(ctx, in, read, "apache2", "httpd", "httpd-prefork", "httpd-worker", "httpd-event") // Debian, others, SUSE
 }
 
 // read parses the files themselves: `apachectl -S` runs a shell script and loads
 // every module.
-func read(ctx context.Context, p *collector.Proxy) error {
+func read(ctx context.Context, p *proxy.Proxy) error {
 	main, err := p.ReadFirst(ctx,
 		"/etc/apache2/apache2.conf",          // Debian
 		"/etc/httpd/conf/httpd.conf",         // RHEL
@@ -56,7 +57,7 @@ func read(ctx context.Context, p *collector.Proxy) error {
 }
 
 type config struct {
-	*collector.Proxy
+	*proxy.Proxy
 	ctx       context.Context
 	root      string            // ServerRoot
 	vars      map[string]string // from Define; those of envvars are not known
@@ -260,7 +261,7 @@ func (c *config) proxy(path, target string) {
 
 // finish adds the routes, once all balancers are known.
 func (c *config) finish() {
-	listens := collector.Addresses(c.listens, 0)
+	listens := proxy.Addresses(c.listens, 0)
 	for _, v := range c.vhosts {
 		slices.Sort(v.hosts)
 		v.hosts = slices.Compact(v.hosts)

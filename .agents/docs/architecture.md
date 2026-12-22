@@ -34,9 +34,13 @@ There are exactly two phases. Within a phase, collectors run concurrently and ca
 | `internal/host` | `Host` interface, local and SSH implementations, command policy | standard library |
 | `internal/host/hosttest` | Fake `Host` backed by fixtures | `host` |
 | `internal/fact` | Fact types | standard library |
-| `internal/collector` | `Collector` interface, runner, `CgroupOwner`, `Instances`, `CollectProxies`, `InspectContainers`, `Dependencies` and `Decode` helpers | `host`, `fact` |
+| `internal/collector` | `Collector` interface, runner, and what any collector can need: `Instances`, `CgroupOwner`, `Users`, `Decode`, `BackupTool` | `host`, `fact` |
+| `internal/collector/proxy` | What collectors of proxies and tunnels share: `Collect`, `Proxy` | `collector`, `host`, `fact` |
+| `internal/collector/env` | `Dependencies`: the addresses in environment variables | `collector/proxy`, `fact` |
+| `internal/collector/container` | `Inspect` and `Rootless`, for Docker and Podman | `collector`, `collector/env`, `host`, `fact` |
+| `internal/collector/firewall` | What collectors of firewalls share: `Check`, `ParseIptables`, `Finish` | `collector`, `fact` |
 | `internal/collector/collectortest` | Runs a collector against its fixtures | `collector`, `fact`, `hosttest` |
-| `internal/collectors/<family>/<name>` | One package per technology | `collector`, `host`, `fact` |
+| `internal/collectors/<family>/<name>` | One package per technology | `collector` and its packages above, `host`, `fact` |
 | `internal/collectors` | The registry: `All()` | every collector |
 | `internal/graph` | Correlation, node identity, types of nodes and edges | `fact` |
 | `internal/report` | JSON types and writer | `graph` |

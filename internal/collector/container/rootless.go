@@ -1,15 +1,16 @@
-package collector
+package container
 
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"path"
 	"slices"
 	"strconv"
 	"strings"
 
+	"github.com/ArthurTab/boxray/internal/collector"
+	"github.com/ArthurTab/boxray/internal/collector/env"
 	"github.com/ArthurTab/boxray/internal/fact"
 	"github.com/ArthurTab/boxray/internal/host"
 )
@@ -24,19 +25,19 @@ const (
 	maxPodmanList   = 2 << 20
 )
 
-// RootlessContainers describes the containers that users run without root. It reads
+// Rootless describes the containers that users run without root. It reads
 // the files of the runtime: running its command as that user would create files,
 // and its socket can be anything that the user put there.
 //
 // These files say what their owner wants. That is why the graph and Instances only
 // believe a PID when the parent process belongs to that user, and why the name of
 // the user goes before every identifier: nothing can be mistaken for what root runs.
-func RootlessContainers(ctx context.Context, h host.Host, runtime string) (res Result, err error) {
+func Rootless(ctx context.Context, h host.Host, runtime string) (res collector.Result, err error) {
 	sessions, err := h.Glob(ctx, "/run/user/*")
 	if err != nil {
 		return res, nil // nobody has a session, or no systemd
 	}
-	users, err := Users(ctx, h)
+	users, err := collector.Users(ctx, h)
 	if err != nil {
 		return res, nil
 	}
@@ -66,35 +67,25 @@ func RootlessContainers(ctx context.Context, h host.Host, runtime string) (res R
 		bad++
 	}
 	if bad > 0 {
-		res.Diagnostics = append(res.Diagnostics, Diagnostic{
-			Level: LevelWarning, Code: "parse_error",
+		res.Diagnostics = append(res.Diagnostics, collector.Diagnostic{
+			Level: collector.LevelWarning, Code: "parse_error",
 			Message: "some containers that users run without root could not be read",
 		})
 	}
 	if runtime == "podman" && len(res.Facts) > 0 {
-		res.Diagnostics = append(res.Diagnostics, Diagnostic{
-			Level: LevelInfo, Code: "unresolved_value",
+		res.Diagnostics = append(res.Diagnostics, collector.Diagnostic{
+			Level: collector.LevelInfo, Code: "unresolved_value",
 			Message: fmt.Sprintf("the ports and networks of %d containers that users run without root are not known", len(res.Facts)),
 		})
 	}
 	return res, nil
 }
 
-// Merge adds what other found. ErrAbsent of one is not that of both.
-func (r Result) Merge(err error, other Result) (Result, error) {
-	r.Facts = append(r.Facts, other.Facts...)
-	r.Diagnostics = append(r.Diagnostics, other.Diagnostics...)
-	if errors.Is(err, ErrAbsent) && len(r.Facts)+len(r.Diagnostics) > 0 {
-		err = nil
-	}
-	return r, err
-}
-
 // dockerContainers reads what a rootless Docker saves of each container.
 //
 // ponytail: only the default data directory. Another one is in the configuration
 // or the arguments of the daemon.
-func dockerContainers(ctx context.Context, h host.Host, u User, left *int) (found []containerLine, bad int) {
+func dockerContainers(ctx context.Context, h host.Host, u collector.User, left *int) (found []containerLine, bad int) {
 	dirs, err := h.Glob(ctx, path.Join(u.Home, ".local/share/docker/containers/*"))
 	if err != nil {
 		return nil, 0 // most users have none, and some homes are closed
@@ -169,7 +160,7 @@ func dockerContainers(ctx context.Context, h host.Host, u User, left *int) (foun
 			}
 		}
 		for _, entry := range c.Config.Env {
-			if HoldsAddress(entry) {
+			if env.HoldsAddress(entry) {
 				line.Env = append(line.Env, entry)
 			}
 		}
@@ -180,7 +171,7 @@ func dockerContainers(ctx context.Context, h host.Host, u User, left *int) (foun
 
 // podmanContainers reads the list of containers that the storage of a user has,
 // and the PID of those that run.
-func podmanContainers(ctx context.Context, h host.Host, u User, left *int) (found []containerLine, bad int) {
+func podmanContainers(ctx context.Context, h host.Host, u collector.User, left *int) (found []containerLine, bad int) {
 	data, err := h.ReadFile(ctx, path.Join(u.Home, ".local/share/containers/storage/overlay-containers/containers.json"))
 	if err != nil {
 		return nil, 0

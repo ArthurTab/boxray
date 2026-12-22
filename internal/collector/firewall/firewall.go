@@ -1,4 +1,5 @@
-package collector
+// Package firewall has what collectors of firewalls share.
+package firewall
 
 import (
 	"context"
@@ -10,6 +11,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/ArthurTab/boxray/internal/collector"
 	"github.com/ArthurTab/boxray/internal/fact"
 )
 
@@ -19,9 +21,9 @@ var (
 	ruleProtocol = regexp.MustCompile(`^[a-z0-9]{1,10}$`)
 )
 
-// CheckRule makes "any" values empty, and tells whether each field is what it should
+// Check makes "any" values empty, and tells whether each field is what it should
 // be: nothing else than a rule may reach the result.
-func CheckRule(r fact.FirewallRule) (fact.FirewallRule, bool) {
+func Check(r fact.FirewallRule) (fact.FirewallRule, bool) {
 	for _, s := range []*string{&r.Protocol, &r.Ports, &r.SourcePorts, &r.From, &r.To, &r.Interface} {
 		if *s == "any" || *s == "0.0.0.0/0" || *s == "::/0" {
 			*s = ""
@@ -106,7 +108,7 @@ func ParseIptables(options []string) (r fact.FirewallRule, kind RuleKind) {
 		return fact.FirewallRule{}, UnknownRule
 	}
 	r.Action = map[string]string{"ACCEPT": "allow", "DROP": "deny", "REJECT": "reject"}[target]
-	r, ok := CheckRule(r)
+	r, ok := Check(r)
 	if !ok {
 		return fact.FirewallRule{}, UnknownRule
 	}
@@ -119,7 +121,7 @@ func ParseIptables(options []string) (r fact.FirewallRule, kind RuleKind) {
 //
 // ponytail: the option --iptables=false of dockerd is missed, as arguments are
 // never read.
-func DockerPublishes(ctx context.Context, in Input) bool {
+func DockerPublishes(ctx context.Context, in collector.Input) bool {
 	if !slices.ContainsFunc(in.Known, func(f fact.Fact) bool {
 		c, ok := f.(fact.Container)
 		return ok && c.Runtime == "docker" && c.User == ""
@@ -162,24 +164,24 @@ func Loaded(known []fact.Fact, unit string) bool {
 // MaxRules limits the rules of one firewall. Each is compared with each port.
 const MaxRules = 1000
 
-// FirewallResult finishes the description of a firewall for both versions of IP:
+// Finish finishes the description of a firewall for both versions of IP:
 // it limits the rules, and says when nothing can be concluded. filtered means that
 // something may filter the ports that Docker publishes.
-func FirewallResult(ctx context.Context, in Input, v4, v6 fact.Firewall, filtered bool) (res Result) {
+func Finish(ctx context.Context, in collector.Input, v4, v6 fact.Firewall, filtered bool) (res collector.Result) {
 	for _, f := range []*fact.Firewall{&v4, &v6} {
 		if len(f.Rules) > MaxRules {
 			f.Rules, f.Incomplete = f.Rules[:MaxRules], true
 		}
 	}
 	if v4.Incomplete || v6.Incomplete {
-		res.Diagnostics = append(res.Diagnostics, Diagnostic{
-			Level: LevelWarning, Code: "unresolved_value", Message: "some rules were not read or not understood, so what the firewall does with each port is not known",
+		res.Diagnostics = append(res.Diagnostics, collector.Diagnostic{
+			Level: collector.LevelWarning, Code: "unresolved_value", Message: "some rules were not read or not understood, so what the firewall does with each port is not known",
 		})
 	}
 	if !v4.Incomplete && DockerPublishes(ctx, in) {
 		if filtered {
-			res.Diagnostics = append(res.Diagnostics, Diagnostic{
-				Level: LevelInfo, Code: "unresolved_value", Message: "whether the firewall filters the ports that Docker publishes is not known",
+			res.Diagnostics = append(res.Diagnostics, collector.Diagnostic{
+				Level: collector.LevelInfo, Code: "unresolved_value", Message: "whether the firewall filters the ports that Docker publishes is not known",
 			})
 		} else {
 			v4.Bypass = []string{"docker"}

@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/ArthurTab/boxray/internal/collector"
+	"github.com/ArthurTab/boxray/internal/collector/proxy"
 	"github.com/ArthurTab/boxray/internal/fact"
 )
 
@@ -20,7 +21,7 @@ func (Collector) Info() collector.Info {
 
 // Collect often finds nothing to link: the usual Squid lets clients go anywhere.
 func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Result, error) {
-	return collector.CollectProxies(ctx, in, func(ctx context.Context, p *collector.Proxy) error {
+	return proxy.Collect(ctx, in, func(ctx context.Context, p *proxy.Proxy) error {
 		main, err := p.ReadFirst(ctx, "/etc/squid/squid.conf", "/etc/squid3/squid.conf")
 		if err != nil {
 			return err
@@ -43,7 +44,7 @@ type config struct {
 // maxPeers is far above what people have.
 const maxPeers = 1000
 
-func (c *config) read(ctx context.Context, p *collector.Proxy, data []byte, depth int) {
+func (c *config) read(ctx context.Context, p *proxy.Proxy, data []byte, depth int) {
 	for line := range strings.Lines(string(data)) {
 		line, _, _ = strings.Cut(line, " #")
 		w := strings.Fields(line)

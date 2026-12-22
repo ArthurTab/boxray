@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/ArthurTab/boxray/internal/collector"
+	"github.com/ArthurTab/boxray/internal/collector/env"
 	"github.com/ArthurTab/boxray/internal/fact"
 	"github.com/ArthurTab/boxray/internal/host"
 )
@@ -58,17 +59,17 @@ func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Res
 			continue
 		}
 		for _, pattern := range u.files {
-			env, done := files[pattern]
+			vars, done := files[pattern]
 			if !done && len(files) < maxFiles && ctx.Err() == nil {
-				env, err = readFiles(ctx, in.Host, pattern, &left)
+				vars, err = readFiles(ctx, in.Host, pattern, &left)
 				if errors.Is(err, fs.ErrPermission) {
 					denied++
 				}
-				files[pattern] = env
+				files[pattern] = vars
 			}
-			u.env = append(u.env, env...)
+			u.env = append(u.env, vars...)
 		}
-		res.Facts = append(res.Facts, collector.Dependencies(fact.Ref{Kind: fact.RefUnit, ID: u.Name}, "", u.env)...)
+		res.Facts = append(res.Facts, env.Dependencies(fact.Ref{Kind: fact.RefUnit, ID: u.Name}, "", u.env)...)
 	}
 	if left <= 0 {
 		res.Diagnostics = append(res.Diagnostics, collector.Diagnostic{
@@ -97,7 +98,7 @@ const (
 	maxBytes = 4 << 20
 )
 
-func readFiles(ctx context.Context, h host.Host, pattern string, left *int) (env []string, err error) {
+func readFiles(ctx context.Context, h host.Host, pattern string, left *int) (vars []string, err error) {
 	names := []string{pattern}
 	if strings.ContainsAny(pattern, "*?[") {
 		if names, err = h.Glob(ctx, pattern); err != nil {
@@ -110,18 +111,18 @@ func readFiles(ctx context.Context, h host.Host, pattern string, left *int) (env
 		}
 		data, err := h.ReadFile(ctx, name)
 		if err != nil {
-			return env, err
+			return vars, err
 		}
 		if *left -= len(data); *left <= 0 {
 			break
 		}
 		for line := range strings.Lines(string(data)) {
-			if name, value, ok := strings.Cut(strings.TrimSpace(line), "="); ok && name != "" && name[0] != '#' && name[0] != ';' && collector.HoldsAddress(strings.TrimSpace(name)+"="+value) {
-				env = append(env, strings.TrimSpace(name)+"="+strings.Trim(strings.TrimSpace(value), `"'`))
+			if name, value, ok := strings.Cut(strings.TrimSpace(line), "="); ok && name != "" && name[0] != '#' && name[0] != ';' && env.HoldsAddress(strings.TrimSpace(name)+"="+value) {
+				vars = append(vars, strings.TrimSpace(name)+"="+strings.Trim(strings.TrimSpace(value), `"'`))
 			}
 		}
 	}
-	return env, nil
+	return vars, nil
 }
 
 type unit struct {

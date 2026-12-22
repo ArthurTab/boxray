@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/ArthurTab/boxray/internal/collector"
+	"github.com/ArthurTab/boxray/internal/collector/container"
 	"github.com/ArthurTab/boxray/internal/host"
 )
 
@@ -20,7 +21,7 @@ func (Collector) Info() collector.Info {
 }
 
 func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Result, error) {
-	rootless, err := collector.RootlessContainers(ctx, in.Host, "docker")
+	rootless, err := container.Rootless(ctx, in.Host, "docker")
 	if err != nil {
 		return rootless, err
 	}
@@ -50,7 +51,7 @@ func system(ctx context.Context, in collector.Input) (collector.Result, error) {
 	}
 	// The socket is explicit because docker would otherwise follow DOCKER_HOST or
 	// the current context of the user, which may be another machine.
-	return collector.InspectContainers(ctx, in.Host, "docker", "--host", "unix:///var/run/docker.sock")
+	return container.Inspect(ctx, in.Host, "docker", "--host", "unix:///var/run/docker.sock")
 }
 
 // stopped tells whether systemd holds the socket of a daemon that is not running.

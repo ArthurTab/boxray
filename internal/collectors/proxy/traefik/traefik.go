@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/ArthurTab/boxray/internal/collector"
+	"github.com/ArthurTab/boxray/internal/collector/proxy"
 	"github.com/ArthurTab/boxray/internal/fact"
 )
 
@@ -25,7 +26,7 @@ func (Collector) Info() collector.Info {
 
 func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Result, error) {
 	several := len(collector.Instances(in, "traefik")) > 1
-	return collector.CollectProxies(ctx, in, func(ctx context.Context, p *collector.Proxy) error {
+	return proxy.Collect(ctx, in, func(ctx context.Context, p *proxy.Proxy) error {
 		// The API knows everything, including files and options of the command
 		// line. It is only there if someone enabled it.
 		if ok, err := readAPI(ctx, p); ok {
@@ -63,7 +64,7 @@ var errAPI = errors.New("unexpected answer")
 
 // readAPI returns false when there is no API. It does not ask for /api/rawdata,
 // which also holds the middlewares, and with them password hashes.
-func readAPI(ctx context.Context, p *collector.Proxy) (ok bool, err error) {
+func readAPI(ctx context.Context, p *proxy.Proxy) (ok bool, err error) {
 	var entryPoints map[string]string
 	truncated := false
 	for _, protocol := range []string{"http", "tcp"} {
@@ -100,7 +101,7 @@ func readAPI(ctx context.Context, p *collector.Proxy) (ok bool, err error) {
 }
 
 // readEntryPoints returns addresses by name. Without them, routes are still known.
-func readEntryPoints(ctx context.Context, p *collector.Proxy) map[string]string {
+func readEntryPoints(ctx context.Context, p *proxy.Proxy) map[string]string {
 	addresses := map[string]string{}
 	data, err := p.Get(ctx, apiPort, "localhost", "/api/entrypoints")
 	if err != nil {
@@ -125,10 +126,10 @@ func (r apiRouter) listens(entryPoints map[string]string) []fact.Endpoint {
 	for _, name := range r.Using {
 		addresses = append(addresses, entryPoints[name])
 	}
-	return collector.Addresses(addresses, 0)
+	return proxy.Addresses(addresses, 0)
 }
 
-func addAPI(p *collector.Proxy, routers []apiRouter, services []apiService, entryPoints map[string]string) {
+func addAPI(p *proxy.Proxy, routers []apiRouter, services []apiService, entryPoints map[string]string) {
 	byName := map[string]apiService{}
 	for _, s := range services {
 		byName[s.Name] = s
@@ -191,7 +192,7 @@ func addAPI(p *collector.Proxy, routers []apiRouter, services []apiService, entr
 // readLabels reads files of routes and the labels of containers, as Traefik does. What its own
 // configuration says is not known: that it ignores containers without
 // traefik.enable, for example.
-func readLabels(ctx context.Context, in collector.Input, p *collector.Proxy, several bool) error {
+func readLabels(ctx context.Context, in collector.Input, p *proxy.Proxy, several bool) error {
 	fromFiles, err := readFiles(ctx, p)
 	if err != nil {
 		return err
@@ -263,7 +264,7 @@ func parseLabels(c fact.Container) labelled {
 }
 
 // addLabels returns the services that the labels define, for routers in files.
-func addLabels(p *collector.Proxy, containers []fact.Container, fromFiles *files) lookup {
+func addLabels(p *proxy.Proxy, containers []fact.Container, fromFiles *files) lookup {
 	var all []labelled
 	services := map[string][]fact.Endpoint{} // all replicas together
 	for _, c := range containers {
@@ -363,7 +364,7 @@ func addLabels(p *collector.Proxy, containers []fact.Container, fromFiles *files
 
 // endpoint returns where Traefik reaches a container. Without a port in its
 // labels, that is the lowest one that the image declares.
-func endpoint(p *collector.Proxy, c fact.Container, port string) (e fact.Endpoint, ok bool) {
+func endpoint(p *proxy.Proxy, c fact.Container, port string) (e fact.Endpoint, ok bool) {
 	if port == "" && len(c.Exposed) > 0 {
 		port = fmt.Sprint(slices.Min(c.Exposed))
 	}

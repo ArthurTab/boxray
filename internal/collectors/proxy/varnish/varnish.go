@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/ArthurTab/boxray/internal/collector"
+	"github.com/ArthurTab/boxray/internal/collector/proxy"
 	"github.com/ArthurTab/boxray/internal/fact"
 )
 
@@ -22,7 +23,7 @@ func (Collector) Info() collector.Info {
 // Collect only finds where Varnish gets its content. Which domain goes where is
 // decided by code.
 func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Result, error) {
-	return collector.CollectProxies(ctx, in, func(ctx context.Context, p *collector.Proxy) error {
+	return proxy.Collect(ctx, in, func(ctx context.Context, p *proxy.Proxy) error {
 		main, err := p.ReadFirst(ctx, "/etc/varnish/default.vcl")
 		if err != nil {
 			return err
@@ -37,7 +38,7 @@ func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Res
 
 var errSyntax = errors.New("syntax error")
 
-func read(ctx context.Context, p *collector.Proxy, data []byte, depth int) bool {
+func read(ctx context.Context, p *proxy.Proxy, data []byte, depth int) bool {
 	backends, includes, ok := parse(string(data))
 	for _, b := range backends {
 		if p.Full() {

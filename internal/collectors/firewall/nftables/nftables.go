@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/ArthurTab/boxray/internal/collector"
+	"github.com/ArthurTab/boxray/internal/collector/firewall"
 	"github.com/ArthurTab/boxray/internal/fact"
 	"github.com/ArthurTab/boxray/internal/host"
 )
@@ -27,7 +28,7 @@ func (Collector) Info() collector.Info {
 // Collect only runs when a unit loaded rules: without it, those in the kernel are
 // from Docker or another firewall, and asking loads a module.
 func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Result, error) {
-	if !collector.Loaded(in.Known, "nftables.service") {
+	if !firewall.Loaded(in.Known, "nftables.service") {
 		return collector.Result{}, collector.ErrAbsent
 	}
 	unknown := func(code, message string) (collector.Result, error) {
@@ -55,9 +56,9 @@ func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Res
 	if out.ExitCode != 0 || err != nil {
 		return unknown("unsupported_output", "nft did not give its rules as JSON, so what the firewall does with each port is not known")
 	}
-	docker := collector.DockerPublishes(ctx, in)
+	docker := firewall.DockerPublishes(ctx, in)
 	v4, v6 := rs.firewall("ipv4", docker, in.Known), rs.firewall("ipv6", docker, in.Known)
-	return collector.FirewallResult(ctx, in, v4, v6, rs.filtersForwarded() || !rs.redirects()), nil
+	return firewall.Finish(ctx, in, v4, v6, rs.filtersForwarded() || !rs.redirects()), nil
 }
 
 type chain struct {
@@ -118,7 +119,7 @@ func (rs ruleset) firewall(family string, docker bool, known []fact.Fact) fact.F
 				continue
 			}
 			more, kind := translate(expr, family)
-			understood = understood && kind != collector.UnknownRule
+			understood = understood && kind != firewall.UnknownRule
 			rules = append(rules, more...)
 		}
 		switch c.Hook {
@@ -150,7 +151,7 @@ func forContainers(expr []map[string]json.RawMessage, known []fact.Fact) bool {
 			return false
 		}
 		values := m.values()
-		return len(values) == 1 && collector.ForContainers(known, values[0])
+		return len(values) == 1 && firewall.ForContainers(known, values[0])
 	})
 }
 
@@ -200,7 +201,7 @@ func has(e map[string]json.RawMessage, name string) bool { _, ok := e[name]; ret
 const maxExpanded = 64
 
 // translate reads one rule. A list of addresses gives several rules.
-func translate(expr []map[string]json.RawMessage, family string) (rules []fact.FirewallRule, kind collector.RuleKind) {
+func translate(expr []map[string]json.RawMessage, family string) (rules []fact.FirewallRule, kind firewall.RuleKind) {
 	protocols, from, to, interfaces := []string{""}, []string{""}, []string{""}, []string{""}
 	ports, sourcePorts, action := "", "", ""
 	limited := false
@@ -238,21 +239,21 @@ func translate(expr []map[string]json.RawMessage, family string) (rules []fact.F
 				switch field {
 				case "ct state":
 					if !slices.Contains(values, "new") {
-						return nil, collector.IrrelevantRule
+						return nil, firewall.IrrelevantRule
 					}
 				case "meta nfproto":
 					if !slices.Contains(values, family) {
-						return nil, collector.IrrelevantRule
+						return nil, firewall.IrrelevantRule
 					}
 				case "meta iif", "meta iifname":
 					interfaces = values
 				case "meta l4proto", "ip protocol", "ip6 nexthdr":
 					protocols = slices.DeleteFunc(values, func(p string) bool { return p == "icmp" || p == "ipv6-icmp" || p == "icmpv6" })
 					if len(protocols) == 0 {
-						return nil, collector.IrrelevantRule
+						return nil, firewall.IrrelevantRule
 					}
 				case "icmp type", "icmp code", "icmpv6 type", "icmpv6 code":
-					return nil, collector.IrrelevantRule
+					return nil, firewall.IrrelevantRule
 				case "tcp dport", "udp dport", "th dport":
 					ports = strings.Join(values, ",")
 				case "tcp sport", "udp sport", "th sport":
@@ -268,7 +269,7 @@ func translate(expr []map[string]json.RawMessage, family string) (rules []fact.F
 				case header == "tcp" || header == "udp":
 					protocols = []string{header}
 				case header == "ip" && family == "ipv6", header == "ip6" && family == "ipv4":
-					return nil, collector.IrrelevantRule
+					return nil, firewall.IrrelevantRule
 				}
 			default:
 				unknown = true
@@ -277,33 +278,33 @@ func translate(expr []map[string]json.RawMessage, family string) (rules []fact.F
 	}
 	switch {
 	case unknown:
-		return nil, collector.UnknownRule
+		return nil, firewall.UnknownRule
 	case action == "" || slices.Equal(interfaces, []string{"lo"}) && action == "allow":
-		return nil, collector.IrrelevantRule
+		return nil, firewall.IrrelevantRule
 	case limited && action != "allow":
-		return nil, collector.UnknownRule
+		return nil, firewall.UnknownRule
 	case limited:
 		action = "limit"
 	}
 	if len(protocols)*len(from)*len(to)*len(interfaces) > maxExpanded {
-		return nil, collector.UnknownRule
+		return nil, firewall.UnknownRule
 	}
 	for _, protocol := range protocols {
 		for _, iface := range interfaces {
 			for _, source := range from {
 				for _, destination := range to {
-					r, ok := collector.CheckRule(fact.FirewallRule{
+					r, ok := firewall.Check(fact.FirewallRule{
 						Action: action, Protocol: protocol, Ports: ports, SourcePorts: sourcePorts, From: source, To: destination, Interface: iface,
 					})
 					if !ok || strings.HasSuffix(iface, "+") {
-						return nil, collector.UnknownRule
+						return nil, firewall.UnknownRule
 					}
 					rules = append(rules, r)
 				}
 			}
 		}
 	}
-	return rules, collector.SimpleRule
+	return rules, firewall.SimpleRule
 }
 
 type match struct {

@@ -1,4 +1,5 @@
-package collector
+// Package proxy has what collectors of reverse proxies share.
+package proxy
 
 import (
 	"context"
@@ -17,20 +18,21 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ArthurTab/boxray/internal/collector"
 	"github.com/ArthurTab/boxray/internal/fact"
 	"github.com/ArthurTab/boxray/internal/host"
 )
 
 // Proxy gathers what the configuration of one reverse proxy says. Collectors
 // fill it with Add, Host, Upstream, URL and Include, which count what they
-// cannot use instead of failing; CollectProxies turns the counts into
+// cannot use instead of failing; Collect turns the counts into
 // diagnostics.
 type Proxy struct {
-	Instance Instance
+	Instance collector.Instance
 
-	in        Input
-	instances []Instance // all those of this program
-	notes     []Diagnostic
+	in        collector.Input
+	instances []collector.Instance // all those of this program
+	notes     []collector.Diagnostic
 
 	routes     []fact.Route
 	size       int // see maxRoutes
@@ -66,19 +68,19 @@ const (
 	maxBytes = 4 << 20
 )
 
-// CollectProxies runs read for each instance of the named programs. An error
+// Collect runs read for each instance of the named programs. An error
 // means that nothing could be read; what p holds is kept in any case.
-func CollectProxies(ctx context.Context, in Input, read func(ctx context.Context, p *Proxy) error, names ...string) (Result, error) {
-	var res Result
-	instances := Instances(in, names...)
+func Collect(ctx context.Context, in collector.Input, read func(ctx context.Context, p *Proxy) error, names ...string) (collector.Result, error) {
+	var res collector.Result
+	instances := collector.Instances(in, names...)
 	if len(instances) == 0 {
-		return res, ErrAbsent
+		return res, collector.ErrAbsent
 	}
 	total := 0
 	for _, inst := range instances {
 		if total > maxTotal {
-			res.Diagnostics = append(res.Diagnostics, Diagnostic{
-				Level: LevelWarning, Code: "parse_error", Message: names[0] + ": there are too many routes, some instances were not read",
+			res.Diagnostics = append(res.Diagnostics, collector.Diagnostic{
+				Level: collector.LevelWarning, Code: "parse_error", Message: names[0] + ": there are too many routes, some instances were not read",
 			})
 			break
 		}
@@ -113,42 +115,42 @@ func CollectProxies(ctx context.Context, in Input, read func(ctx context.Context
 		}
 
 		where := names[0] + " in " + describe(in.Known, inst.Ref) + ": "
-		diagnose := func(level Level, code, message string) {
-			res.Diagnostics = append(res.Diagnostics, Diagnostic{Level: level, Code: code, Message: where + message})
+		diagnose := func(level collector.Level, code, message string) {
+			res.Diagnostics = append(res.Diagnostics, collector.Diagnostic{Level: level, Code: code, Message: where + message})
 		}
 		// Never the text of an error, which could quote the configuration.
 		switch {
 		case ran == unknown:
-			diagnose(LevelWarning, "permission_denied", "its sockets are hidden, so whether it uses the usual configuration is not known; run with --sudo")
+			diagnose(collector.LevelWarning, "permission_denied", "its sockets are hidden, so whether it uses the usual configuration is not known; run with --sudo")
 		case ran == no:
-			diagnose(LevelWarning, "unresolved_value", "it does not listen on the ports of the usual configuration, and probably uses another one")
+			diagnose(collector.LevelWarning, "unresolved_value", "it does not listen on the ports of the usual configuration, and probably uses another one")
 		case err == nil:
 		case errors.Is(err, fs.ErrPermission):
-			diagnose(LevelWarning, "permission_denied", "its configuration is not readable")
+			diagnose(collector.LevelWarning, "permission_denied", "its configuration is not readable")
 		case errors.Is(err, errors.ErrUnsupported):
-			diagnose(LevelWarning, "unresolved_value", "the files of this container cannot be read")
+			diagnose(collector.LevelWarning, "unresolved_value", "the files of this container cannot be read")
 		case errors.Is(err, fs.ErrNotExist):
-			diagnose(LevelWarning, "unresolved_value", "its configuration is not at any of the usual places")
+			diagnose(collector.LevelWarning, "unresolved_value", "its configuration is not at any of the usual places")
 		default:
-			diagnose(LevelWarning, "parse_error", "its configuration was not fully understood")
+			diagnose(collector.LevelWarning, "parse_error", "its configuration was not fully understood")
 		}
 		if p.size > maxRoutes {
-			diagnose(LevelWarning, "parse_error", "its configuration is too large, some routes are missing")
+			diagnose(collector.LevelWarning, "parse_error", "its configuration is too large, some routes are missing")
 		}
 		for _, n := range p.notes {
 			diagnose(n.Level, n.Code, n.Message)
 		}
 		if p.denied > 0 {
-			diagnose(LevelWarning, "permission_denied", fmt.Sprintf("%d of its configuration files are not readable", p.denied))
+			diagnose(collector.LevelWarning, "permission_denied", fmt.Sprintf("%d of its configuration files are not readable", p.denied))
 		}
 		if p.missing > 0 {
-			diagnose(LevelWarning, "unresolved_value", fmt.Sprintf("%d of its configuration files could not be found or included", p.missing))
+			diagnose(collector.LevelWarning, "unresolved_value", fmt.Sprintf("%d of its configuration files could not be found or included", p.missing))
 		}
 		if p.unresolved > 0 {
-			diagnose(LevelWarning, "unresolved_value", fmt.Sprintf("%d hosts or upstreams depend on values known only at run time", p.unresolved))
+			diagnose(collector.LevelWarning, "unresolved_value", fmt.Sprintf("%d hosts or upstreams depend on values known only at run time", p.unresolved))
 		}
 		if p.sockets > 0 {
-			diagnose(LevelInfo, "unresolved_value", fmt.Sprintf("%d upstreams are Unix sockets: only those of PHP-FPM are linked to a program", p.sockets))
+			diagnose(collector.LevelInfo, "unresolved_value", fmt.Sprintf("%d upstreams are Unix sockets: only those of PHP-FPM are linked to a program", p.sockets))
 		}
 	}
 	return res, nil
@@ -487,13 +489,13 @@ func (p *Proxy) Get(ctx context.Context, port uint16, name, pathAndQuery string)
 
 // Warn adds an unresolved_value diagnostic. The message must not quote the
 // configuration.
-func (p *Proxy) Warn(message string) { p.note(LevelWarning, message) }
+func (p *Proxy) Warn(message string) { p.note(collector.LevelWarning, message) }
 
 // Inform is Warn for what is probably fine.
-func (p *Proxy) Inform(message string) { p.note(LevelInfo, message) }
+func (p *Proxy) Inform(message string) { p.note(collector.LevelInfo, message) }
 
-func (p *Proxy) note(level Level, message string) {
-	p.notes = append(p.notes, Diagnostic{Level: level, Code: "unresolved_value", Message: message})
+func (p *Proxy) note(level collector.Level, message string) {
+	p.notes = append(p.notes, collector.Diagnostic{Level: level, Code: "unresolved_value", Message: message})
 }
 
 // Unresolved counts a value that only exists at run time.
@@ -691,4 +693,19 @@ func (p *Proxy) fail(err error, optional bool) {
 	default:
 		p.missing++
 	}
+}
+
+// Authority returns the "host:port" of a URL, without credentials. It refuses a
+// URL with a "@" further on: when a password holds "/", "?" or "#", what looks
+// like the host is the user and the start of that password.
+func Authority(s string) (authority string, ok bool) {
+	_, rest, ok := strings.Cut(s, "://")
+	end := strings.IndexAny(rest, "/?#;")
+	if end < 0 {
+		end = len(rest)
+	}
+	if !ok || strings.Contains(rest[end:], "@") {
+		return "", false
+	}
+	return rest[strings.LastIndexByte(rest[:end], '@')+1 : end], true
 }

@@ -5,6 +5,7 @@ import (
 
 	"github.com/ArthurTab/boxray/internal/collector"
 	"github.com/ArthurTab/boxray/internal/collector/collectortest"
+	"github.com/ArthurTab/boxray/internal/collector/proxy"
 	"github.com/ArthurTab/boxray/internal/fact"
 )
 
@@ -12,7 +13,7 @@ func TestCollect(t *testing.T) { collectortest.Run(t, New()) }
 
 func FuzzParseRule(f *testing.F) {
 	f.Add("(Host(`a`, `b`) || !HostRegexp(`c`)) && PathPrefix(`/d`) && Host(\"a\")")
-	f.Fuzz(func(_ *testing.T, rule string) { _, _, _ = parseRule(rule, &collector.Proxy{}) })
+	f.Fuzz(func(_ *testing.T, rule string) { _, _, _ = parseRule(rule, &proxy.Proxy{}) })
 }
 
 func FuzzFiles(f *testing.F) {
@@ -26,6 +27,6 @@ func FuzzFiles(f *testing.F) {
 		var d dynamic
 		_ = collector.Decode(name, []byte(data), &d)
 		all := files{protocols: map[string]protocol{"http": d.HTTP, "tcp": d.TCP}}
-		all.addRoutes(&collector.Proxy{}, func(string) ([]fact.Endpoint, bool) { return nil, false })
+		all.addRoutes(&proxy.Proxy{}, func(string) ([]fact.Endpoint, bool) { return nil, false })
 	})
 }

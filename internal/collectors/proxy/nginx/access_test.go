@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ArthurTab/boxray/internal/collector"
+	"github.com/ArthurTab/boxray/internal/collector/proxy"
 )
 
 func TestAccess(t *testing.T) {
@@ -49,7 +49,7 @@ func TestAccess(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			ds, ok := parse([]byte("http { "+tt.http+" server { server_name a.example.com; "+tt.server+" } }"), nil)
-			c := config{Proxy: &collector.Proxy{}}
+			c := config{Proxy: &proxy.Proxy{}}
 			c.walk(ds)
 			if !ok || len(c.Routes()) == 0 {
 				t.Fatal("not understood")

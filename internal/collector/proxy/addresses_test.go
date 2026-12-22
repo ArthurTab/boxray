@@ -1,4 +1,4 @@
-package collector
+package proxy
 
 import (
 	"fmt"

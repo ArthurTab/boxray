@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/ArthurTab/boxray/internal/collector"
+	"github.com/ArthurTab/boxray/internal/collector/proxy"
 )
 
 // access is what "allow" and "deny" say in a block. A block that has none of its own
@@ -54,7 +54,7 @@ func sources(rules []directive) []string {
 		who := r.args[0]
 		switch {
 		case r.name == "deny" && who == "all":
-			return collector.Sources(allowed)
+			return proxy.Sources(allowed)
 		case r.name == "allow":
 			// "all" is not an address. Nor is "unix:", behind which anyone can be.
 			allowed = append(allowed, who)
@@ -92,14 +92,14 @@ func (a access) gets(ds []directive) []string {
 		default:
 			continue
 		}
-		from = collector.EitherSources(from, a.gets(d.block))
+		from = proxy.EitherSources(from, a.gets(d.block))
 	}
 	if !whole {
 		own := a.from
 		if a.any || a.forged {
 			own = nil
 		}
-		from = collector.EitherSources(from, own)
+		from = proxy.EitherSources(from, own)
 	}
 	return from
 }
@@ -164,5 +164,5 @@ func serves(ds []directive) bool {
 // few tells whether addresses that nginx believes about visitors are those of proxies,
 // and not of nearly anyone.
 func few(args []string) bool {
-	return len(args) == 1 && collector.FewSources(args)
+	return len(args) == 1 && proxy.FewSources(args)
 }

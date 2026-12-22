@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/ArthurTab/boxray/internal/collector"
+	"github.com/ArthurTab/boxray/internal/collector/proxy"
 	"github.com/ArthurTab/boxray/internal/fact"
 )
 
@@ -72,7 +73,7 @@ type files struct {
 // readFiles finds the files of routes, from the main configuration. When that is
 // in the arguments of the program, which boxray never asks for, it looks where
 // people and platforms put them.
-func readFiles(ctx context.Context, p *collector.Proxy) (f files, err error) {
+func readFiles(ctx context.Context, p *proxy.Proxy) (f files, err error) {
 	f.protocols = map[string]protocol{"http": {}, "tcp": {}}
 	main, err := p.ReadFirst(ctx, "/etc/traefik/traefik.yml", "/etc/traefik/traefik.yaml", "/etc/traefik/traefik.toml")
 	switch {
@@ -107,7 +108,7 @@ func readFiles(ctx context.Context, p *collector.Proxy) (f files, err error) {
 }
 
 // readDir reads the files of a directory and, as Traefik does, of those inside.
-func (f *files) readDir(ctx context.Context, p *collector.Proxy, dir string, depth int, guessed bool) {
+func (f *files) readDir(ctx context.Context, p *proxy.Proxy, dir string, depth int, guessed bool) {
 	names, err := p.Instance.FS.Glob(ctx, path.Join(dir, "*"))
 	if err != nil {
 		if !guessed || errors.Is(err, fs.ErrPermission) {
@@ -131,7 +132,7 @@ func (f *files) readDir(ctx context.Context, p *collector.Proxy, dir string, dep
 	}
 }
 
-func (f *files) read(ctx context.Context, p *collector.Proxy, name string) {
+func (f *files) read(ctx context.Context, p *proxy.Proxy, name string) {
 	for _, file := range p.Include(ctx, name, 0, false) {
 		var d dynamic
 		if collector.Decode(file.Path, file.Data, &d) != nil {
@@ -165,7 +166,7 @@ type lookup func(name string) (servers []fact.Endpoint, ok bool)
 
 // find returns the servers of a service that is defined in a file. labels finds
 // those of containers.
-func (f *files) find(p *collector.Proxy, protocol, name string, labels lookup, depth int) (servers []fact.Endpoint, ok bool) {
+func (f *files) find(p *proxy.Proxy, protocol, name string, labels lookup, depth int) (servers []fact.Endpoint, ok bool) {
 	name, provider, _ := strings.Cut(name, "@")
 	if provider == "docker" || provider == "swarm" {
 		return labels(protocol + "/" + strings.ToLower(name))
@@ -221,7 +222,7 @@ const maxServers = 200
 // maxVisits limits all of them: a list of services without servers never fills up.
 const maxVisits = 20000
 
-func (f *files) addRoutes(p *collector.Proxy, labels lookup) {
+func (f *files) addRoutes(p *proxy.Proxy, labels lookup) {
 	for _, protocol := range []string{"http", "tcp"} {
 		routers := f.protocols[protocol].Routers
 		for _, name := range slices.Sorted(maps.Keys(routers)) {

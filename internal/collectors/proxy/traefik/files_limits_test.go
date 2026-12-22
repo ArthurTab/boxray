@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/ArthurTab/boxray/internal/collector"
+	"github.com/ArthurTab/boxray/internal/collector/proxy"
 	"github.com/ArthurTab/boxray/internal/fact"
 )
 
@@ -19,7 +20,7 @@ func TestServicesThatListThemselves(t *testing.T) {
 	}
 	f := files{protocols: map[string]protocol{"http": d.HTTP}}
 	none := func(string) ([]fact.Endpoint, bool) { return nil, false }
-	if found, _ := f.find(&collector.Proxy{}, "http", "a", none, 0); len(found) != 0 || f.visits > 2*maxVisits {
+	if found, _ := f.find(&proxy.Proxy{}, "http", "a", none, 0); len(found) != 0 || f.visits > 2*maxVisits {
 		t.Errorf("found %d in %d visits", len(found), f.visits)
 	}
 }

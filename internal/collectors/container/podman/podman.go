@@ -8,6 +8,7 @@ import (
 	"io/fs"
 
 	"github.com/ArthurTab/boxray/internal/collector"
+	"github.com/ArthurTab/boxray/internal/collector/container"
 )
 
 type Collector struct{}
@@ -19,7 +20,7 @@ func (Collector) Info() collector.Info {
 }
 
 func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Result, error) {
-	rootless, err := collector.RootlessContainers(ctx, in.Host, "podman")
+	rootless, err := container.Rootless(ctx, in.Host, "podman")
 	if err != nil {
 		return rootless, err
 	}
@@ -42,5 +43,5 @@ func system(ctx context.Context, in collector.Input) (collector.Result, error) {
 		return collector.Result{}, err
 	}
 	// CONTAINER_HOST or containers.conf can point to another machine.
-	return collector.InspectContainers(ctx, in.Host, "podman", "--remote=false")
+	return container.Inspect(ctx, in.Host, "podman", "--remote=false")
 }

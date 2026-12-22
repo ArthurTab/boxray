@@ -4,7 +4,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/ArthurTab/boxray/internal/collector"
+	"github.com/ArthurTab/boxray/internal/collector/proxy"
 )
 
 // parseRule returns the hosts and the path of a rule such as
@@ -13,7 +13,7 @@ import (
 //
 // No hosts mean any. ok is false for a rule that is not understood. Other
 // matchers are ignored: some compare headers with a secret.
-func parseRule(rule string, p *collector.Proxy) (hosts []string, path string, ok bool) {
+func parseRule(rule string, p *proxy.Proxy) (hosts []string, path string, ok bool) {
 	r := ruleParser{rest: rule, proxy: p}
 	hosts = r.or(0)
 	r.space()
@@ -30,7 +30,7 @@ func parseRule(rule string, p *collector.Proxy) (hosts []string, path string, ok
 
 type ruleParser struct {
 	rest    string
-	proxy   *collector.Proxy
+	proxy   *proxy.Proxy
 	paths   []string
 	negated bool
 	failed  bool

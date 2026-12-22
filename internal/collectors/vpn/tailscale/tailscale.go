@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/ArthurTab/boxray/internal/collector"
+	"github.com/ArthurTab/boxray/internal/collector/proxy"
 	"github.com/ArthurTab/boxray/internal/fact"
 	"github.com/ArthurTab/boxray/internal/host"
 )
@@ -31,7 +32,7 @@ func (Collector) Info() collector.Info {
 // Collect does not use `tailscale status`, which lists the other machines and the
 // addresses of people, nor the state of the daemon, which holds private keys.
 func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Result, error) {
-	res, err := collector.CollectProxies(ctx, in, func(ctx context.Context, p *collector.Proxy) error {
+	res, err := proxy.Collect(ctx, in, func(ctx context.Context, p *proxy.Proxy) error {
 		if p.Instance.Ref.Kind == fact.RefContainer {
 			p.Warn("it runs in a container, where what it publishes cannot be read")
 			return nil
@@ -96,7 +97,7 @@ type served struct {
 	}
 }
 
-func add(p *collector.Proxy, c config) {
+func add(p *proxy.Proxy, c config) {
 	addServed(p, c.served, c.AllowFunnel)
 	for _, name := range slices.Sorted(maps.Keys(c.Services)) {
 		addServed(p, c.Services[name], nil) // never on the Internet
@@ -106,7 +107,7 @@ func add(p *collector.Proxy, c config) {
 	}
 }
 
-func addServed(p *collector.Proxy, s served, funnel map[string]bool) {
+func addServed(p *proxy.Proxy, s served, funnel map[string]bool) {
 	through := func(hostPort string) string {
 		if funnel[hostPort] {
 			return "tailscale_funnel"
@@ -163,7 +164,7 @@ func addServed(p *collector.Proxy, s served, funnel map[string]bool) {
 
 // upstream parses "http://localhost:3000/", "https+insecure://localhost:8443",
 // "localhost:3030" and "3030".
-func upstream(p *collector.Proxy, s string) (fact.Endpoint, bool) {
+func upstream(p *proxy.Proxy, s string) (fact.Endpoint, bool) {
 	if _, err := strconv.ParseUint(s, 10, 16); err == nil {
 		return p.Upstream(":"+s, 0)
 	}

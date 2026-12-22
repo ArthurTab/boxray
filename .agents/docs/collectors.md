@@ -403,7 +403,7 @@ Only running instances are inspected. A leftover `/etc/nginx` with no nginx proc
 
 ## Environment variables: `Dependencies`
 
-`collector.Dependencies` turns variables into `Dependency` facts, for containers and units. It reads URLs, and pairs such as `DB_HOST` and `DB_PORT`. Only the host, the port, the protocol and the name of the variable are kept.
+`env.Dependencies` turns variables into `Dependency` facts, for containers and units. It reads URLs, and pairs such as `DB_HOST` and `DB_PORT`. Only the host, the port, the protocol and the name of the variable are kept.
 
 - A URL with a `@` after its host is refused: a password that holds `/`, `?` or `#` would make its own start look like the host.
 - `DB_HOST` without a port gives the port 0: the graph only links it to a container that is a known database.
@@ -411,11 +411,11 @@ Only running instances are inspected. A leftover `/etc/nginx` with no nginx proc
 - A name that is not an ordinary identifier is refused too: it could be a value given by mistake.
 - Not read: connection strings that are not URLs (`host=db password=...`), `mongodb+srv`, and what programs keep in their own files, such as the data sources of Grafana.
 
-## Reverse proxies: `CollectProxies`
+## Reverse proxies: `proxy.Collect`
 
-Proxies that run in several instances, include files and name hosts all need the same care, so they share `collector.Proxy`:
+Proxies that run in several instances, include files and name hosts all need the same care, so they share `proxy.Proxy`:
 
-- `CollectProxies` calls a function for each instance, fills `By` and `Vantage` of its routes, and turns errors and counts into diagnostics.
+- `Collect` calls a function for each instance, fills `By` and `Vantage` of its routes, and turns errors and counts into diagnostics.
 - `ReadFirst` and `Include` read files, with limits on their number, depth and size.
 - `Host`, `Upstream` and `URL` accept valid names and addresses only, and count the others. Credentials in a URL are dropped.
 - `Add` and `Expand` limit the total size of the routes and of expanded variables. Parsers stop when `Full` returns true.
@@ -450,8 +450,8 @@ Order has no effect on the result.
 |---|---|---|---|
 | `process` | Base | `ps` with `cgroup` output | Never request `args`. BusyBox `ps` lacks `cgroup`: processes then have no owner, and a diagnostic says so. |
 | `socket` | Base | `ss` for listeners and connections, `ip addr` for the addresses of the machine | PIDs of other users need privileges. One script visits all container namespaces with `nsenter --net`; it only runs when elevated. Containers that share a namespace get the ID of one of them as `Vantage`. Docker's DNS shows up inside containers as `127.0.0.11`, owned by `dockerd`. Connections being closed count: Linux remembers them for a minute, without their process. With `--sample`, looks again every two seconds, and only adds connections of clients. |
-| `systemd` | Base | `systemctl show` in one call for all units | Covers services, sockets and timers. `Description` and `ExecStart` are not requested: they can hold secrets. `Environment` is, and the files that running units name in `EnvironmentFiles` are read, but `collector.Dependencies` only keeps addresses. |
-| `docker` | Base | `docker inspect` in one call for all containers | `Config.Env` and labels hold secrets. `--format` selects the fields, and of the variables only those that can hold an address: URLs, and names such as `DB_HOST` and `DB_PORT`. `collector.Dependencies` drops the rest of a URL. `Labels` only holds the labels that say where Traefik routes what, with the matchers of rules emptied unless they are about hosts and paths, and five labels of Coolify. If systemd listens for Docker while the daemon is stopped, `docker` is not run: it would start the daemon. The same goes for the `docker` of the package `podman-docker`, and for a Docker socket that links to that of Podman. Containers of a rootless daemon are read from its files, `~/.local/share/docker/containers/*/config.v2.json`, for users with a session: its socket could be anything. Another data directory is missed, and so is the network that a container shares. |
+| `systemd` | Base | `systemctl show` in one call for all units | Covers services, sockets and timers. `Description` and `ExecStart` are not requested: they can hold secrets. `Environment` is, and the files that running units name in `EnvironmentFiles` are read, but `env.Dependencies` only keeps addresses. |
+| `docker` | Base | `docker inspect` in one call for all containers | `Config.Env` and labels hold secrets. `--format` selects the fields, and of the variables only those that can hold an address: URLs, and names such as `DB_HOST` and `DB_PORT`. `env.Dependencies` drops the rest of a URL. `Labels` only holds the labels that say where Traefik routes what, with the matchers of rules emptied unless they are about hosts and paths, and five labels of Coolify. If systemd listens for Docker while the daemon is stopped, `docker` is not run: it would start the daemon. The same goes for the `docker` of the package `podman-docker`, and for a Docker socket that links to that of Podman. Containers of a rootless daemon are read from its files, `~/.local/share/docker/containers/*/config.v2.json`, for users with a session: its socket could be anything. Another data directory is missed, and so is the network that a container shares. |
 | `podman` | Base | `podman inspect`, with the format used for Docker | Of containers that other users run, the files of their storage only give the name, image and PID. For those of root: Podman creates its directories and database the first time it runs, so it is only run if `/run/libpod/alive` shows that it already did since the machine started. Stopped containers are missing until then. `--remote=false` ignores a `CONTAINER_HOST` that points to another machine. |
 | `caddy` | Service | Admin API, then `autosave.json` | FrankenPHP is a Caddy, and read the same way. The admin API of a container is not reachable from the host. With several Caddys, only the one that listens on port 2019 is asked. `caddy adapt` is not used: it runs a program of the target, with another environment than that of the server. A custom `XDG_CONFIG_HOME` or admin address is missed. `remote_ip` and `client_ip` give `From`, also when a route refuses all others before the site; CEL expressions are not understood. |
 | `nginx` | Service | Config files, following `include` | The files of Nginx Proxy Manager are found like any others; those of the LinuxServer images, such as SWAG, are under `/config`. `nginx -T` is not used: it runs the config test, which can touch log files. `upstream` blocks and variables with a single static value are resolved, `map` is not. `allow` and `deny` give `From` when they end with `deny all` everywhere in a server; `geo` and `if` are not understood. |

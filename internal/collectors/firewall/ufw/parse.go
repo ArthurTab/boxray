@@ -3,7 +3,7 @@ package ufw
 import (
 	"strings"
 
-	"github.com/ArthurTab/boxray/internal/collector"
+	"github.com/ArthurTab/boxray/internal/collector/firewall"
 	"github.com/ArthurTab/boxray/internal/fact"
 )
 
@@ -56,7 +56,7 @@ func parseUser(data []byte) (p parsed) {
 
 // rule checks each field, so that nothing else than a rule reaches the result.
 func rule(action, protocol, to, toAddress, from, fromAddress, iface string) (fact.FirewallRule, bool) {
-	return collector.CheckRule(fact.FirewallRule{
+	return firewall.Check(fact.FirewallRule{
 		Action: action, Protocol: protocol, Ports: to, SourcePorts: from, From: fromAddress, To: toAddress, Interface: iface,
 	})
 }
@@ -114,9 +114,9 @@ func parseFile(data []byte) (p parsed) {
 		}
 		r, kind := parseOptions(f[2:])
 		switch kind {
-		case collector.SimpleRule:
+		case firewall.SimpleRule:
 			p.rules = append(p.rules, r)
-		case collector.UnknownRule:
+		case firewall.UnknownRule:
 			p.custom++
 		}
 	}
@@ -133,18 +133,18 @@ var stockNotLocal = map[string]bool{
 }
 
 // parseOptions reads the options of a rule for incoming traffic.
-func parseOptions(f []string) (fact.FirewallRule, collector.RuleKind) {
+func parseOptions(f []string) (fact.FirewallRule, firewall.RuleKind) {
 	options := strings.Join(f, " ")
 	switch options {
 	case "-j ufw-not-local", "-m rt --rt-type 0 -j DROP":
-		return fact.FirewallRule{}, collector.IrrelevantRule
+		return fact.FirewallRule{}, firewall.IrrelevantRule
 	}
 	// The policy decides, only without a line in the log. What is invalid is not a
 	// connection.
 	for _, target := range []string{"-j ufw-skip-to-policy-input", "-j ufw6-skip-to-policy-input", "--ctstate INVALID -j ufw-logging-deny", "--ctstate INVALID -j ufw6-logging-deny"} {
 		if strings.HasSuffix(options, target) {
-			return fact.FirewallRule{}, collector.IrrelevantRule
+			return fact.FirewallRule{}, firewall.IrrelevantRule
 		}
 	}
-	return collector.ParseIptables(f)
+	return firewall.ParseIptables(f)
 }

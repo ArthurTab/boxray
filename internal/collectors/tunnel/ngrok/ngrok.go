@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/ArthurTab/boxray/internal/collector"
+	"github.com/ArthurTab/boxray/internal/collector/proxy"
 	"github.com/ArthurTab/boxray/internal/fact"
 )
 
@@ -31,7 +32,7 @@ func (Collector) Info() collector.Info {
 
 // Collect does not read the file of the agent, which holds its token.
 func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Result, error) {
-	return collector.CollectProxies(ctx, in, func(ctx context.Context, p *collector.Proxy) error {
+	return proxy.Collect(ctx, in, func(ctx context.Context, p *proxy.Proxy) error {
 		ports := p.Ports()
 		if len(ports) == 0 { // hidden
 			ports = []uint16{firstPort}
@@ -71,7 +72,7 @@ func parse(data []byte) ([]tunnel, error) {
 	return *c.Tunnels, nil
 }
 
-func add(p *collector.Proxy, tunnels []tunnel) {
+func add(p *proxy.Proxy, tunnels []tunnel) {
 	for _, t := range tunnels {
 		if p.Full() {
 			return

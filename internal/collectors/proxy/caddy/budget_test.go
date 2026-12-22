@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ArthurTab/boxray/internal/collector"
+	"github.com/ArthurTab/boxray/internal/collector/proxy"
 )
 
 // Any user can write such a file, and the time of all instances is counted together.
@@ -24,7 +24,7 @@ func TestHostileSize(t *testing.T) {
 			i, strings.Join(hosts, ","), strings.Join(ranges, ","), handlers))
 	}
 	start := time.Now()
-	_ = parse([]byte(`{"apps":{"http":{"servers":{`+strings.Join(servers, ",")+`}}}}`), &collector.Proxy{})
+	_ = parse([]byte(`{"apps":{"http":{"servers":{`+strings.Join(servers, ",")+`}}}}`), &proxy.Proxy{})
 	if d := time.Since(start); d > 20*time.Second {
 		t.Errorf("took %v", d)
 	}

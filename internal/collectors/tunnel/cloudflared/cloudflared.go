@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/ArthurTab/boxray/internal/collector"
+	"github.com/ArthurTab/boxray/internal/collector/proxy"
 	"github.com/ArthurTab/boxray/internal/fact"
 )
 
@@ -34,7 +35,7 @@ func (Collector) Info() collector.Info {
 // Those in config.yml are ignored by a tunnel that is managed from the dashboard,
 // and nothing outside the arguments of the process tells which kind it is.
 func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Result, error) {
-	return collector.CollectProxies(ctx, in, func(ctx context.Context, p *collector.Proxy) error {
+	return proxy.Collect(ctx, in, func(ctx context.Context, p *proxy.Proxy) error {
 		ports := p.Ports()
 		if len(ports) == 0 { // hidden
 			ports = []uint16{firstPort}
@@ -77,7 +78,7 @@ func parse(data []byte) ([]rule, error) {
 	return c.Config.Ingress, nil
 }
 
-func add(p *collector.Proxy, rules []rule) {
+func add(p *proxy.Proxy, rules []rule) {
 	for _, r := range rules {
 		if p.Full() {
 			return

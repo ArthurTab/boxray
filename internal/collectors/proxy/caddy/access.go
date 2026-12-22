@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/ArthurTab/boxray/internal/collector"
+	"github.com/ArthurTab/boxray/internal/collector/proxy"
 	"github.com/ArthurTab/boxray/internal/fact"
 )
 
@@ -59,7 +59,7 @@ func (m *matcher) UnmarshalJSON(data []byte) error {
 
 // believed tells whether the address of visitors can be trusted when it comes from a
 // header: only if few machines may send it.
-func believed(p *collector.Proxy, trusted json.RawMessage) bool {
+func believed(p *proxy.Proxy, trusted json.RawMessage) bool {
 	if len(trusted) == 0 || string(trusted) == "null" {
 		return true // no header is read
 	}
@@ -68,7 +68,7 @@ func believed(p *collector.Proxy, trusted json.RawMessage) bool {
 		Ranges []string `json:"ranges"`
 	}
 	// To a container, the runtime can bring anyone with an address that is trusted.
-	return json.Unmarshal(trusted, &c) == nil && c.Source == "static" && collector.FewSources(c.Ranges) &&
+	return json.Unmarshal(trusted, &c) == nil && c.Source == "static" && proxy.FewSources(c.Ranges) &&
 		p.Instance.Ref.Kind != fact.RefContainer
 }
 
@@ -80,7 +80,7 @@ func ranges(data []byte) []string {
 	if json.Unmarshal(data, &c) != nil || len(c.Ranges) == 0 || c.Forwarded {
 		return nil
 	}
-	return collector.Sources(c.Ranges)
+	return proxy.Sources(c.Ranges)
 }
 
 // within returns who gets past matchers, which are alternatives, among those in from.
@@ -90,7 +90,7 @@ func within(matchers []matcher, from []string) []string {
 	}
 	some := []string{}
 	for _, m := range matchers {
-		some = collector.EitherSources(some, m.from)
+		some = proxy.EitherSources(some, m.from)
 	}
 	if some == nil {
 		return from
@@ -170,7 +170,7 @@ func (a *audience) give(hosts, from []string) {
 	}
 	for _, h := range hosts {
 		if old, ok := a.gets[h]; ok && ((old == nil) != (from == nil) || !slices.Equal(old, from)) {
-			a.gets[h] = collector.EitherSources(old, from)
+			a.gets[h] = proxy.EitherSources(old, from)
 		} else if !ok {
 			a.gets[h] = from
 		}
@@ -191,11 +191,11 @@ func (a *audience) apply(routes []fact.Route) {
 		for _, h := range hosts {
 			if a.falls[h] || a.refusesWithPage {
 				if gets, ok := a.gets[""]; ok {
-					from = collector.EitherSources(from, gets)
+					from = proxy.EitherSources(from, gets)
 				}
 			}
 			if gets, ok := a.gets[h]; ok {
-				from = collector.EitherSources(from, gets)
+				from = proxy.EitherSources(from, gets)
 			}
 		}
 		routes[i].From = from

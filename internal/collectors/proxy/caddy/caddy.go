@@ -8,6 +8,7 @@ import (
 	"path"
 
 	"github.com/ArthurTab/boxray/internal/collector"
+	"github.com/ArthurTab/boxray/internal/collector/proxy"
 	"github.com/ArthurTab/boxray/internal/fact"
 )
 
@@ -25,7 +26,7 @@ func (Collector) Info() collector.Info {
 }
 
 func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Result, error) {
-	return collector.CollectProxies(ctx, in, func(ctx context.Context, p *collector.Proxy) error {
+	return proxy.Collect(ctx, in, func(ctx context.Context, p *proxy.Proxy) error {
 		data, err := read(ctx, in, p)
 		if err != nil {
 			return err
@@ -39,7 +40,7 @@ func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Res
 //
 // `caddy adapt` is not used: it would run a program of the target on its
 // configuration, with the environment of boxray instead of that of Caddy.
-func read(ctx context.Context, in collector.Input, p *collector.Proxy) ([]byte, error) {
+func read(ctx context.Context, in collector.Input, p *proxy.Proxy) ([]byte, error) {
 	inst := p.Instance
 	// The API inside a container only listens there. The name is that which Caddy
 	// expects.

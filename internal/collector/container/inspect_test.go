@@ -1,6 +1,8 @@
-package collector
+package container
 
-import "testing"
+import (
+	"testing"
+)
 
 func TestCleanRule(t *testing.T) {
 	for rule, want := range map[string]string{

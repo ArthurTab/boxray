@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/ArthurTab/boxray/internal/collector"
 	"github.com/ArthurTab/boxray/internal/collector/collectortest"
+	"github.com/ArthurTab/boxray/internal/collector/proxy"
 )
 
 func TestCollect(t *testing.T) { collectortest.Run(t, New()) }
@@ -15,7 +15,7 @@ func FuzzAdd(f *testing.F) {
 	f.Fuzz(func(_ *testing.T, data []byte) {
 		var c config
 		if json.Unmarshal(data, &c) == nil {
-			add(&collector.Proxy{}, c)
+			add(&proxy.Proxy{}, c)
 		}
 	})
 }

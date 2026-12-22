@@ -1,4 +1,5 @@
-package collector
+// Package container describes the containers of Docker, and of Podman which imitates it.
+package container
 
 import (
 	"cmp"
@@ -13,6 +14,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/ArthurTab/boxray/internal/collector"
+	"github.com/ArthurTab/boxray/internal/collector/env"
 	"github.com/ArthurTab/boxray/internal/fact"
 	"github.com/ArthurTab/boxray/internal/host"
 )
@@ -21,14 +24,14 @@ import (
 // argument: over SSH, the whole command line is one.
 const batch = 1000
 
-// InspectContainers describes all containers of a runtime with the command line
+// Inspect describes all containers of a runtime with the command line
 // of Docker, which that of Podman imitates.
-func InspectContainers(ctx context.Context, h host.Host, runtime string, options ...string) (Result, error) {
-	var res Result
+func Inspect(ctx context.Context, h host.Host, runtime string, options ...string) (collector.Result, error) {
+	var res collector.Result
 	command := append([]string{runtime}, options...)
 	list, err := h.Run(ctx, host.Command{Args: slices.Concat(command, []string{"ps", "-aq", "--no-trunc"}), Privileged: true})
 	if errors.Is(err, fs.ErrNotExist) {
-		return res, ErrAbsent
+		return res, collector.ErrAbsent
 	}
 	if err != nil {
 		return res, err
@@ -54,8 +57,8 @@ func InspectContainers(ctx context.Context, h host.Host, runtime string, options
 		}
 	}
 	if bad > 0 {
-		res.Diagnostics = append(res.Diagnostics, Diagnostic{
-			Level: LevelWarning, Code: "parse_error",
+		res.Diagnostics = append(res.Diagnostics, collector.Diagnostic{
+			Level: collector.LevelWarning, Code: "parse_error",
 			Message: fmt.Sprintf("%s inspect: %d containers were not fully understood", runtime, bad),
 		})
 	}
@@ -200,7 +203,7 @@ func describeContainer(c containerLine, runtime string) (facts []fact.Fact, ok b
 		if f.HostNet {
 			vantage = ""
 		}
-		facts = append(facts, Dependencies(fact.Ref{Kind: fact.RefContainer, ID: f.ID}, vantage, c.Env)...)
+		facts = append(facts, env.Dependencies(fact.Ref{Kind: fact.RefContainer, ID: f.ID}, vantage, c.Env)...)
 	}
 	return facts, understood
 }

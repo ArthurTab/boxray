@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/ArthurTab/boxray/internal/collector"
+	"github.com/ArthurTab/boxray/internal/collector/proxy"
 	"github.com/ArthurTab/boxray/internal/fact"
 )
 
@@ -20,10 +21,10 @@ func (Collector) Info() collector.Info {
 }
 
 func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Result, error) {
-	return collector.CollectProxies(ctx, in, read, "haproxy")
+	return proxy.Collect(ctx, in, read, "haproxy")
 }
 
-func read(ctx context.Context, p *collector.Proxy) error {
+func read(ctx context.Context, p *proxy.Proxy) error {
 	main, err := p.ReadFirst(ctx, "/etc/haproxy/haproxy.cfg", "/usr/local/etc/haproxy/haproxy.cfg")
 	if err != nil {
 		return err
@@ -61,7 +62,7 @@ type use struct {
 	unless    bool
 }
 
-func parse(data []byte, p *collector.Proxy) {
+func parse(data []byte, p *proxy.Proxy) {
 	var sections []*section
 	backends := map[string]*section{}
 	var s *section
@@ -158,9 +159,9 @@ func parse(data []byte, p *collector.Proxy) {
 	}
 }
 
-func (s *section) addRoutes(backends map[string]*section, p *collector.Proxy) {
+func (s *section) addRoutes(backends map[string]*section, p *proxy.Proxy) {
 	before := len(p.Routes())
-	defer func() { p.ServedOn(before, collector.Addresses(s.binds, 0)) }()
+	defer func() { p.ServedOn(before, proxy.Addresses(s.binds, 0)) }()
 	if len(s.servers) > 0 {
 		p.Add(fact.Route{Upstreams: s.servers})
 	}
@@ -197,7 +198,7 @@ func address(s string) string {
 }
 
 // add reads a test, such as "hdr(host) -i a.example.com b.example.com".
-func (a *acl) add(w []string, p *collector.Proxy) {
+func (a *acl) add(w []string, p *proxy.Proxy) {
 	var values []string
 	flags, mode := true, ""
 	for i := 1; i < len(w); i++ {
@@ -258,7 +259,7 @@ func isHost(fetch string) bool {
 
 // match returns the hosts and the path that lead to a backend. nil hosts mean
 // any, or a condition about something else.
-func (s *section) match(u use, p *collector.Proxy) (hosts []string, path string) {
+func (s *section) match(u use, p *proxy.Proxy) (hosts []string, path string) {
 	if u.unless {
 		return nil, ""
 	}

@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/ArthurTab/boxray/internal/collector"
+	"github.com/ArthurTab/boxray/internal/collector/proxy"
 	"github.com/ArthurTab/boxray/internal/fact"
 )
 
@@ -125,7 +126,7 @@ func parse(data []byte) (paths []string) {
 		if !strings.HasPrefix(value, "/") {
 			continue // a port, which is seen anyway
 		}
-		if path := collector.SocketPath(value); path != "" {
+		if path := proxy.SocketPath(value); path != "" {
 			paths = append(paths, path)
 		}
 	}

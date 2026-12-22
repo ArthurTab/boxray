@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/ArthurTab/boxray/internal/collector"
+	"github.com/ArthurTab/boxray/internal/collector/proxy"
 	"github.com/ArthurTab/boxray/internal/fact"
 )
 
@@ -21,12 +22,12 @@ func (Collector) Info() collector.Info {
 }
 
 func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Result, error) {
-	return collector.CollectProxies(ctx, in, read, "nginx", "openresty")
+	return proxy.Collect(ctx, in, read, "nginx", "openresty")
 }
 
 // read parses the files themselves. `nginx -T` would print them all, but it
 // tests the configuration, which can create or touch log files.
-func read(ctx context.Context, p *collector.Proxy) error {
+func read(ctx context.Context, p *proxy.Proxy) error {
 	paths := []string{"/etc/nginx/nginx.conf", "/usr/local/nginx/conf/nginx.conf", "/usr/local/openresty/nginx/conf/nginx.conf"}
 	if p.Instance.Ref.Kind == fact.RefContainer {
 		// The images of LinuxServer, such as SWAG, keep theirs with the data.
@@ -60,7 +61,7 @@ func read(ctx context.Context, p *collector.Proxy) error {
 }
 
 type config struct {
-	*collector.Proxy
+	*proxy.Proxy
 	bad bool // some file was not understood
 }
 
@@ -87,7 +88,7 @@ func (c *config) walk(ds []directive) {
 			if addresses, ok := c.listen(s.block, d.name == "http"); ok {
 				before := len(c.Routes())
 				c.server(s.block, upstreams, vars)
-				c.ServedOn(before, collector.Addresses(addresses, 80))
+				c.ServedOn(before, proxy.Addresses(addresses, 80))
 				c.OpenTo(before, anyone.server(s.block))
 			}
 		}
@@ -235,7 +236,7 @@ const maxVars = 200
 // `set $app web; proxy_pass http://$app:8080;` so that nginx resolves the name
 // again. A variable with several values is not kept: which one applies depends on
 // the request.
-func set(p *collector.Proxy, vars map[string]string, ds []directive) map[string]string {
+func set(p *proxy.Proxy, vars map[string]string, ds []directive) map[string]string {
 	if !slices.ContainsFunc(ds, func(d directive) bool { return d.name == "set" || d.name == "if" }) {
 		return vars
 	}
@@ -268,7 +269,7 @@ func set(p *collector.Proxy, vars map[string]string, ds []directive) map[string]
 
 // expand replaces the variables that have a known value. Those that hold the
 // path of the request end the address.
-func expand(p *collector.Proxy, s string, vars map[string]string) string {
+func expand(p *proxy.Proxy, s string, vars map[string]string) string {
 	return p.Expand(s, func(name string) (string, bool) {
 		if value, ok := vars[name]; ok {
 			return value, true

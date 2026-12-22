@@ -1,10 +1,11 @@
-package collector
+package proxy
 
 import (
 	"fmt"
 	"strings"
 	"testing"
 
+	"github.com/ArthurTab/boxray/internal/collector"
 	"github.com/ArthurTab/boxray/internal/fact"
 )
 
@@ -60,19 +61,19 @@ func TestProxyMatches(t *testing.T) {
 	listen := func(port uint16, pid int) fact.Fact {
 		return fact.Listener{Endpoint: fact.Endpoint{Host: "*", Port: port}, Protocol: "tcp", PID: pid}
 	}
-	first, second := Instance{PID: 10, Ref: fact.ProcessRef(10)}, Instance{PID: 20, Ref: fact.ProcessRef(20)}
+	first, second := collector.Instance{PID: 10, Ref: fact.ProcessRef(10)}, collector.Instance{PID: 20, Ref: fact.ProcessRef(20)}
 	for _, tt := range []struct {
 		name  string
 		known []fact.Fact
-		all   []Instance
+		all   []collector.Instance
 		want  bool
 	}{
-		{"held by the worker", []fact.Fact{listen(80, 11)}, []Instance{first, second}, true},
-		{"other ports", []fact.Fact{listen(8443, 11), listen(80, 20)}, []Instance{first}, false},
-		{"hidden, alone", []fact.Fact{listen(80, 0)}, []Instance{first}, true},
-		{"hidden, one of two", []fact.Fact{listen(80, 0)}, []Instance{first, second}, false},
+		{"held by the worker", []fact.Fact{listen(80, 11)}, []collector.Instance{first, second}, true},
+		{"other ports", []fact.Fact{listen(8443, 11), listen(80, 20)}, []collector.Instance{first}, false},
+		{"hidden, alone", []fact.Fact{listen(80, 0)}, []collector.Instance{first}, true},
+		{"hidden, one of two", []fact.Fact{listen(80, 0)}, []collector.Instance{first, second}, false},
 	} {
-		p := Proxy{Instance: first, in: Input{Known: append(tt.known, processes...)}, instances: tt.all}
+		p := Proxy{Instance: first, in: collector.Input{Known: append(tt.known, processes...)}, instances: tt.all}
 		for _, address := range []string{"80", "[::]:81", "192.0.2.1", "unix:/x"} {
 			p.Listen(address, 80)
 		}

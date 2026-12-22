@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/ArthurTab/boxray/internal/collector"
+	"github.com/ArthurTab/boxray/internal/collector/proxy"
 	"github.com/ArthurTab/boxray/internal/fact"
 )
 
@@ -23,7 +24,7 @@ func (Collector) Info() collector.Info {
 }
 
 func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Result, error) {
-	return collector.CollectProxies(ctx, in, func(ctx context.Context, p *collector.Proxy) error {
+	return proxy.Collect(ctx, in, func(ctx context.Context, p *proxy.Proxy) error {
 		var paths []string
 		for _, dir := range []string{"/etc/frp", "/usr/local/frp", "/opt/frp"} {
 			for _, ext := range []string{".toml", ".yaml", ".ini"} { // the last, before 0.52
@@ -40,11 +41,11 @@ func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Res
 
 // config leaves out the token of the server and the keys of proxies.
 type config struct {
-	Includes []string `yaml:"includes"`
-	Proxies  []proxy  `yaml:"proxies"`
+	Includes []string      `yaml:"includes"`
+	Proxies  []proxyConfig `yaml:"proxies"`
 }
 
-type proxy struct {
+type proxyConfig struct {
 	LocalIP       string    `yaml:"localIP"`
 	LocalPort     int       `yaml:"localPort"`
 	CustomDomains []string  `yaml:"customDomains"`
@@ -54,7 +55,7 @@ type proxy struct {
 
 var errSyntax = errors.New("syntax error")
 
-func read(ctx context.Context, p *collector.Proxy, f collector.File, depth int) (err error) {
+func read(ctx context.Context, p *proxy.Proxy, f proxy.File, depth int) (err error) {
 	var c config
 	if path.Ext(f.Path) == ".ini" {
 		c = parseINI(string(f.Data))
@@ -80,7 +81,7 @@ func read(ctx context.Context, p *collector.Proxy, f collector.File, depth int) 
 	return err
 }
 
-func add(p *collector.Proxy, one proxy) {
+func add(p *proxy.Proxy, one proxyConfig) {
 	route := fact.Route{Through: "frp"}
 	for _, d := range one.CustomDomains {
 		if host, ok := p.Host(d); ok {
@@ -102,13 +103,13 @@ func add(p *collector.Proxy, one proxy) {
 
 // parseINI reads the old format. Each section but [common] is a proxy.
 func parseINI(s string) (c config) {
-	var now *proxy
+	var now *proxyConfig
 	for line := range strings.Lines(s) {
 		line = strings.TrimSpace(line)
 		if name, ok := strings.CutPrefix(line, "["); ok {
 			now = nil
 			if name, _, _ = strings.Cut(name, "]"); name != "common" {
-				c.Proxies = append(c.Proxies, proxy{})
+				c.Proxies = append(c.Proxies, proxyConfig{})
 				now = &c.Proxies[len(c.Proxies)-1]
 			}
 			continue
@@ -137,7 +138,7 @@ func parseINI(s string) (c config) {
 			now.Plugin = &struct{}{}
 		case "role":
 			if value == "visitor" {
-				*now = proxy{}
+				*now = proxyConfig{}
 			}
 		}
 	}

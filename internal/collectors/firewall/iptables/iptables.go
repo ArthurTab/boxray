@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/ArthurTab/boxray/internal/collector"
+	"github.com/ArthurTab/boxray/internal/collector/firewall"
 	"github.com/ArthurTab/boxray/internal/fact"
 )
 
@@ -26,19 +27,19 @@ func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Res
 	v6 := fact.Firewall{Tool: "iptables", Family: "ipv6", Active: true}
 	r := reader{ctx: ctx, in: in}
 	switch {
-	case collector.Loaded(in.Known, "netfilter-persistent.service"): // Debian
+	case firewall.Loaded(in.Known, "netfilter-persistent.service"): // Debian
 		r.fill(&v4, "/etc/iptables/rules.v4", true)
 		r.fill(&v6, "/etc/iptables/rules.v6", true)
-	case collector.Loaded(in.Known, "iptables.service"): // Red Hat, then Arch
+	case firewall.Loaded(in.Known, "iptables.service"): // Red Hat, then Arch
 		r.fill(&v4, "/etc/sysconfig/iptables", true, "/etc/iptables/iptables.rules")
-		r.fill(&v6, "/etc/sysconfig/ip6tables", collector.Loaded(in.Known, "ip6tables.service"), "/etc/iptables/ip6tables.rules")
+		r.fill(&v6, "/etc/sysconfig/ip6tables", firewall.Loaded(in.Known, "ip6tables.service"), "/etc/iptables/ip6tables.rules")
 	default:
 		return collector.Result{}, collector.ErrAbsent
 	}
 	if ctx.Err() != nil {
 		return collector.Result{}, ctx.Err()
 	}
-	res := collector.FirewallResult(ctx, in, v4, v6, r.docker)
+	res := firewall.Finish(ctx, in, v4, v6, r.docker)
 	if r.denied {
 		res.Diagnostics = append(res.Diagnostics, collector.Diagnostic{
 			Level: collector.LevelWarning, Code: "permission_denied", Message: "the rules are only readable by root; run with --sudo",
@@ -124,11 +125,11 @@ func parse(s string, known []fact.Fact) parsed {
 		}
 		switch {
 		case table == "filter" && name == "INPUT":
-			r, kind := collector.ParseIptables(options)
-			if kind == collector.SimpleRule {
+			r, kind := firewall.ParseIptables(options)
+			if kind == firewall.SimpleRule {
 				p.rules = append(p.rules, r)
 			}
-			p.unknown = p.unknown || kind == collector.UnknownRule
+			p.unknown = p.unknown || kind == firewall.UnknownRule
 		case table == "filter" && name == "DOCKER-USER":
 			p.docker = p.docker || target != "RETURN"
 		case table == "filter": // only matters if INPUT jumps there, which is unknown
@@ -136,11 +137,11 @@ func parse(s string, known []fact.Fact) parsed {
 		case name == "PREROUTING" || name == "INPUT":
 			// Redirecting changes which port the rules see. Docker protects the
 			// addresses of its containers.
-			if options[0] == "-d" && collector.ForContainers(known, options[1]) {
+			if options[0] == "-d" && firewall.ForContainers(known, options[1]) {
 				continue
 			}
-			_, kind := collector.ParseIptables(options)
-			p.unknown = p.unknown || kind != collector.IrrelevantRule
+			_, kind := firewall.ParseIptables(options)
+			p.unknown = p.unknown || kind != firewall.IrrelevantRule
 		}
 	}
 	return p

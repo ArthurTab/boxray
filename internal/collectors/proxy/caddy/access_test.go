@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ArthurTab/boxray/internal/collector"
+	"github.com/ArthurTab/boxray/internal/collector/proxy"
 )
 
 func TestAccess(t *testing.T) {
@@ -12,8 +12,8 @@ func TestAccess(t *testing.T) {
 		anyone  = "anyone"
 		only    = `"remote_ip":{"ranges":["10.8.0.0/24"]}`
 		others  = `{"match":[{"not":[{` + only + `}]}],"handle":[{"handler":"static_response","status_code":403}]},`
-		proxy   = `{"handler":"reverse_proxy","upstreams":[{"dial":"a:1"}]}`
-		site    = `{"handle":[` + proxy + `]}`
+		handler = `{"handler":"reverse_proxy","upstreams":[{"dial":"a:1"}]}`
+		site    = `{"handle":[` + handler + `]}`
 		refused = `{"handle":[{"handler":"static_response","abort":true}]}`
 	)
 	for _, tt := range []struct{ name, routes, want string }{
@@ -30,10 +30,10 @@ func TestAccess(t *testing.T) {
 		{"guard of one path", strings.ReplaceAll(others, `"not"`, `"path":["/admin"],"not"`) + site, anyone},
 		{"guard of another kind", strings.ReplaceAll(others, `[{`+only, `[{"method":["GET"],`+only) + site, anyone},
 		{"guard believes headers", strings.ReplaceAll(others, `"ranges"`, `"forwarded":true,"ranges"`) + site, anyone},
-		{"allowed, then refused", `{"match":[{` + only + `}],"handle":[` + proxy + `]},` + refused, "10.8.0.0/24"},
-		{"allowed, or else files", `{"match":[{` + only + `}],"handle":[` + proxy + `]},{"handle":[{"handler":"file_server"}]}`, anyone},
-		{"allowed, or a header", `{"match":[{` + only + `},{"header":{"X":["y"]}}],"handle":[` + proxy + `]}`, anyone},
-		{"unknown handler", `{"match":[{` + only + `}],"handle":[` + proxy + `]},{"handle":[{"handler":"new_thing"}]}`, anyone},
+		{"allowed, then refused", `{"match":[{` + only + `}],"handle":[` + handler + `]},` + refused, "10.8.0.0/24"},
+		{"allowed, or else files", `{"match":[{` + only + `}],"handle":[` + handler + `]},{"handle":[{"handler":"file_server"}]}`, anyone},
+		{"allowed, or a header", `{"match":[{` + only + `},{"header":{"X":["y"]}}],"handle":[` + handler + `]}`, anyone},
+		{"unknown handler", `{"match":[{` + only + `}],"handle":[` + handler + `]},{"handle":[{"handler":"new_thing"}]}`, anyone},
 		{"placeholder", strings.ReplaceAll(others, `10.8.0.0/24`, `{env.VPN}`) + site, anyone},
 		{"redirection", `{"handle":[{"handler":"static_response","status_code":308}]}`, ""},
 		{"files", others + `{"handle":[{"handler":"encode"},{"handler":"file_server"}]}`, "10.8.0.0/24"},
@@ -46,7 +46,7 @@ func TestAccess(t *testing.T) {
 	}
 
 	server := func(before, routes string) string {
-		p := &collector.Proxy{}
+		p := &proxy.Proxy{}
 		if err := parse([]byte(`{"apps":{"http":{"servers":{"s":{`+before+`"routes":[`+routes+`]}}}}}`), p); err != nil {
 			t.Fatal(err)
 		}
@@ -55,7 +55,7 @@ func TestAccess(t *testing.T) {
 		}
 		return anyone
 	}
-	host := `{"terminal":true,"match":[{"host":["a.example.com"],` + only + `}],"handle":[` + proxy + `]}`
+	host := `{"terminal":true,"match":[{"host":["a.example.com"],` + only + `}],"handle":[` + handler + `]}`
 	fromHeader := strings.ReplaceAll(host, "remote_ip", "client_ip")
 	for _, tt := range []struct{ name, before, routes, want string }{
 		{"falls to nothing else", "", host + "," + site, "10.8.0.0/24"},
@@ -72,7 +72,7 @@ func TestAccess(t *testing.T) {
 
 	wildcard := `[{"match":[{"host":["*.example.com"]}],"handle":[{"handler":"subroute","routes":[
 		{"match":[{"host":["a.example.com"]}],"handle":[{"handler":"subroute","routes":[` + others + site + `]}]},
-		{"match":[{"host":["b.example.com"]}],"handle":[` + proxy + `]},` + refused + `]}]}]`
+		{"match":[{"host":["b.example.com"]}],"handle":[` + handler + `]},` + refused + `]}]}]`
 	got := gets(t, wildcard, "")
 	if got["a.example.com"] != "10.8.0.0/24" || got["b.example.com"] != anyone || got["*.example.com"] != "" {
 		t.Errorf("wildcard: %q", got)
@@ -94,7 +94,7 @@ func gets(t *testing.T, routes, errorRoutes string) map[string]string {
 	if errorRoutes == "" {
 		errorRoutes = "[]"
 	}
-	p := &collector.Proxy{}
+	p := &proxy.Proxy{}
 	if err := parse([]byte(`{"apps":{"http":{"servers":{"s":{"routes":`+routes+`,"errors":{"routes":`+errorRoutes+`}}}}}}`), p); err != nil {
 		t.Fatal(err)
 	}

@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/ArthurTab/boxray/internal/collector"
+	"github.com/ArthurTab/boxray/internal/collector/firewall"
 	"github.com/ArthurTab/boxray/internal/fact"
 	"github.com/ArthurTab/boxray/internal/host"
 )
@@ -27,7 +28,7 @@ func (Collector) Info() collector.Info {
 // Collect asks the daemon, which knows in which zone each interface is. The files
 // of zones do not say it when NetworkManager decides.
 func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Result, error) {
-	if !collector.Loaded(in.Known, "firewalld.service") {
+	if !firewall.Loaded(in.Known, "firewalld.service") {
 		return collector.Result{}, collector.ErrAbsent
 	}
 	unknown := func(code, message string) (collector.Result, error) {
@@ -68,7 +69,7 @@ func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Res
 		return collector.Result{}, ctx.Err()
 	}
 	strict := strings.EqualFold(setting(string(conf), "StrictForwardPorts"), "yes")
-	return collector.FirewallResult(ctx, in, v4, v6, strict), nil
+	return firewall.Finish(ctx, in, v4, v6, strict), nil
 }
 
 func setting(conf, name string) (value string) {
@@ -151,7 +152,7 @@ func (r *reader) other(pattern string) {
 func (r *reader) firewall(family string, zones []zone, fallback string) fact.Firewall {
 	f := fact.Firewall{Tool: "firewalld", Family: family, Active: true, Incomplete: r.unsure}
 	add := func(rule fact.FirewallRule) {
-		rule, ok := collector.CheckRule(rule)
+		rule, ok := firewall.Check(rule)
 		f.Incomplete = f.Incomplete || !ok
 		if address := rule.From + rule.To; ok && (address == "" || strings.Contains(address, ":") == (family == "ipv6")) {
 			f.Rules = append(f.Rules, rule)
@@ -256,7 +257,7 @@ func (r *reader) service(name string, depth int) (rules []fact.FirewallRule) {
 		}
 	}
 	for _, i := range s.Includes[:min(len(s.Includes), 20)] {
-		if len(rules) > collector.MaxRules {
+		if len(rules) > firewall.MaxRules {
 			r.unsure = true
 			break
 		}

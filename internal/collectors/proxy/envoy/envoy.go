@@ -8,6 +8,7 @@ import (
 	"strconv"
 
 	"github.com/ArthurTab/boxray/internal/collector"
+	"github.com/ArthurTab/boxray/internal/collector/proxy"
 	"github.com/ArthurTab/boxray/internal/fact"
 )
 
@@ -22,7 +23,7 @@ func (Collector) Info() collector.Info {
 // Collect does not ask the admin API: its /config_dump also has keys and tokens,
 // and other paths of it stop the server.
 func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Result, error) {
-	return collector.CollectProxies(ctx, in, func(ctx context.Context, p *collector.Proxy) error {
+	return proxy.Collect(ctx, in, func(ctx context.Context, p *proxy.Proxy) error {
 		f, err := p.ReadFirst(ctx, "/etc/envoy/envoy.yaml", "/etc/envoy/envoy.yml", "/etc/envoy/envoy.json")
 		if err != nil {
 			return err
@@ -106,7 +107,7 @@ type destination struct {
 	} `yaml:"weighted_clusters"`
 }
 
-func add(p *collector.Proxy, c config) {
+func add(p *proxy.Proxy, c config) {
 	if len(c.Dynamic) > 0 {
 		p.Warn("it gets a part of its configuration from another server, so some routes are not known")
 	}
@@ -171,7 +172,7 @@ func add(p *collector.Proxy, c config) {
 	}
 }
 
-func addHost(p *collector.Proxy, h virtualHost, upstreams func(destination) []fact.Endpoint) {
+func addHost(p *proxy.Proxy, h virtualHost, upstreams func(destination) []fact.Endpoint) {
 	names := hosts(p, h.Domains)
 	for _, r := range h.Routes {
 		if p.Full() {
@@ -188,7 +189,7 @@ func addHost(p *collector.Proxy, h virtualHost, upstreams func(destination) []fa
 }
 
 // hosts drops the port that a domain can have, and "*", which is any.
-func hosts(p *collector.Proxy, domains []string) (names []string) {
+func hosts(p *proxy.Proxy, domains []string) (names []string) {
 	for _, d := range domains {
 		if name, _, err := net.SplitHostPort(d); err == nil {
 			d = name

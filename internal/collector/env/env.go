@@ -1,4 +1,5 @@
-package collector
+// Package env finds the addresses in environment variables.
+package env
 
 import (
 	"maps"
@@ -8,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/ArthurTab/boxray/internal/collector/proxy"
 	"github.com/ArthurTab/boxray/internal/fact"
 )
 
@@ -114,9 +116,9 @@ func Dependencies(from fact.Ref, vantage string, env []string) (facts []fact.Fac
 				return facts
 			}
 			// A Proxy without an instance only serves to parse.
-			to, ok := new(Proxy).Upstream(address, found.port)
+			to, ok := new(proxy.Proxy).Upstream(address, found.port)
 			if !ok && found.port == 0 && !strings.Contains(value, "://") {
-				to, ok = new(Proxy).Upstream(address, 1)
+				to, ok = new(proxy.Proxy).Upstream(address, 1)
 				to.Port = 0 // the graph can still recognise a database by its name
 			}
 			if ip, err := netip.ParseAddr(to.Host); !ok || to.Socket != "" || address == "" || address[0] == ':' || err == nil && ip.IsUnspecified() {
@@ -137,7 +139,7 @@ func Dependencies(from fact.Ref, vantage string, env []string) (facts []fact.Fac
 // protocol is empty for a scheme that is not known.
 func parseURL(s string) (found service, addresses []string) {
 	scheme, _, _ := strings.Cut(s, "://")
-	authority, ok := Authority(s)
+	authority, ok := proxy.Authority(s)
 	if !ok || strings.ContainsAny(authority, "()=") { // a list of properties
 		return service{}, nil
 	}
@@ -150,19 +152,4 @@ func parseURL(s string) (found service, addresses []string) {
 		return found, strings.Split(authority, ",")
 	}
 	return web[scheme], []string{authority}
-}
-
-// Authority returns the "host:port" of a URL, without credentials. It refuses a
-// URL with a "@" further on: when a password holds "/", "?" or "#", what looks
-// like the host is the user and the start of that password.
-func Authority(s string) (authority string, ok bool) {
-	_, rest, ok := strings.Cut(s, "://")
-	end := strings.IndexAny(rest, "/?#;")
-	if end < 0 {
-		end = len(rest)
-	}
-	if !ok || strings.Contains(rest[end:], "@") {
-		return "", false
-	}
-	return rest[strings.LastIndexByte(rest[:end], '@')+1 : end], true
 }

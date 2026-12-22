@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/ArthurTab/boxray/internal/collector"
+	"github.com/ArthurTab/boxray/internal/collector/proxy"
 	"github.com/ArthurTab/boxray/internal/fact"
 )
 
@@ -35,7 +35,7 @@ type handler struct {
 // parse fills p with what it understood, even when it returns an error. Only
 // routing is decoded: the rest of the document holds password hashes, tokens and
 // headers.
-func parse(data []byte, p *collector.Proxy) error {
+func parse(data []byte, p *proxy.Proxy) error {
 	var doc struct {
 		Apps struct {
 			HTTP struct {
@@ -71,7 +71,7 @@ func parse(data []byte, p *collector.Proxy) error {
 				server.Listen[i] = rest
 			}
 		}
-		c.ServedOn(before, collector.Addresses(server.Listen, 0))
+		c.ServedOn(before, proxy.Addresses(server.Listen, 0))
 	}
 	if err == nil && c.wrong {
 		err = errors.New("a matcher is not as expected")
@@ -80,7 +80,7 @@ func parse(data []byte, p *collector.Proxy) error {
 }
 
 type config struct {
-	*collector.Proxy
+	*proxy.Proxy
 	audience
 	wrong bool // a matcher was not understood
 }

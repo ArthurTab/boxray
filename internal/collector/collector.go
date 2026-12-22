@@ -56,3 +56,13 @@ type Diagnostic struct {
 
 // ErrAbsent means the technology is not on this machine. It is not a failure.
 var ErrAbsent = errors.New("not present on this host")
+
+// Merge adds what other found. ErrAbsent of one is not that of both.
+func (r Result) Merge(err error, other Result) (Result, error) {
+	r.Facts = append(r.Facts, other.Facts...)
+	r.Diagnostics = append(r.Diagnostics, other.Diagnostics...)
+	if errors.Is(err, ErrAbsent) && len(r.Facts)+len(r.Diagnostics) > 0 {
+		err = nil
+	}
+	return r, err
+}

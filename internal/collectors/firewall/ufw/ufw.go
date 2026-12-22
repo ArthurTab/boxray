@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/ArthurTab/boxray/internal/collector"
+	"github.com/ArthurTab/boxray/internal/collector/firewall"
 	"github.com/ArthurTab/boxray/internal/fact"
 )
 
@@ -73,7 +74,7 @@ func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Res
 	if ctx.Err() != nil {
 		return res, ctx.Err()
 	}
-	if r.readable && !v4.Incomplete && collector.DockerPublishes(ctx, in) {
+	if r.readable && !v4.Incomplete && firewall.DockerPublishes(ctx, in) {
 		if r.dockerRules {
 			res.Diagnostics = append(res.Diagnostics, collector.Diagnostic{
 				Level: collector.LevelInfo, Code: "unresolved_value",
@@ -116,7 +117,7 @@ func setting(data []byte, name string) (value string) {
 // otherFirewall returns a unit that also loads rules.
 func otherFirewall(known []fact.Fact) string {
 	for _, name := range []string{"firewalld.service", "iptables.service", "netfilter-persistent.service", "nftables.service"} {
-		if collector.Loaded(known, name) {
+		if firewall.Loaded(known, name) {
 			return name
 		}
 	}

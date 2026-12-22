@@ -5,6 +5,7 @@ import (
 	"context"
 
 	"github.com/ArthurTab/boxray/internal/collector"
+	"github.com/ArthurTab/boxray/internal/collector/proxy"
 )
 
 type Collector struct{}
@@ -19,7 +20,7 @@ func (Collector) Info() collector.Info {
 // Newt gets its routes over the network and keeps no copy. On the machine of
 // Pangolin itself, they are those of its Traefik.
 func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Result, error) {
-	return collector.CollectProxies(ctx, in, func(_ context.Context, p *collector.Proxy) error {
+	return proxy.Collect(ctx, in, func(_ context.Context, p *proxy.Proxy) error {
 		p.Warn("it publishes services through a Pangolin server, which alone knows which ones")
 		return nil
 	}, "newt")
