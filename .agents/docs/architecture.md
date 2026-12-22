@@ -54,6 +54,8 @@ A collector never imports another collector, `graph` or `report`. `graph` never 
 
 **Facts carry no rendering.** No labels, colours or positions, and collectors have no user interface: one thing on screen, such as a container, often comes from several of them. The page of `boxray ui` only reads the public JSON, like any other program would. It shows a kind, link or attribute that it does not know as it is, so a new collector needs no change in `web/`.
 
+**One diagram, not a set of views.** It shows what is linked and groups what belongs together. `web/src/diagram.ts` decides what is drawn; what is left out, such as system jobs, is listed in a panel. ELK places the cards. Logos come from the name of the image, in `icons.ts`.
+
 **The page is one file, and it is committed.** `web/` (Vue, Vite) builds `internal/ui/dist/index.html`, with its script, style and font inside. `go build` and `go install` therefore never need JavaScript tools, and the same file works when it is opened from a disk or put on any web server. CI builds it again and fails if it differs.
 
 **Partial results are normal.** Missing permissions and unreadable files are expected. They appear in the output as diagnostics so that a reader can tell "nothing there" from "could not look".

@@ -71,4 +71,4 @@ Every hand-written parser has a fuzz test. The property is: no panic, and it ter
 
 ## The page
 
-`web/src/scan.ts` holds all the logic and is tested with `bun test`; components only display. Use made-up scans, never a real one. After a change in `web/`, run `bun run build` and commit `internal/ui/dist/index.html` with it.
+`web/src/scan.ts` and `diagram.ts` hold the logic and are tested with `bun test`; components only display. Use made-up scans, never a real one. After a change in `web/`, run `bun run build` and commit `internal/ui/dist/index.html` with it.

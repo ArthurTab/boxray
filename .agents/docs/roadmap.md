@@ -44,7 +44,7 @@ Independent of each other, and good first contributions: `nginx`, `traefik`, `ap
 
 ## 7. Viewer
 
-`boxray ui`: sites, ports, map and problems of one result.
+`boxray ui`: one diagram of a result, with each project in its frame.
 
 **Check:** the result of a real machine shows each site with its way to its database, without any request to another machine.
 

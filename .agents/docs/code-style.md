@@ -26,4 +26,4 @@
 
 ## JavaScript
 
-Only in `web/`, with bun and a committed `bun.lock`. Everything there is a development dependency: what is built must work alone. Prefer the browser to a library, and pure functions in `scan.ts` to code in components.
+Only in `web/`, with bun and a committed `bun.lock`. Everything there is a development dependency: what is built must work alone. Prefer the browser to a library, and pure functions in `scan.ts` and `diagram.ts` to code in components.
