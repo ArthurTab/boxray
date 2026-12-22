@@ -1,0 +1,7 @@
+{
+  "/etc/pve/qemu-server": "not_exist",
+  "/etc/pve/lxc": "not_exist",
+  "/var/snap/lxd/common/lxd/containers": "not_exist",
+  "/var/snap/lxd/common/lxd/virtual-machines": "not_exist",
+  "/var/lib/lxc": "not_exist"
+}

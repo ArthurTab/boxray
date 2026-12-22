@@ -16,6 +16,7 @@ import (
 	"github.com/ArthurTab/boxray/internal/collectors/envoy"
 	"github.com/ArthurTab/boxray/internal/collectors/fail2ban"
 	"github.com/ArthurTab/boxray/internal/collectors/frpc"
+	"github.com/ArthurTab/boxray/internal/collectors/guest"
 	"github.com/ArthurTab/boxray/internal/collectors/haproxy"
 	"github.com/ArthurTab/boxray/internal/collectors/manager"
 	"github.com/ArthurTab/boxray/internal/collectors/newt"
@@ -72,5 +73,6 @@ func All() []collector.Collector {
 		sshd.New(),
 		share.New(),
 		certificate.New(),
+		guest.New(),
 	}
 }

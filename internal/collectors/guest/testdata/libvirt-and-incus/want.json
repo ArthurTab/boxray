@@ -1,0 +1,42 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Guest": {
+        "ID": "desktop",
+        "Name": "desktop",
+        "Type": "vm",
+        "Tool": "libvirt",
+        "State": "running"
+      }
+    },
+    {
+      "Guest": {
+        "ID": "old",
+        "Name": "old",
+        "Type": "vm",
+        "Tool": "libvirt",
+        "State": "stopped"
+      }
+    },
+    {
+      "Guest": {
+        "ID": "dev",
+        "Name": "dev",
+        "Type": "container",
+        "Tool": "incus",
+        "State": "stopped"
+      }
+    },
+    {
+      "Guest": {
+        "ID": "win",
+        "Name": "win",
+        "Type": "vm",
+        "Tool": "incus",
+        "State": ""
+      }
+    }
+  ],
+  "diagnostics": null
+}

@@ -1,0 +1,7 @@
+{
+  "/etc/libvirt/qemu": "not_exist",
+  "/var/lib/incus/containers": "not_exist",
+  "/var/lib/incus/virtual-machines": "not_exist",
+  "/var/snap/lxd/common/lxd/containers": "not_exist",
+  "/var/snap/lxd/common/lxd/virtual-machines": "not_exist"
+}

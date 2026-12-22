@@ -1,0 +1,29 @@
+[
+  {
+    "Process": {
+      "PID": 1,
+      "PPID": 1,
+      "User": "root",
+      "Name": "systemd",
+      "Unit": "init.scope"
+    }
+  },
+  {
+    "Process": {
+      "PID": 10,
+      "PPID": 1,
+      "User": "root",
+      "Name": "kvm",
+      "Guest": "vm/100"
+    }
+  },
+  {
+    "Process": {
+      "PID": 20,
+      "PPID": 1,
+      "User": "root",
+      "Name": "systemd",
+      "Guest": "container/101"
+    }
+  }
+]

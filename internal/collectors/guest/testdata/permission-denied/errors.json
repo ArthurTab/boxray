@@ -1,0 +1,10 @@
+{
+  "/etc/pve/qemu-server": "not_exist",
+  "/etc/pve/lxc": "not_exist",
+  "/etc/libvirt/qemu": "permission",
+  "/var/lib/incus/containers": "not_exist",
+  "/var/lib/incus/virtual-machines": "not_exist",
+  "/var/snap/lxd/common/lxd/containers": "not_exist",
+  "/var/snap/lxd/common/lxd/virtual-machines": "not_exist",
+  "/var/lib/lxc": "permission"
+}

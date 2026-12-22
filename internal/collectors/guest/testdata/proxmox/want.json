@@ -1,0 +1,33 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Guest": {
+        "ID": "100",
+        "Name": "web",
+        "Type": "vm",
+        "Tool": "proxmox",
+        "State": "running"
+      }
+    },
+    {
+      "Guest": {
+        "ID": "101",
+        "Name": "files",
+        "Type": "container",
+        "Tool": "proxmox",
+        "State": "running"
+      }
+    },
+    {
+      "Guest": {
+        "ID": "102",
+        "Name": "102",
+        "Type": "container",
+        "Tool": "proxmox",
+        "State": "stopped"
+      }
+    }
+  ],
+  "diagnostics": null
+}
