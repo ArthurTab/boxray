@@ -1,0 +1,19 @@
+/* All colours, for the light and the dark theme of the system. */
+:root {
+	color-scheme: light dark;
+
+	--background: light-dark(#f4f5f7, #15171c);
+	--dots: light-dark(#d9dce2, #282c34);
+	--surface: light-dark(#fff, #21242b);
+	--border: light-dark(#d3d7de, #3a3f4a);
+	--text: light-dark(#1b1f27, #eceef2);
+	--text-light: light-dark(#5c6471, #a0a7b4);
+	--hover: color-mix(in oklab, var(--text) 6%, transparent);
+
+	--primary: #3b82f6;
+	--warning: light-dark(#b34700, #ffa860);
+	--danger: light-dark(#c4232f, #ff7f86);
+
+	/* Logos are made for a light background. */
+	--logo-background: light-dark(#f1f3f6, #f4f5f7);
+}

@@ -28,6 +28,8 @@ There are exactly two phases. Within a phase, collectors run concurrently and ca
 |---|---|---|
 | `cmd/boxray` | `main`, nothing else | `cli` |
 | `internal/cli` | Flags, exit codes, wiring | everything below |
+| `internal/ui` | HTTP server of `boxray ui` | `frontend` |
+| `frontend` | The page, built and embedded | nothing |
 | `internal/host` | `Host` interface, local and SSH implementations, command policy | standard library |
 | `internal/host/hosttest` | Fake `Host` backed by fixtures | `host` |
 | `internal/fact` | Fact types | standard library |
@@ -52,11 +54,11 @@ A collector never imports another collector, `graph` or `report`. `graph` never 
 
 **Agentless over SSH.** Nothing is copied to the target. The cost is that every remote operation is a round trip, so collectors ask for data in bulk. See [transport](transport.md).
 
-**Facts carry no rendering.** No labels, colours or positions, and collectors have no user interface: one thing on screen, such as a container, often comes from several of them. The page of `boxray ui` only reads the public JSON, like any other program would. It shows a kind, link or attribute that it does not know as it is, so a new collector needs no change in `web/`.
+**Facts carry no rendering.** No labels, colours or positions, and collectors have no user interface: one thing on screen, such as a container, often comes from several of them. The page of `boxray ui` only reads the public JSON, like any other program would. It shows a kind, link or attribute that it does not know as it is, so a new collector needs no change in `frontend/`.
 
-**One diagram, not a set of views.** It shows what is linked and groups what belongs together. `web/src/diagram.ts` decides what is drawn; what is left out, such as system jobs, is listed in a panel. ELK places the cards. Logos come from the name of the image, in `icons.ts`.
+**One diagram, not a set of views.** It shows what is linked and groups what belongs together. What is left out, such as system jobs, is listed in a panel. See [the frontend](frontend.md).
 
-**The page is one file, and it is committed.** `web/` (Vue, Vite) builds `internal/ui/dist/index.html`, with its script, style and font inside. `go build` and `go install` therefore never need JavaScript tools, and the same file works when it is opened from a disk or put on any web server. CI builds it again and fails if it differs.
+**The page is one file, and it is committed.** `frontend/` builds `frontend/dist/index.html`, with its script, style and font inside, and `frontend/embed.go` embeds it. `go build` and `go install` therefore never need Node, and the same file works when it is opened from a disk or put on any web server. CI builds it again and fails if it differs.
 
 **Partial results are normal.** Missing permissions and unreadable files are expected. They appear in the output as diagnostics so that a reader can tell "nothing there" from "could not look".
 

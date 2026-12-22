@@ -1,0 +1,92 @@
+{
+  "misc": {
+    "close": "Fermer"
+  },
+  "header": {
+    "toLookAt": "{n} à regarder",
+    "notDrawn": "{n} hors du schéma",
+    "openAnother": "Ouvrir un autre scan"
+  },
+  "import": {
+    "title": "Dépose un scan boxray ici",
+    "privacy": "Le fichier reste sur cet ordinateur : la page le lit et ne l'envoie nulle part.",
+    "choose": "Choisir un fichier",
+    "howTo": "Pas encore de scan ? Lance",
+    "errors": {
+      "notJson": "Ce fichier n'est pas du JSON valide. Choisis celui que boxray scan a écrit.",
+      "notScan": "Ce fichier n'est pas un résultat de boxray. Choisis celui que boxray scan a écrit.",
+      "version": "Ce résultat est au format {version}, et cette page lit le format 1. Utilise le boxray qui l'a écrit.",
+      "tooLarge": "Ce fichier est trop gros pour être un résultat de boxray."
+    }
+  },
+  "diagram": {
+    "label": "Schéma de la machine",
+    "services": "Services de la machine",
+    "empty": "Aucun élément relié n'a été trouvé sur cette machine.",
+    "failed": "Le schéma n'a pas pu être dessiné.",
+    "openPort": "D'autres machines peuvent joindre ce port, sauf si un pare-feu les bloque",
+    "localPort": "Seulement depuis la machine elle-même",
+    "legend": "port ouvert aux autres machines",
+    "zoomIn": "Zoomer",
+    "zoomOut": "Dézoomer",
+    "fit": "Recadrer",
+    "trouble": {
+      "failed": "En échec",
+      "restarting": "S'arrête en boucle",
+      "dead": "Mort"
+    }
+  },
+  "notDrawn": {
+    "title": "Hors du schéma",
+    "toKnow": "À savoir"
+  },
+  "problems": {
+    "failed": "est en échec.",
+    "restarting": "s'arrête en boucle : il attendait d'être relancé.",
+    "dead": "est mort et n'a pas pu être supprimé.",
+    "notElevated": "Ce scan a été fait sans droits administrateur : une partie de la machine manque. Relance-le avec --ask-sudo-password.",
+    "collectorFailed": "n'a pas pu être lu du tout."
+  },
+  "node": {
+    "open": "Ouvrir {url}",
+    "state": "État",
+    "project": "Projet",
+    "listens": "Écoute sur",
+    "attributes": {
+      "image": "Image",
+      "datastore": "Base",
+      "schedule": "Horaire",
+      "user": "Utilisateur"
+    }
+  },
+  "kinds": {
+    "container": "Conteneur | Conteneurs",
+    "unit": "Service | Services",
+    "process": "Programme | Programmes",
+    "domain": "Domaine | Domaines",
+    "job": "Tâche planifiée | Tâches planifiées",
+    "external": "Hors de cette machine | Hors de cette machine",
+    "project": "Projet | Projets"
+  },
+  "links": {
+    "out": {
+      "served_by": "Servi par",
+      "routes_to": "Envoie des requêtes à",
+      "connects_to": "Se connecte à",
+      "depends_on": "Dépend de",
+      "triggers": "Démarre"
+    },
+    "in": {
+      "served_by": "Sert",
+      "routes_to": "Reçoit des requêtes de",
+      "connects_to": "Est contacté par",
+      "depends_on": "Est nécessaire à",
+      "triggers": "Est démarré par"
+    }
+  },
+  "confidences": {
+    "observed": "Vu en marche pendant le scan",
+    "declared": "Écrit dans une configuration",
+    "inferred": "Déduit d'un réglage"
+  }
+}

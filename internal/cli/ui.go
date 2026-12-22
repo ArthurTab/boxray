@@ -20,7 +20,7 @@ import (
 	"github.com/ArthurTab/boxray/internal/ui"
 )
 
-const maxScan = 64 << 20 // as in web/src/App.vue
+const maxScan = 64 << 20 // as in frontend/src/stores/scan.ts
 
 func runUI(ctx context.Context, args []string, stderr io.Writer) int {
 	fs := flag.NewFlagSet("boxray ui", flag.ContinueOnError)

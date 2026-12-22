@@ -1,2 +1,3 @@
-internal/ui/dist/** linguist-generated -diff
-web/bun.lock linguist-generated -diff
+frontend/dist/** linguist-generated -diff
+frontend/pnpm-lock.yaml linguist-generated -diff
+frontend/src/client/generated/** linguist-generated

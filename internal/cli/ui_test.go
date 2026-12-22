@@ -25,7 +25,7 @@ func TestUI(t *testing.T) {
 		t.Fatal(err)
 	}
 	url := regexp.MustCompile(`http://127\.0\.0\.1:\d+/\w{20,}/`).FindString(string(line[:n]))
-	resp, err := http.Get(url + "scan.json")
+	resp, err := http.Get(url + "api/v1/scan")
 	if err != nil {
 		t.Fatal(err)
 	}

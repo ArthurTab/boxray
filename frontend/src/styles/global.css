@@ -1,0 +1,61 @@
+* {
+	box-sizing: border-box;
+}
+
+:root {
+	background: var(--background);
+	color: var(--text);
+	font: 400 1rem/1.45 "Instrument Sans Variable", system-ui, sans-serif;
+}
+
+body,
+h1,
+h2,
+h3,
+p,
+ul,
+dl,
+dd {
+	margin: 0;
+	padding: 0;
+}
+
+ul {
+	list-style: none;
+}
+
+h1,
+h2,
+h3 {
+	font-weight: 600;
+	line-height: 1.2;
+}
+
+button {
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+
+a {
+	color: inherit;
+}
+
+code {
+	font: 0.9em ui-monospace, monospace;
+	overflow-wrap: anywhere;
+}
+
+:focus-visible {
+	outline: 3px solid var(--primary);
+	outline-offset: 2px;
+}
+
+.has-text-light {
+	color: var(--text-light);
+}
+
+.is-open-port {
+	color: var(--warning);
+	font-weight: 600;
+}

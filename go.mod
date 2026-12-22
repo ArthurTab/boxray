@@ -2,6 +2,8 @@ module github.com/ArthurTab/boxray
 
 go 1.26.0
 
+ignore ./frontend/node_modules
+
 require (
 	github.com/google/jsonschema-go v0.4.4
 	golang.org/x/term v0.49.0

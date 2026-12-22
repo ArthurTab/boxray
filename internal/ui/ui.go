@@ -1,19 +1,17 @@
 // Package ui serves the page that shows a result of boxray. The page is built
-// from web/ and only knows the public JSON format.
+// from frontend/ and only knows the public JSON format.
 package ui
 
 import (
 	"crypto/sha256"
-	_ "embed"
 	"encoding/base64"
 	"net"
 	"net/http"
 	"regexp"
 	"strings"
-)
 
-//go:embed dist/index.html
-var page []byte
+	"github.com/ArthurTab/boxray/frontend"
+)
 
 var inline = regexp.MustCompile(`(?s)<(script|style)[^>]*>(.*?)</(?:script|style)>`)
 
@@ -21,7 +19,7 @@ var inline = regexp.MustCompile(`(?s)<(script|style)[^>]*>(.*?)</(?:script|style
 // scan describes a whole machine, and holds text that others chose.
 var policy = func() string {
 	sources := map[string]string{}
-	for _, m := range inline.FindAllSubmatch(page, -1) {
+	for _, m := range inline.FindAllSubmatch(frontend.Page, -1) {
 		sum := sha256.Sum256(m[2])
 		sources[string(m[1])] += " 'sha256-" + base64.StdEncoding.EncodeToString(sum[:]) + "'"
 	}
@@ -29,16 +27,16 @@ var policy = func() string {
 		"; font-src data:; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 }()
 
-// Handler serves the page at /token/ and scan next to it. An empty scan makes the
+// Handler serves the page at /token/ and scan at /token/api/v1/scan. An empty scan makes the
 // page ask for a file. The token keeps out the other users of this machine, who
 // can reach the port too.
 func Handler(token string, scan []byte) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /"+token+"/{$}", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		_, _ = w.Write(page)
+		_, _ = w.Write(frontend.Page)
 	})
-	mux.HandleFunc("GET /"+token+"/scan.json", func(w http.ResponseWriter, _ *http.Request) {
+	mux.HandleFunc("GET /"+token+"/api/v1/scan", func(w http.ResponseWriter, _ *http.Request) {
 		if len(scan) == 0 {
 			w.WriteHeader(http.StatusNoContent)
 			return

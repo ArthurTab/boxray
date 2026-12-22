@@ -4,6 +4,8 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/ArthurTab/boxray/frontend"
 )
 
 func TestHandler(t *testing.T) {
@@ -14,14 +16,14 @@ func TestHandler(t *testing.T) {
 		body               string
 	}{
 		{"GET", "127.0.0.1:4000", "/token/", 200, `<div id="app">`},
-		{"GET", "localhost:8080", "/token/scan.json", 200, `{"a":1}`},
-		{"GET", "localhost", "/token/scan.json", 200, `{"a":1}`},
+		{"GET", "localhost:8080", "/token/api/v1/scan", 200, `{"a":1}`},
+		{"GET", "localhost", "/token/api/v1/scan", 200, `{"a":1}`},
 		{"GET", "127.0.0.1:4000", "/", 404, ""},
-		{"GET", "127.0.0.1:4000", "/scan.json", 404, ""},
-		{"GET", "127.0.0.1:4000", "/other/scan.json", 404, ""},
-		{"POST", "127.0.0.1:4000", "/token/scan.json", 405, ""},
-		{"GET", "evil.example.com:4000", "/token/scan.json", 403, ""},
-		{"GET", "127.0.0.1.example.com", "/token/scan.json", 403, ""},
+		{"GET", "127.0.0.1:4000", "/api/v1/scan", 404, ""},
+		{"GET", "127.0.0.1:4000", "/other/api/v1/scan", 404, ""},
+		{"POST", "127.0.0.1:4000", "/token/api/v1/scan", 405, ""},
+		{"GET", "evil.example.com:4000", "/token/api/v1/scan", 403, ""},
+		{"GET", "127.0.0.1.example.com", "/token/api/v1/scan", 403, ""},
 	} {
 		r := httptest.NewRequest(tt.method, tt.path, nil)
 		r.Host = tt.host
@@ -31,7 +33,7 @@ func TestHandler(t *testing.T) {
 			t.Errorf("%s %s%s: got %d", tt.method, tt.host, tt.path, w.Code)
 		}
 	}
-	r := httptest.NewRequest("GET", "/token/scan.json", nil)
+	r := httptest.NewRequest("GET", "/token/api/v1/scan", nil)
 	r.Host = "localhost"
 	w := httptest.NewRecorder()
 	Handler("token", nil).ServeHTTP(w, r)
@@ -46,7 +48,7 @@ func TestPolicy(t *testing.T) {
 	}
 	// The policy would block them, and nobody would see why the page is broken.
 	for _, s := range []string{`src="http`, `href="http`, `src="/`, `href="/`} {
-		if strings.Contains(string(page), s) {
+		if strings.Contains(string(frontend.Page), s) {
 			t.Errorf("the page loads something from outside: %s", s)
 		}
 	}

@@ -1,0 +1,338 @@
+{
+  "schema_version": "1.9",
+  "boxray_version": "0.1.0",
+  "scan": {
+    "started_at": "2027-01-10T18:00:00Z",
+    "duration_ms": 2140,
+    "transport": "ssh",
+    "elevated": true
+  },
+  "host": {
+    "name": "testhost",
+    "os": "debian",
+    "kernel": "6.12.0",
+    "arch": "arm64"
+  },
+  "nodes": [
+    {
+      "id": "domain:shop.example.com",
+      "kind": "domain",
+      "name": "shop.example.com"
+    },
+    {
+      "id": "domain:app.example.com",
+      "kind": "domain",
+      "name": "app.example.com"
+    },
+    {
+      "id": "domain:www.example.com",
+      "kind": "domain",
+      "name": "www.example.com"
+    },
+    {
+      "id": "domain:wiki.example.com",
+      "kind": "domain",
+      "name": "wiki.example.com"
+    },
+    {
+      "id": "project:myapp",
+      "kind": "project",
+      "name": "myapp"
+    },
+    {
+      "id": "job:backup.sh",
+      "kind": "job",
+      "name": "backup.sh",
+      "attributes": {
+        "schedule": "0 3 * * *",
+        "user": "alice"
+      }
+    },
+    {
+      "id": "external:192.0.2.1:443",
+      "kind": "external",
+      "name": "192.0.2.1:443"
+    },
+    {
+      "id": "external:db.example.net:5432",
+      "kind": "external",
+      "name": "db.example.net:5432"
+    },
+    {
+      "id": "unit:caddy.service",
+      "kind": "unit",
+      "name": "caddy.service",
+      "state": "running",
+      "listens": [
+        {
+          "address": "*",
+          "port": 443,
+          "protocol": "tcp"
+        },
+        {
+          "address": "*",
+          "port": 443,
+          "protocol": "udp"
+        },
+        {
+          "address": "127.0.0.1",
+          "port": 2019,
+          "protocol": "tcp"
+        }
+      ]
+    },
+    {
+      "id": "unit:ssh.service",
+      "kind": "unit",
+      "name": "ssh.service",
+      "state": "running",
+      "listens": [
+        {
+          "address": "0.0.0.0",
+          "port": 22,
+          "protocol": "tcp"
+        },
+        {
+          "address": "::",
+          "port": 22,
+          "protocol": "tcp"
+        }
+      ]
+    },
+    {
+      "id": "unit:talks.service",
+      "kind": "unit",
+      "name": "talks.service",
+      "state": "running"
+    },
+    {
+      "id": "unit:broken.service",
+      "kind": "unit",
+      "name": "broken.service",
+      "state": "auto-restart"
+    },
+    {
+      "id": "container:myapp-web-1",
+      "kind": "container",
+      "name": "myapp-web-1",
+      "state": "running",
+      "attributes": {
+        "image": "nginx:1.29"
+      },
+      "listens": [
+        {
+          "address": "127.0.0.1",
+          "port": 8080,
+          "protocol": "tcp"
+        }
+      ],
+      "parent": "project:myapp"
+    },
+    {
+      "id": "container:myapp-api-1",
+      "kind": "container",
+      "name": "myapp-api-1",
+      "state": "running",
+      "attributes": {
+        "image": "ghcr.io/acme/api:1.4"
+      },
+      "parent": "project:myapp"
+    },
+    {
+      "id": "container:myapp-db-1",
+      "kind": "container",
+      "name": "myapp-db-1",
+      "state": "running",
+      "attributes": {
+        "image": "postgres:17",
+        "datastore": "postgres"
+      },
+      "parent": "project:myapp"
+    },
+    {
+      "id": "container:myapp-migrate-1",
+      "kind": "container",
+      "name": "myapp-migrate-1",
+      "state": "exited",
+      "parent": "project:myapp"
+    },
+    {
+      "id": "container:<img src=x onerror=alert(1)>",
+      "kind": "container",
+      "name": "<img src=x onerror=alert(1)>",
+      "state": "running",
+      "attributes": {
+        "new_thing": "<b>x</b>"
+      }
+    },
+    {
+      "id": "robot:from-the-future",
+      "kind": "robot",
+      "name": "from-the-future"
+    }
+  ],
+  "edges": [
+    {
+      "id": "domain:shop.example.com|served_by|unit:caddy.service",
+      "from": "domain:shop.example.com",
+      "to": "unit:caddy.service",
+      "kind": "served_by",
+      "confidence": "declared",
+      "evidence": [
+        {
+          "collector": "caddy",
+          "detail": "route"
+        }
+      ]
+    },
+    {
+      "id": "domain:app.example.com|served_by|unit:caddy.service",
+      "from": "domain:app.example.com",
+      "to": "unit:caddy.service",
+      "kind": "served_by",
+      "confidence": "declared",
+      "evidence": [
+        {
+          "collector": "caddy",
+          "detail": "route"
+        }
+      ]
+    },
+    {
+      "id": "domain:www.example.com|served_by|unit:caddy.service",
+      "from": "domain:www.example.com",
+      "to": "unit:caddy.service",
+      "kind": "served_by",
+      "confidence": "declared",
+      "evidence": [
+        {
+          "collector": "caddy",
+          "detail": "route"
+        }
+      ]
+    },
+    {
+      "id": "domain:wiki.example.com|served_by|unit:caddy.service",
+      "from": "domain:wiki.example.com",
+      "to": "unit:caddy.service",
+      "kind": "served_by",
+      "confidence": "declared",
+      "evidence": [
+        {
+          "collector": "caddy",
+          "detail": "route"
+        }
+      ]
+    },
+    {
+      "id": "unit:caddy.service|routes_to|container:myapp-web-1",
+      "from": "unit:caddy.service",
+      "to": "container:myapp-web-1",
+      "kind": "routes_to",
+      "confidence": "observed",
+      "evidence": [
+        {
+          "collector": "caddy",
+          "detail": "127.0.0.1:8080"
+        }
+      ],
+      "domains": [
+        "shop.example.com",
+        "app.example.com"
+      ]
+    },
+    {
+      "id": "unit:caddy.service|routes_to|container:<img src=x onerror=alert(1)>",
+      "from": "unit:caddy.service",
+      "to": "container:<img src=x onerror=alert(1)>",
+      "kind": "routes_to",
+      "confidence": "declared",
+      "evidence": [],
+      "domains": [
+        "wiki.example.com"
+      ]
+    },
+    {
+      "id": "container:myapp-web-1|routes_to|container:myapp-api-1",
+      "from": "container:myapp-web-1",
+      "to": "container:myapp-api-1",
+      "kind": "routes_to",
+      "confidence": "declared",
+      "evidence": []
+    },
+    {
+      "id": "container:myapp-api-1|depends_on|container:myapp-db-1",
+      "from": "container:myapp-api-1",
+      "to": "container:myapp-db-1",
+      "kind": "depends_on",
+      "confidence": "inferred",
+      "evidence": [
+        {
+          "collector": "docker",
+          "detail": "DATABASE_URL"
+        }
+      ]
+    },
+    {
+      "id": "container:myapp-api-1|connects_to|container:myapp-db-1",
+      "from": "container:myapp-api-1",
+      "to": "container:myapp-db-1",
+      "kind": "connects_to",
+      "confidence": "observed",
+      "evidence": []
+    },
+    {
+      "id": "container:myapp-api-1|connects_to|container:myapp-web-1",
+      "from": "container:myapp-api-1",
+      "to": "container:myapp-web-1",
+      "kind": "connects_to",
+      "confidence": "declared",
+      "evidence": []
+    },
+    {
+      "id": "container:<img src=x onerror=alert(1)>|depends_on|external:db.example.net:5432",
+      "from": "container:<img src=x onerror=alert(1)>",
+      "to": "external:db.example.net:5432",
+      "kind": "depends_on",
+      "confidence": "declared",
+      "evidence": []
+    },
+    {
+      "id": "unit:talks.service|connects_to|external:192.0.2.1:443",
+      "from": "unit:talks.service",
+      "to": "external:192.0.2.1:443",
+      "kind": "connects_to",
+      "confidence": "declared",
+      "evidence": []
+    },
+    {
+      "id": "container:myapp-api-1|connects_to|container:gone",
+      "from": "container:myapp-api-1",
+      "to": "container:gone",
+      "kind": "connects_to",
+      "confidence": "declared",
+      "evidence": []
+    }
+  ],
+  "collectors": [
+    {
+      "name": "caddy",
+      "status": "ok",
+      "duration_ms": 35
+    },
+    {
+      "name": "podman",
+      "status": "failed",
+      "duration_ms": 3
+    }
+  ],
+  "diagnostics": [
+    {
+      "level": "info",
+      "code": "unresolved_value",
+      "collector": "socket",
+      "message": "1 listeners belong to no process"
+    }
+  ],
+  "pruned": 41
+}

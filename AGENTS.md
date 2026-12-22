@@ -18,7 +18,7 @@ go test ./...
 go test ./internal/collectors/caddy -run TestCollect
 go test -race ./...
 golangci-lint run
-(cd web && bun install && bun test && bun run build) # after a change in web/, commit internal/ui/dist too
+cd frontend && pnpm lint && pnpm typecheck && pnpm test:unit && pnpm build # after a change there; commit dist too
 ```
 
 ## Always
@@ -55,6 +55,7 @@ Load the skill before starting work in these areas:
 - [Correlation](.agents/docs/correlation.md)
 - [JSON output](.agents/docs/json-output.md)
 - [CLI](.agents/docs/cli.md)
+- [Frontend](.agents/docs/frontend.md)
 - [Security](.agents/docs/security.md)
 - [Testing](.agents/docs/testing.md)
 - [Code style and git](.agents/docs/code-style.md)

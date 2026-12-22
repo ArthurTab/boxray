@@ -1,0 +1,92 @@
+{
+  "misc": {
+    "close": "Close"
+  },
+  "header": {
+    "toLookAt": "{n} to look at",
+    "notDrawn": "{n} not drawn",
+    "openAnother": "Open another scan"
+  },
+  "import": {
+    "title": "Drop a boxray scan here",
+    "privacy": "The file stays on this computer: the page reads it and sends it nowhere.",
+    "choose": "Choose a file",
+    "howTo": "No scan yet? Make one with",
+    "errors": {
+      "notJson": "This file is not valid JSON. Choose the file that boxray scan wrote.",
+      "notScan": "This file is not a boxray result. Choose the file that boxray scan wrote.",
+      "version": "This result has format {version}, and this page reads format 1. Use the boxray that wrote it.",
+      "tooLarge": "This file is too large to be a boxray result."
+    }
+  },
+  "diagram": {
+    "label": "Diagram of the machine",
+    "services": "Services of the machine",
+    "empty": "Nothing linked was found on this machine.",
+    "failed": "The diagram could not be drawn.",
+    "openPort": "Other machines can reach this port, unless a firewall stops them",
+    "localPort": "Only from the machine itself",
+    "legend": "port open to other machines",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "fit": "Fit",
+    "trouble": {
+      "failed": "Failed",
+      "restarting": "Keeps stopping",
+      "dead": "Dead"
+    }
+  },
+  "notDrawn": {
+    "title": "Outside the diagram",
+    "toKnow": "To know"
+  },
+  "problems": {
+    "failed": "has failed.",
+    "restarting": "keeps stopping: it was waiting to be started again.",
+    "dead": "is dead and could not be removed.",
+    "notElevated": "This scan ran without administrator rights, so parts of the machine are missing. Scan again with --ask-sudo-password.",
+    "collectorFailed": "could not be read at all."
+  },
+  "node": {
+    "open": "Open {url}",
+    "state": "State",
+    "project": "Project",
+    "listens": "Listens on",
+    "attributes": {
+      "image": "Image",
+      "datastore": "Database",
+      "schedule": "Schedule",
+      "user": "User"
+    }
+  },
+  "kinds": {
+    "container": "Container | Containers",
+    "unit": "Service | Services",
+    "process": "Program | Programs",
+    "domain": "Domain | Domains",
+    "job": "Scheduled job | Scheduled jobs",
+    "external": "Outside this machine | Outside this machine",
+    "project": "Project | Projects"
+  },
+  "links": {
+    "out": {
+      "served_by": "Served by",
+      "routes_to": "Sends requests to",
+      "connects_to": "Connects to",
+      "depends_on": "Depends on",
+      "triggers": "Starts"
+    },
+    "in": {
+      "served_by": "Serves",
+      "routes_to": "Gets requests from",
+      "connects_to": "Is contacted by",
+      "depends_on": "Is needed by",
+      "triggers": "Is started by"
+    }
+  },
+  "confidences": {
+    "observed": "Seen working during the scan",
+    "declared": "Written in a configuration",
+    "inferred": "Deduced from a setting"
+  }
+}

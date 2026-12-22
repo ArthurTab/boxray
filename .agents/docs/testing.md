@@ -71,4 +71,6 @@ Every hand-written parser has a fuzz test. The property is: no panic, and it ter
 
 ## The page
 
-`web/src/scan.ts` and `diagram.ts` hold the logic and are tested with `bun test`; components only display. Use made-up scans, never a real one. After a change in `web/`, run `bun run build` and commit `internal/ui/dist/index.html` with it.
+- Unit tests are next to the code (`parseScan.test.ts`) and run with Vitest.
+- `frontend/tests/e2e` runs the built `boxray ui` in Chromium, Firefox and WebKit, and fails on any error in the console, such as something that the content policy blocks.
+- Both use `frontend/tests/fixtures/scan.json`, which is made up. Never use a real scan.

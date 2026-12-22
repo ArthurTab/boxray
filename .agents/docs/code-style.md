@@ -24,6 +24,4 @@
 - One collector per pull request.
 - Changing behaviour described in `.agents/docs/` means changing the document in the same pull request.
 
-## JavaScript
-
-Only in `web/`, with bun and a committed `bun.lock`. Everything there is a development dependency: what is built must work alone. Prefer the browser to a library, and pure functions in `scan.ts` and `diagram.ts` to code in components.
+For the page, see [the frontend](frontend.md#style).
