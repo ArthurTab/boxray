@@ -11,6 +11,24 @@ import (
 	"testing"
 )
 
+// TestMain lets the test binary be boxray, for what runs os.Executable.
+func TestMain(m *testing.M) {
+	if os.Getenv("BOXRAY_TEST_RUN") != "" {
+		os.Exit(Run(context.Background(), os.Args[1:], os.Stdout, os.Stderr))
+	}
+	os.Exit(m.Run())
+}
+
+func TestScanMachine(t *testing.T) {
+	t.Setenv("BOXRAY_TEST_RUN", "1")
+	t.Setenv("XDG_DATA_HOME", t.TempDir())
+	var stderr strings.Builder
+	err := scanMachine(t.Context(), "pi", "ssh://127.0.0.1:1", true, &stderr) // nothing listens there
+	if err == nil || !strings.Contains(stderr.String(), `scanning ssh://127.0.0.1:1 as "pi"`) || !strings.Contains(stderr.String(), "connect to") {
+		t.Errorf("got %v, %s", err, &stderr)
+	}
+}
+
 func TestUI(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()

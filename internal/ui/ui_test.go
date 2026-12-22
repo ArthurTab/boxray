@@ -6,10 +6,11 @@ import (
 	"testing"
 
 	"github.com/ArthurTab/boxray/frontend"
+	"github.com/ArthurTab/boxray/internal/store"
 )
 
 func TestHandler(t *testing.T) {
-	h := Handler("token", []byte(`{"a":1}`))
+	h := New(t.Context(), Options{Token: "token", Scan: []byte(`{"a":1}`), Store: store.At(t.TempDir())})
 	for _, tt := range []struct {
 		method, host, path string
 		status             int
@@ -36,7 +37,7 @@ func TestHandler(t *testing.T) {
 	r := httptest.NewRequest("GET", "/token/api/v1/scan", nil)
 	r.Host = "localhost"
 	w := httptest.NewRecorder()
-	Handler("token", nil).ServeHTTP(w, r)
+	New(t.Context(), Options{Token: "token"}).ServeHTTP(w, r)
 	if w.Code != 204 {
 		t.Errorf("without a scan: got %d", w.Code)
 	}

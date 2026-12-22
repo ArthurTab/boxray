@@ -59,14 +59,15 @@ $XDG_DATA_HOME/boxray/           ~/.local/share/boxray/ by default, on Linux and
 
 ## `boxray ui`
 
-Shows a result in the browser. Without a file, the page asks for one.
+Shows the [saved machines](#saved-machines) in the browser, and scans them. With a file, shows that result first, without saving it.
 
 | Flag | Effect |
 |---|---|
 | `--no-open` | Only print the address. |
 | `--port <n>` | Listen on this port of `127.0.0.1` instead of a free one. |
 
-- It runs until Ctrl-C, which exits with 0.
+- "Scan" runs `boxray scan --save` as a separate process, so that both ways do the same. It has no terminal: when `ssh` or `sudo` would ask something, such as a password or whether to trust a new server, the scan fails and the page gives the command to run in a terminal.
+- It runs until Ctrl-C, which stops the scans that the page started and exits with 0.
 - As root it opens no browser, and failing to open one is not an error: the address is printed on stderr.
 - On a machine without a screen, forward the port: `ssh -L 8080:127.0.0.1:8080 server boxray ui --no-open --port 8080 result.json`.
 

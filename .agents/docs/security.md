@@ -69,10 +69,13 @@ A container name, label, unit description or config file may be written by an at
 
 ## The viewer
 
-`boxray ui` shows a description of a whole machine, with text that others chose, such as container names.
+`boxray ui` shows descriptions of whole machines, with text that others chose, such as container names. It can also scan, with the SSH access of the user.
 
-- It listens on `127.0.0.1` only. Other users of the machine can reach that port, so the page is under a random token, and everything else answers 404. The address is briefly visible in the process list when a browser is opened: use `--no-open` on a shared machine.
+- It listens on `127.0.0.1` only. Other users of the machine can reach that port, so the page is under a random token, and everything else answers 404. The command that opens a browser is visible in the process list, so it gets another address, which leads to the page once. If someone else is faster, the page does not open: stop boxray.
 - It refuses a `Host` other than `127.0.0.1` or `localhost`, so that a website cannot make its own domain lead there.
 - The `Content-Security-Policy` only allows the script and style of the page, by hash, and requests to boxray itself. Never add `unsafe-inline`, `unsafe-eval` or another origin.
 - In `frontend/`, never use `v-html`, nor a value of the scan as an address without checking it.
-- It has no endpoint that writes or scans.
+- Requests that change something are refused when they come from another website (`http.CrossOriginProtection`), and those with a body must be `application/json`. This holds even if the token leaks. Nothing changes on a `GET`.
+- The page can start one thing: `boxray scan --save`, with a name, a destination and whether to use `sudo`. The program and its flags are fixed, arguments are never a shell string, and a destination that starts with `-` or has a space is refused.
+- The page never asks for a password, and boxray never gets one from it. The process has no terminal, and `SSH_ASKPASS_REQUIRE=never`. Host key checking stays that of `ssh`: a server that is not known yet must be accepted in a terminal.
+- A machine that was only imported has no address. Scanning it without one is an error, and never means "this machine".
