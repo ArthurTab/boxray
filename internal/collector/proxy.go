@@ -272,6 +272,17 @@ func Sources(list []string) []string {
 	return found
 }
 
+// FewSources tells whether a list of IPs and CIDRs leaves out most of the Internet.
+func FewSources(list []string) bool {
+	return !slices.ContainsFunc(list, func(s string) bool {
+		if _, err := netip.ParseAddr(s); err == nil {
+			return false
+		}
+		p, err := netip.ParsePrefix(s)
+		return err != nil || p.Bits() < 8 && p.String() != "fc00::/7"
+	})
+}
+
 // EitherSources joins those of two ways to the same content.
 func EitherSources(a, b []string) []string {
 	if a == nil || b == nil {

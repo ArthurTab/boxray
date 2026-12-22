@@ -76,7 +76,7 @@ func (c *config) walk(ds []directive) {
 			}
 		}
 		vars := set(c.Proxy, nil, d.block)
-		anyone := access{}.within(d.block)
+		anyone := access{forged: c.believesDocker(d.block)}.within(d.block)
 		for _, s := range d.block {
 			if c.Full() {
 				return
@@ -92,6 +92,15 @@ func (c *config) walk(ds []directive) {
 			}
 		}
 	}
+}
+
+// believesDocker tells whether nginx is in a container and takes the address of
+// visitors from a header. The container runtime can bring anyone with an address that
+// it believes.
+func (c *config) believesDocker(ds []directive) bool {
+	return c.Instance.Ref.Kind == fact.RefContainer && slices.ContainsFunc(ds, func(d directive) bool {
+		return d.name == "set_real_ip_from" || c.believesDocker(d.block)
+	})
 }
 
 // listen records the ports of a server block, and returns its addresses, or false for one that uses

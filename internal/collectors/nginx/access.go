@@ -15,6 +15,10 @@ type access struct {
 	any  bool     // "satisfy any": a password is enough
 	// named is set when those who are refused may get a location such as "@login".
 	named bool
+	// forged is set when visitors can tell their address themselves.
+	forged bool
+	// jumps is set when a rewrite can lead to a location that is internal.
+	jumps bool
 }
 
 func (a access) within(ds []directive) access {
@@ -25,6 +29,10 @@ func (a access) within(ds []directive) access {
 			rules = append(rules, d)
 		case "satisfy":
 			a.any = slices.Equal(d.args, []string{"any"})
+		case "set_real_ip_from":
+			a.forged = a.forged || !few(d.args)
+		case "rewrite":
+			a.jumps = true
 		case "error_page":
 			a.named = a.named || slices.Contains(d.args, "403") && strings.HasPrefix(d.args[len(d.args)-1], "@")
 		}
@@ -47,10 +55,9 @@ func sources(rules []directive) []string {
 		switch {
 		case r.name == "deny" && who == "all":
 			return collector.Sources(allowed)
-		case r.name == "allow" && who == "unix:":
-			// only programs of the machine
 		case r.name == "allow":
-			allowed = append(allowed, who) // "all" is not an address
+			// "all" is not an address. Nor is "unix:", behind which anyone can be.
+			allowed = append(allowed, who)
 		}
 	}
 	return nil
@@ -58,7 +65,7 @@ func sources(rules []directive) []string {
 
 // server returns who gets something from a server block, wherever in it.
 func (a access) server(ds []directive) []string {
-	a.named = a.named || refusesToNamed(ds)
+	a = a.around(ds)
 	return a.gets(ds)
 }
 
@@ -77,7 +84,7 @@ func (a access) gets(ds []directive) []string {
 				continue // where certificates are asked for has to be open
 			}
 			// Visitors do not get there by themselves.
-			if strings.HasPrefix(d.args[0], "@") && !a.named || slices.ContainsFunc(d.block, func(d directive) bool { return d.name == "internal" }) {
+			if strings.HasPrefix(d.args[0], "@") && !a.named || isInternal(d.block) && !a.jumps && !serves(d.block) {
 				continue
 			}
 			whole = whole || slices.Equal(d.args, []string{"/"}) || slices.Equal(d.args, []string{"^~", "/"})
@@ -89,7 +96,7 @@ func (a access) gets(ds []directive) []string {
 	}
 	if !whole {
 		own := a.from
-		if a.any {
+		if a.any || a.forged {
 			own = nil
 		}
 		from = collector.EitherSources(from, own)
@@ -100,19 +107,23 @@ func (a access) gets(ds []directive) []string {
 // returns tells what a block does before it looks at who asks: it can send everyone
 // elsewhere, or answer.
 func returns(ds []directive) (redirects, answers bool) {
+	skipped := false // what follows may not be reached
 	for _, d := range ds {
 		switch {
+		case d.name == "rewrite", d.name == "break":
+			skipped = true
 		case strings.HasPrefix(d.name, "rewrite_by_lua"), strings.HasPrefix(d.name, "server_rewrite_by_lua"):
 			return false, true
 		case d.name == "if":
 			if _, answers := returns(d.block); answers {
 				return false, true
 			}
+			skipped = skipped || slices.ContainsFunc(d.block, func(d directive) bool { return d.name == "rewrite" || d.name == "break" })
 		case d.name == "return" && !redirects: // the first ends the request
 			if !leaves(d.args) {
 				return false, true
 			}
-			redirects = true
+			redirects = !skipped
 		}
 	}
 	return redirects, false
@@ -129,9 +140,29 @@ func leaves(args []string) bool {
 	return len(args) == 1 && (strings.HasPrefix(args[0], "http://") || strings.HasPrefix(args[0], "https://") || strings.HasPrefix(args[0], "$scheme://"))
 }
 
-// refusesToNamed looks for access.named in all blocks.
-func refusesToNamed(ds []directive) bool {
+// around adds what any block of a server says about all of them.
+func (a access) around(ds []directive) access {
+	for _, d := range ds {
+		all := access{}.within([]directive{d}).around(d.block)
+		a.named, a.jumps = a.named || all.named, a.jumps || all.jumps
+	}
+	return a
+}
+
+func isInternal(ds []directive) bool {
+	return slices.ContainsFunc(ds, func(d directive) bool { return d.name == "internal" })
+}
+
+// serves tells whether a block asks a program, and does not only give a file such as
+// an error page.
+func serves(ds []directive) bool {
 	return slices.ContainsFunc(ds, func(d directive) bool {
-		return access{}.within([]directive{d}).named || refusesToNamed(d.block)
+		return strings.HasSuffix(d.name, "_pass") || strings.HasPrefix(d.name, "content_by_lua") || serves(d.block)
 	})
+}
+
+// few tells whether addresses that nginx believes about visitors are those of proxies,
+// and not of nearly anyone.
+func few(args []string) bool {
+	return len(args) == 1 && collector.FewSources(args)
 }

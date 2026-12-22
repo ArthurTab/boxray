@@ -61,8 +61,7 @@ func (p *parser) block(depth int) (ds []directive) {
 			ds = append(ds, p.include(d.args[0])...)
 			continue
 		case word == "{" && strings.HasSuffix(d.name, "_by_lua_block"):
-			p.skipLua()
-			continue
+			p.skipLua() // only that it is there matters
 		case word == "{" && depth >= maxNesting:
 			p.failed, p.rest = true, ""
 			return ds
