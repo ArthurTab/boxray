@@ -12,17 +12,17 @@ import (
 	"github.com/ArthurTab/boxray/internal/fact"
 )
 
-const (
-	program   = "caddy"
-	adminPort = 2019
-)
+const adminPort = 2019
+
+// programs are Caddy, and FrankenPHP, which is Caddy with PHP inside.
+var programs = []string{"caddy", "frankenphp"}
 
 type Collector struct{}
 
 func New() Collector { return Collector{} }
 
 func (Collector) Info() collector.Info {
-	return collector.Info{Name: "caddy", Summary: "Domains and upstreams of the Caddy web server", Phase: collector.Service}
+	return collector.Info{Name: "caddy", Summary: "Domains and upstreams of the Caddy web server, FrankenPHP included", Phase: collector.Service}
 }
 
 func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Result, error) {
@@ -32,7 +32,7 @@ func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Res
 			return err
 		}
 		return parse(data, p)
-	}, program)
+	}, programs...)
 }
 
 // read returns the running configuration, as JSON, from the admin API or from
@@ -74,7 +74,7 @@ func home(ctx context.Context, in collector.Input, inst collector.Instance) (str
 		}
 	}
 	name := users[inst.PID]
-	for _, other := range collector.Instances(in, program) {
+	for _, other := range collector.Instances(in, programs...) {
 		if other.PID != inst.PID && other.Ref.Kind != fact.RefContainer && users[other.PID] == name {
 			return "", fmt.Errorf("several instances share one saved configuration: %w", fs.ErrNotExist)
 		}
