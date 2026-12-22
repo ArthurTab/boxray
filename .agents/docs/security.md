@@ -21,13 +21,16 @@ Secrets are dropped where they are read, not filtered at the end. Fact types hav
 | Environment variables | Host, port and protocol parsed from URLs and from variables such as `DB_HOST` and `DB_PORT`, and the variable name | Every value |
 | Command lines | Program name | Arguments |
 | Proxy config | Domains, paths, upstream addresses | Auth blocks, headers, TLS keys, tokens |
-| Labels | Compose project and service, Traefik labels for the rule, service, port and network | Everything else, including Traefik `basicauth`, and values of matchers such as `Header` |
+| Labels | Compose project and service, Traefik labels for the rule, service, port and network, and of Coolify `managed`, `type`, `projectName`, `environmentName` and `resourceName` | Everything else, including Traefik `basicauth`, and values of matchers such as `Header` |
+| Firewall rules | Action, protocol, ports, addresses, interface | Comments, names of application profiles, rules that are not understood |
 | URLs | Scheme, host, port | User info, query, fragment |
 
 - Variables of containers are filtered on the target: only URLs and names ending in `HOST`, `HOSTNAME`, `ADDR` or `PORT` reach boxray, passwords in URLs included. For units, `systemctl` cannot filter: the whole environment does. Both are dropped in memory, like the content of a proxy configuration. A password written where a host belongs, as in `redis://hunter2`, cannot be told from one.
 - `Container.Labels` exists so that service collectors can read routing labels. The report writer must not serialise it.
 - The runner never copies the text of a collector's error or panic into a diagnostic: it reports a fixed message and a code.
 - Parser errors often quote the offending line. Never pass one through to a diagnostic: report the file and line number.
+- The addresses in firewall rules are part of the result: they can show where administrators connect from.
+- `tailscale serve status` is the only subcommand allowed: the others publish ports, or list people.
 - `--verbose` logs commands, never their output.
 
 ## Untrusted input

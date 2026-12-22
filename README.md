@@ -83,9 +83,11 @@ Without administrator rights the scan works, but misses parts of the machine and
 | **Containers** | Docker, Podman |
 | **Services** | systemd services, sockets and timers |
 | **Proxies** | Caddy, nginx, Traefik, Apache, HAProxy |
-| **Databases** | PostgreSQL, MySQL, MariaDB, Redis, MongoDB and others |
+| **Databases** | PostgreSQL, MySQL, MariaDB, Redis, MongoDB, RabbitMQ, Elasticsearch, MinIO and others |
 | **Jobs** | cron |
-| **Network** | Listening ports and open connections |
+| **Network** | Listening ports, who can reach them, open connections, UFW rules |
+| **Without an open port** | Cloudflare Tunnel, Tailscale serve and funnel |
+| **Platforms** | Coolify projects, environments and resources |
 
 Links come from three places: configurations, connections that are open during the scan, and the addresses in environment variables such as `DATABASE_URL`. Select anything in the diagram to see how boxray knows about it.
 
@@ -101,7 +103,7 @@ The details are in [the security notes](.agents/docs/security.md).
 ## Limits
 
 - One machine at a time, and Linux only for the machine that is scanned.
-- boxray sees which ports listen, not what a firewall or a router lets through.
+- UFW is the only firewall that boxray reads, from its files and with `--sudo`. What a router or a hosting provider lets through is not known.
 - Routes that Traefik reads from files are only found when its API is enabled. Those in container labels always are.
 - Containers of a rootless Docker or Podman are not listed.
 

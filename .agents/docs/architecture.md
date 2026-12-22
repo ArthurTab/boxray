@@ -7,7 +7,8 @@
                  |
    base collectors (parallel)      process, socket, systemd, docker, podman
                  |  facts
-   service collectors (parallel)   caddy, nginx, traefik, apache, haproxy, cron, datastore
+   service collectors (parallel)   caddy, nginx, traefik, apache, haproxy, cron, datastore,
+                 |                  cloudflared, tailscale, coolify, ufw
                  |  facts
         graph builder (correlation)
                  |  nodes + edges
