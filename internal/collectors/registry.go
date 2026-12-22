@@ -5,6 +5,7 @@ import (
 	"github.com/ArthurTab/boxray/internal/collector"
 	"github.com/ArthurTab/boxray/internal/collectors/apache"
 	"github.com/ArthurTab/boxray/internal/collectors/caddy"
+	"github.com/ArthurTab/boxray/internal/collectors/coolify"
 	"github.com/ArthurTab/boxray/internal/collectors/cron"
 	"github.com/ArthurTab/boxray/internal/collectors/datastore"
 	"github.com/ArthurTab/boxray/internal/collectors/docker"
@@ -33,6 +34,7 @@ func All() []collector.Collector {
 		haproxy.New(),
 		cron.New(),
 		datastore.New(),
+		coolify.New(),
 		ufw.New(),
 	}
 }

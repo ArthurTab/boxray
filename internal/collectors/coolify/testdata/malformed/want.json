@@ -1,0 +1,25 @@
+{
+  "status": "partial",
+  "facts": [
+    {
+      "Deployment": {
+        "At": {
+          "Kind": "container",
+          "ID": "0101010101010101010101010101010101010101010101010101010101010101"
+        },
+        "By": "coolify",
+        "Project": "",
+        "Environment": "",
+        "Resource": "shop",
+        "Type": "application"
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "parse_error",
+      "Message": "1 labels of Coolify do not look like names and were ignored"
+    }
+  ]
+}

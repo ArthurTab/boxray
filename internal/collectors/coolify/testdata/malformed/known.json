@@ -1,0 +1,16 @@
+[
+  {
+    "Container": {
+      "ID": "0101010101010101010101010101010101010101010101010101010101010101",
+      "Name": "web",
+      "Runtime": "docker",
+      "PID": 5,
+      "Labels": {
+        "coolify.managed": "true",
+        "coolify.type": "application",
+        "coolify.projectName": "postgres://u:BOXRAY_TEST_SECRET@db/x",
+        "coolify.resourceName": "shop"
+      }
+    }
+  }
+]

@@ -76,12 +76,12 @@ done 2>/dev/null
 
 // ContainerInspectFormat asks docker or podman for the fields boxray needs and no
 // others: labels and environment variables hold secrets, and most never leave the
-// machine. See traefikLabels and addressVariables.
+// machine. See keptLabels and addressVariables.
 const ContainerInspectFormat = `{"id":{{json .ID}},"name":{{json .Name}},"image":{{json .Config.Image}},` +
 	`"state":{{json .State.Status}},"pid":{{json .State.Pid}},"network_mode":{{json .HostConfig.NetworkMode}},` +
 	`"project":{{json (index .Config.Labels "com.docker.compose.project")}},` +
 	`"service":{{json (index .Config.Labels "com.docker.compose.service")}},` +
-	`"ports":{{json .NetworkSettings.Ports}},"networks":{{json .NetworkSettings.Networks}},"labels":` + traefikLabels + `,"env":` + addressVariables + `}`
+	`"ports":{{json .NetworkSettings.Ports}},"networks":{{json .NetworkSettings.Networks}},"labels":` + keptLabels + `,"env":` + addressVariables + `}`
 
 // addressVariables prints the environment variables that can hold an address: a
 // URL, whose password the parser drops, or one named like DB_HOST or DB_PORT. The
@@ -91,14 +91,18 @@ const addressVariables = `[""{{if .State.Pid}}{{range $i, $e := .Config.Env}}{{i
 	`{{if or (gt (len (split $e "://")) 1) (eq $last "HOST" "HOSTNAME" "ADDR" "PORT" "PGHOST" "PGPORT" "DBHOST" "DBPORT")}},{{json $e}}{{end}}` +
 	`{{end}}{{end}}{{end}}{{end}}]`
 
-// traefikLabels prints an object with the labels that say where Traefik routes
+// keptLabels prints an object with the labels that say where Traefik routes
 // what, and none of the others: some hold password hashes, headers or tokens.
 // Kept are traefik.enable, traefik.docker.*, and of routers the rule and the
 // service, of services the port. A URL only shows that it exists.
 //
+// Those of Coolify that name what it deployed are kept too, by exact name.
+//
 // "_" is there for the commas. Nested ifs, because the "and" of old versions
 // evaluates all its arguments, and index would fail.
-const traefikLabels = `{"_":""{{range $k, $v := .Config.Labels}}{{$p := split (lower $k) "."}}` +
+const keptLabels = `{"_":""{{range $k, $v := .Config.Labels}}` +
+	`{{if eq $k "coolify.managed" "coolify.type" "coolify.projectName" "coolify.environmentName" "coolify.resourceName"}},{{json $k}}:{{json $v}}{{end}}` +
+	`{{$p := split (lower $k) "."}}` +
 	`{{if eq (index $p 0) "traefik"}}{{$keep := false}}{{if eq (len $p) 2}}{{$keep = eq (index $p 1) "enable"}}` +
 	`{{else if eq (len $p) 3}}{{$keep = eq (index $p 1) "docker" "swarm"}}` +
 	`{{else if eq (len $p) 5}}{{if eq (index $p 1) "http" "tcp"}}{{if eq (index $p 2) "routers"}}{{$keep = eq (index $p 4) "rule" "service"}}{{end}}{{end}}` +
