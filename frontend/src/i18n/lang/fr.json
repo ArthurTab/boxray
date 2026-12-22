@@ -1,6 +1,7 @@
 {
   "misc": {
-    "close": "Fermer"
+    "close": "Fermer",
+    "language": "Langue"
   },
   "header": {
     "toLookAt": "{n} à regarder",

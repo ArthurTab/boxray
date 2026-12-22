@@ -159,6 +159,17 @@ test('scans a saved machine again', async ({page, boxray, data}) => {
 	await expect(page.getByLabel('Diagram of the machine')).toBeVisible()
 })
 
+test('remembers the language, even on another port', async ({page, boxray}) => {
+	await page.goto(await boxray(FIXTURE))
+	await page.getByRole('combobox', {name: 'Language'}).selectOption('Français')
+	await expect(page.getByRole('button', {name: '2 à regarder'})).toBeVisible()
+	await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
+	await page.goto(await boxray())
+	await expect(page.getByRole('button', {name: 'Ajouter une machine'})).toBeVisible()
+	await page.getByRole('combobox', {name: 'Langue'}).selectOption('English')
+	await expect(page.getByRole('button', {name: 'Add a machine'})).toBeVisible()
+})
+
 test.describe('in French', () => {
 	test.use({locale: 'fr-FR'})
 	test('speaks the language of the browser', async ({page, boxray}) => {

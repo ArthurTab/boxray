@@ -7,6 +7,7 @@
 			<h1 class="me-auto text-2xl font-semibold">
 				{{ $t('machines.title') }}
 			</h1>
+			<LanguageSelect />
 			<Button
 				variant="outline"
 				@click="pickFile()"
@@ -44,6 +45,7 @@ import {ref} from 'vue'
 
 import ImportScan from '@/components/home/ImportScan.vue'
 import MachineCard from '@/components/home/MachineCard.vue'
+import LanguageSelect from '@/components/misc/LanguageSelect.vue'
 import MachinesErrorMessage from '@/components/misc/MachinesErrorMessage.vue'
 import ScanErrorMessage from '@/components/misc/ScanErrorMessage.vue'
 import {Button} from '@/components/ui/button'

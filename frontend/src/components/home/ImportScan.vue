@@ -1,5 +1,8 @@
 <template>
-	<main class="grid flex-1 place-content-center justify-items-center gap-4 p-6 text-center">
+	<main class="relative grid flex-1 place-content-center justify-items-center gap-4 p-6 text-center">
+		<div class="absolute end-5 top-3">
+			<LanguageSelect />
+		</div>
 		<h1 class="text-3xl font-semibold">
 			{{ $t(canAdd ? 'machines.welcome' : 'import.title') }}
 		</h1>
@@ -36,6 +39,7 @@
 <script setup lang="ts">
 import {FolderOpen, Plus} from '@lucide/vue'
 
+import LanguageSelect from '@/components/misc/LanguageSelect.vue'
 import MachinesErrorMessage from '@/components/misc/MachinesErrorMessage.vue'
 import ScanErrorMessage from '@/components/misc/ScanErrorMessage.vue'
 import {Button} from '@/components/ui/button'

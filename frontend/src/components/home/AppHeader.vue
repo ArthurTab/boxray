@@ -64,6 +64,7 @@
 			<FolderOpen />
 			{{ $t('header.openAnother') }}
 		</Button>
+		<LanguageSelect />
 	</header>
 </template>
 
@@ -73,6 +74,7 @@ import {computed} from 'vue'
 
 import type {Machine} from '@/client/machines'
 import type {Scan} from '@/client/scan'
+import LanguageSelect from '@/components/misc/LanguageSelect.vue'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {useDate} from '@/composables/useDate'

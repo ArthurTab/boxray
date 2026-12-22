@@ -1,6 +1,6 @@
 import {expect, it} from 'vitest'
 
-import {getBrowserLocale, i18n, type Locale} from '.'
+import {getBrowserLocale, getSavedLocale, i18n, type Locale} from '.'
 import en from './lang/en.json'
 import fr from './lang/fr.json'
 
@@ -26,4 +26,10 @@ it.each(['en', 'fr'] satisfies Locale[])('has only valid texts in %s', locale =>
 it('takes the first language that it knows', () => {
 	expect(getBrowserLocale(['de-DE', 'fr-CA', 'en'])).toBe('fr')
 	expect(getBrowserLocale(['de'])).toBe('en')
+})
+
+it('keeps the language that was chosen', () => {
+	expect(getSavedLocale('a=b; boxray_locale=fr')).toBe('fr')
+	expect(getSavedLocale('boxray_locale=xx')).toBeUndefined()
+	expect(getSavedLocale('')).toBeUndefined()
 })

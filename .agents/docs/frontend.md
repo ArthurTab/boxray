@@ -42,7 +42,7 @@ To develop with what boxray serves, start `boxray ui --no-open result.json` and 
 
 ## Languages
 
-The page is entirely in the language of the browser, or in English. The command line and the JSON stay in English: scripts read them, and errors are searched for on the web.
+The page is entirely in the language of the browser, or in English, until the reader chooses one. The choice is in a cookie, because `localStorage` is lost when the port changes. The command line and the JSON stay in English: scripts read them, and errors are searched for on the web.
 
 - **Texts of the page, and words of the format** (kinds, states, codes): `i18n/lang/`.
 - **Sentences that boxray writes in a result** (diagnostics, evidence): `i18n/messages/`, where the key is the English text of the Go code, with its `%s` and `%d`. Values are `{0}`, `{1}`... in the translation. Results have the same format in every language, and old ones are translated too. A test in `frontend/` reads the Go code and fails for a message without a translation, or a translation without a message.
