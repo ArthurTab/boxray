@@ -1,7 +1,7 @@
 <template>
 	<SidePanel
 		:title="$t('notDrawn.title')"
-		@close="$router.push({name: 'home'})"
+		@close="$router.push({name: 'scan'})"
 	>
 		<section v-if="scanStore.problems.length > 0">
 			<h3 class="font-semibold">

@@ -8,18 +8,22 @@ The page of `boxray ui`: Vue 3, TypeScript, Vite, Pinia, Vue Router, Vue I18n, T
 |---|---|
 | `embed.go` | Go package that embeds `dist/` |
 | `src/client/` | What comes from boxray. `generated/` is made from the JSON schema, never edit it |
-| `src/stores/` | Pinia stores: the scan on screen |
-| `src/router/` | Routes. A panel is a route over the diagram, so that "back" closes it |
+| `src/stores/` | Pinia stores: the scan on screen, and the machines that boxray keeps |
+| `src/router/` | Routes: the machines at `/`, a scan at `/machines/:machine/:scan`. A panel is a route over one of them, so that "back" closes it |
 | `src/views/` | One component for each route |
 | `src/components/ui/` | Components of shadcn-vue, added with its command |
 | `src/components/` | Ours: `misc/`, `home/`, `diagram/` |
 | `src/composables/` | `use…`: logic that needs Vue |
 | `src/helpers/` | Pure functions, one subject for each file. `helpers/diagram/` decides what is drawn and where |
-| `src/constants/` | Logos, colours |
+| `src/constants/` | Logos, colours, the route of an opened file |
 | `src/i18n/lang/` | Texts, one file for each language |
 | `src/styles/main.css` | Tailwind and the theme: all colours, light and dark |
 
 A scan goes one way: `client` reads it, `helpers/parseScan` checks it, the store keeps it, `helpers/diagram/buildDiagram` chooses what is drawn, `placeDiagram` finds the places (with ELK), components display.
+
+The page also works without boxray behind it, opened from a disk: it then only opens files. `machines.available` tells.
+
+The list of machines is read again every second while a scan runs, and when the window gets the focus. The requests are in `client/machines.ts`, and what they may do is in [security](security.md#the-viewer).
 
 ## Commands
 

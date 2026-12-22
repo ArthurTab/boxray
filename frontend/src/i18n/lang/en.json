@@ -7,7 +7,9 @@
     "notDrawn": "{n} not drawn",
     "openAnother": "Open another scan",
     "firewallOn": "{tool} on",
-    "firewallOff": "{tool} off"
+    "firewallOff": "{tool} off",
+    "back": "My machines",
+    "scans": "Scans of this machine"
   },
   "import": {
     "title": "Drop a boxray scan here",
@@ -20,6 +22,34 @@
       "version": "This result has format {version}, and this page reads format 1. Use the boxray that wrote it.",
       "tooLarge": "This file is too large to be a boxray result."
     }
+  },
+  "machines": {
+    "title": "My machines",
+    "welcome": "What runs on your server?",
+    "welcomeHelp": "Add a machine that you reach over SSH, or drop a boxray scan here. Everything stays on this computer.",
+    "add": "Add a machine",
+    "name": "Name",
+    "nameHelp": "Lowercase letters, digits, \".\", \"-\" and \"_\".",
+    "host": "SSH address",
+    "hostHelp": "What you type after \"ssh\", such as a name of your SSH configuration.",
+    "sudo": "Read as administrator",
+    "sudoHelp": "For a complete result. The page never asks for a password: if sudo needs one, it gives the command to run in a terminal.",
+    "scan": "Scan",
+    "stop": "Stop",
+    "view": "View",
+    "save": "Save",
+    "saveInto": "{name} already exists: this scan joins its history.",
+    "remove": "Remove {name}",
+    "confirmRemove": "Remove {name} and all its scans from this computer?",
+    "local": "This machine",
+    "noAddress": "No address: only opened files",
+    "last": "Last scan: {date}",
+    "count": "{n} scan | {n} scans",
+    "running": "Scanning…",
+    "failed": "The scan failed",
+    "tryTerminal": "When a password or a confirmation is needed, scan in a terminal, then come back:",
+    "refused": "This did not work: {reason}",
+    "noAnswer": "boxray no longer answers. Start boxray ui again."
   },
   "diagram": {
     "label": "Diagram of the machine",

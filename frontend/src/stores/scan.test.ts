@@ -25,6 +25,27 @@ it.each([
 	expect(store).toMatchObject({ready: true, scan: undefined, error: undefined})
 })
 
+it('shows the scan that was chosen last, and comes back to the file', async () => {
+	const answers: ((response: Response) => void)[] = []
+	vi.stubGlobal('fetch', () => new Promise(resolve => answers.push(resolve)))
+	const store = useScanStore()
+	await store.openFile(new File([SCAN], 'a.json'))
+	const slow = store.showSaved('pi', '1')
+	const fast = store.showSaved('pi', '2')
+	answers[1]!(new Response(SCAN.replace('"pi"', '"second"')))
+	expect(await fast).toBe(true)
+	answers[0]!(new Response(SCAN.replace('"pi"', '"first"')))
+	await slow
+	expect(store.scan?.host.name).toBe('second')
+	expect(store.showOpened()).toBe(true)
+	expect(store.scan?.host.name).toBe('pi')
+})
+
+it('says that a saved scan is gone', async () => {
+	vi.stubGlobal('fetch', async () => new Response('', {status: 404}))
+	expect(await useScanStore().showSaved('pi', '1')).toBe(false)
+})
+
 it('keeps the result on screen when another file is wrong', async () => {
 	const store = useScanStore()
 	expect(await store.openFile(new File([SCAN], 'a.json'))).toBe(true)

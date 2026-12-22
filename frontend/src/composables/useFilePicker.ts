@@ -1,5 +1,6 @@
 import {useRouter} from 'vue-router'
 
+import {openedScan} from '@/constants/openedScan'
 import {useScanStore} from '@/stores/scan'
 
 /** Lets the reader choose a result, or takes one that was dropped. */
@@ -9,7 +10,7 @@ export function useFilePicker() {
 
 	async function openFile(file?: File | null) {
 		if (file && await scanStore.openFile(file)) {
-			await router.push({name: 'home'}) // a panel could be about the scan before
+			await router.push(openedScan)
 		}
 	}
 

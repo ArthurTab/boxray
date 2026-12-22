@@ -6,18 +6,26 @@
 		@dragleave.self="isDropping = false"
 		@drop.prevent="onDrop"
 	>
-		<RouterView />
+		<RouterView v-if="scanStore.ready" />
 	</div>
 </template>
 
 <script setup lang="ts">
 import {ref, watchEffect} from 'vue'
+import {useRouter} from 'vue-router'
 
 import {useFilePicker} from '@/composables/useFilePicker'
+import {openedScan} from '@/constants/openedScan'
 import {useScanStore} from '@/stores/scan'
 
+const router = useRouter()
 const scanStore = useScanStore()
-scanStore.load()
+scanStore.load().then(async () => {
+	await router.isReady()
+	if (scanStore.openedText && router.currentRoute.value.name === 'home') {
+		await router.replace(openedScan) // the file given to boxray ui
+	}
+})
 
 watchEffect(() => {
 	document.title = scanStore.scan ? `${scanStore.scan.host.name} | boxray` : 'boxray'

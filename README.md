@@ -35,6 +35,7 @@ boxray scans a Linux machine, finds its services, containers, ports, sites and s
 - **Read-only:** it never writes, restarts or changes anything there.
 - **Open ports at a glance:** those that other machines can reach stand out.
 - **Problems too:** services that failed or keep restarting are shown in red.
+- **All your machines in one place:** add them once, then look at their diagrams and scan again whenever you want.
 - **Private:** the result stays on your computer. No account, no telemetry.
 - **Made for scripts as well:** the result is a JSON file with a [documented format](.agents/docs/json-output.md).
 
@@ -64,7 +65,9 @@ Scan a server, then look at the result:
 ./boxray ui server.json
 ```
 
-Or keep the scans of your machines under a name. From the second time, the name is enough:
+Or let the page do it: `./boxray ui` lists your machines, adds one from its SSH address, scans it and keeps the history of its diagrams. When a password is needed, it gives you the command to run in a terminal.
+
+The same from the command line, where the name is enough from the second time:
 
 ```bash
 ./boxray scan --save pi --host my-server --ask-sudo-password
@@ -111,13 +114,13 @@ Links come from three places: configurations, connections that are open during t
 - boxray only runs a fixed list of read-only commands. `-v` shows them.
 - Passwords, tokens and the values of environment variables are left out of the result. Of an address such as `postgres://user:password@db/app`, only the host and the port are kept.
 - The result still describes your machine: its domains, ports and software. Think before you share it.
-- `boxray ui` only listens on your own computer, and its page contacts no other server.
+- `boxray ui` only listens on your own computer, and its page contacts no other server. It scans with your own SSH configuration, and never asks for a password or stores one.
 
 The details are in [the security notes](.agents/docs/security.md).
 
 ## Limits
 
-- One machine at a time, and Linux only for the machine that is scanned.
+- One machine in each diagram, and Linux only for the machine that is scanned.
 - Of the firewalls, boxray reads UFW, firewalld, nftables and iptables, with `--sudo`. When a rule is too complex, it says that it does not know. What a router or a hosting provider lets through is not known.
 - Traefik files that are templates, and routes that it gets from another program, are only known when its API is enabled.
 - Containers that users run without root are found while their user has a session, with `--sudo` for other users than yours. Podman does not say which ports those publish.

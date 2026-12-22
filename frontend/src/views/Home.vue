@@ -1,26 +1,59 @@
 <template>
-	<template v-if="scanStore.scan && scanStore.diagram">
-		<AppHeader
-			:scan="scanStore.scan"
-			:serious="scanStore.problems.filter(problem => problem.serious).length"
-			:hidden="scanStore.diagram.hidden.length"
-		/>
-		<ScanErrorMessage class="mx-5 my-3" />
-		<DiagramCanvas
-			:diagram="scanStore.diagram"
-			@select="$router.push({name: 'node.details', params: {id: $event}})"
-		/>
-		<RouterView />
-	</template>
-	<ImportScan v-else-if="scanStore.ready" />
+	<main
+		v-if="machinesStore.machines.length > 0"
+		class="mx-auto grid w-full max-w-3xl content-start gap-4 overflow-y-auto p-6"
+	>
+		<div class="flex flex-wrap items-center gap-2">
+			<h1 class="me-auto text-2xl font-semibold">
+				{{ $t('machines.title') }}
+			</h1>
+			<Button
+				variant="outline"
+				@click="pickFile()"
+			>
+				<FolderOpen />
+				{{ $t('import.choose') }}
+			</Button>
+			<Button @click="$router.push({name: 'machine.add'})">
+				<Plus />
+				{{ $t('machines.add') }}
+			</Button>
+		</div>
+		<MachinesErrorMessage />
+		<ScanErrorMessage />
+		<ul class="grid gap-3">
+			<li
+				v-for="machine in machinesStore.machines"
+				:key="machine.name"
+			>
+				<MachineCard :machine="machine" />
+			</li>
+		</ul>
+	</main>
+	<ImportScan
+		v-else-if="ready"
+		:can-add="machinesStore.available"
+	/>
+	<RouterView v-if="machinesStore.available" />
 </template>
 
 <script setup lang="ts">
-import DiagramCanvas from '@/components/diagram/DiagramCanvas.vue'
-import AppHeader from '@/components/home/AppHeader.vue'
-import ImportScan from '@/components/home/ImportScan.vue'
-import ScanErrorMessage from '@/components/misc/ScanErrorMessage.vue'
-import {useScanStore} from '@/stores/scan'
+import {FolderOpen, Plus} from '@lucide/vue'
+import {useEventListener} from '@vueuse/core'
+import {ref} from 'vue'
 
-const scanStore = useScanStore()
+import ImportScan from '@/components/home/ImportScan.vue'
+import MachineCard from '@/components/home/MachineCard.vue'
+import MachinesErrorMessage from '@/components/misc/MachinesErrorMessage.vue'
+import ScanErrorMessage from '@/components/misc/ScanErrorMessage.vue'
+import {Button} from '@/components/ui/button'
+import {useFilePicker} from '@/composables/useFilePicker'
+import {useMachinesStore} from '@/stores/machines'
+
+const machinesStore = useMachinesStore()
+const {pickFile} = useFilePicker()
+
+const ready = ref(false)
+machinesStore.load().then(() => ready.value = true)
+useEventListener(window, 'focus', machinesStore.load) // back from a scan in a terminal
 </script>

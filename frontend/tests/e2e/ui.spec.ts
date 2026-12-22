@@ -1,16 +1,25 @@
-import {spawn, type ChildProcess} from 'node:child_process'
+import {execFileSync, spawn, type ChildProcess} from 'node:child_process'
+import {mkdtempSync, rmSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
 
 import {expect, test as base} from '@playwright/test'
 
 const FIXTURE = 'tests/fixtures/scan.json'
 
 // Runs the real command, so that what it embeds and its security headers count.
-const test = base.extend<{boxray: (...args: string[]) => Promise<string>}>({
+const test = base.extend<{data: string, boxray: (...args: string[]) => Promise<string>}>({
+	// Never the saved machines of whoever runs the tests.
 	// eslint-disable-next-line no-empty-pattern -- Playwright wants one
-	boxray: async ({}, use) => {
+	data: async ({}, use) => {
+		const dir = mkdtempSync(join(tmpdir(), 'boxray-e2e-'))
+		await use(dir)
+		rmSync(dir, {recursive: true})
+	},
+	boxray: async ({data}, use) => {
 		const running: ChildProcess[] = []
 		await use(async (...args) => {
-			const child = spawn('../boxray', ['ui', '--no-open', ...args])
+			const child = spawn('../boxray', ['ui', '--no-open', ...args], {env: {...process.env, XDG_DATA_HOME: data}})
 			running.push(child)
 			for await (const text of child.stderr) {
 				const url = String(text).match(/http:\S+/)
@@ -90,6 +99,64 @@ test('asks for a file, and refuses a wrong one', async ({page, boxray}) => {
 	await expect(page.getByRole('alert')).toContainText('format 2.0')
 	await choose(FIXTURE)
 	await expect(page.getByRole('heading', {name: 'testhost'})).toBeVisible()
+})
+
+test('saves a file under a machine, then finds it again', async ({page, boxray}) => {
+	await page.goto(await boxray(FIXTURE))
+	await page.getByRole('button', {name: 'Save'}).click()
+	const panel = page.getByRole('dialog')
+	await expect(panel.getByLabel('Name')).toHaveValue('testhost')
+	await panel.getByLabel('Name').fill('pi')
+	await panel.getByRole('button', {name: 'Save'}).click()
+	await expect(page.getByRole('heading', {name: 'pi', exact: true})).toBeVisible()
+	await expect(page.locator('[data-slot=card]')).toHaveCount(9)
+	await page.reload()
+	await expect(page.getByRole('heading', {name: 'pi', exact: true})).toBeVisible()
+
+	await page.getByRole('button', {name: 'My machines'}).click()
+	await expect(page.getByText('1 scan')).toBeVisible()
+	await page.getByRole('button', {name: 'View'}).click()
+	await expect(page.locator('[data-slot=card]')).toHaveCount(9)
+	await page.goBack()
+
+	// Its address is not known, so it is asked.
+	await page.getByRole('button', {name: 'Scan', exact: true}).click()
+	await expect(panel.getByLabel('Name')).toHaveValue('pi')
+	await page.keyboard.press('Escape')
+
+	page.once('dialog', dialog => dialog.accept())
+	await page.getByRole('button', {name: 'Remove pi'}).click()
+	await expect(page.getByRole('heading', {name: 'What runs on your server?'})).toBeVisible()
+})
+
+test('tells why a scan failed, and what to run instead', async ({page, boxray}) => {
+	await page.goto(await boxray())
+	await page.getByRole('button', {name: 'Add a machine'}).click()
+	const panel = page.getByRole('dialog')
+	await panel.getByLabel('Name').fill('pi')
+	await panel.getByLabel('SSH address').fill('ssh://127.0.0.1:1') // nothing listens there
+	await panel.getByLabel('Read as administrator').check()
+	await panel.getByRole('button', {name: 'Scan'}).click()
+	await expect(panel).toHaveCount(0)
+	await expect(page.getByRole('alert')).toContainText('connect to "ssh://127.0.0.1:1"')
+	await expect(page.getByRole('alert')).toContainText('boxray scan --save pi --host ssh://127.0.0.1:1 --ask-sudo-password')
+	await page.getByRole('button', {name: 'Scan', exact: true}).click()
+	await expect(panel.getByLabel('SSH address')).toHaveValue('ssh://127.0.0.1:1')
+	await page.keyboard.press('Escape')
+	await page.getByRole('button', {name: 'Remove pi'}).click()
+	await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
+test('scans a saved machine again', async ({page, boxray, data}) => {
+	test.skip(process.platform !== 'linux', 'it scans this machine')
+	execFileSync('../boxray', ['scan', '--save', 'here'], {env: {...process.env, XDG_DATA_HOME: data}})
+	await page.goto(await boxray())
+	await expect(page.getByText('1 scan')).toBeVisible()
+	await page.getByRole('button', {name: 'Scan', exact: true}).click()
+	await expect(page.getByText('2 scans')).toBeVisible({timeout: 60_000})
+	await page.getByRole('button', {name: 'View'}).click()
+	await page.getByLabel('Scans of this machine').selectOption({index: 1})
+	await expect(page.getByLabel('Diagram of the machine')).toBeVisible()
 })
 
 test.describe('in French', () => {

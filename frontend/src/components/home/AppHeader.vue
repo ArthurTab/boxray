@@ -1,10 +1,36 @@
 <template>
 	<header class="flex flex-wrap items-center gap-x-3 gap-y-2 border-b bg-card px-5 py-3">
+		<Button
+			variant="ghost"
+			size="icon"
+			:aria-label="$t('header.back')"
+			@click="$router.push({name: 'home'})"
+		>
+			<ArrowLeft />
+		</Button>
 		<h1 class="text-xl font-semibold wrap-anywhere">
-			{{ scan.host.name }}
+			{{ machine?.name ?? scan.host.name }}
 		</h1>
-		<p class="me-auto text-sm text-muted-foreground">
-			{{ date }}
+		<select
+			v-if="machine && machine.scans.length > 1"
+			class="me-auto h-9 rounded-md border bg-transparent px-2 text-sm text-muted-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+			:aria-label="$t('header.scans')"
+			:value="selected"
+			@change="$router.push({name: 'scan', params: {scan: ($event.target as HTMLSelectElement).value}})"
+		>
+			<option
+				v-for="{id, started_at: startedAt} in machine.scans"
+				:key="id"
+				:value="id"
+			>
+				{{ formatDate(startedAt) }}
+			</option>
+		</select>
+		<p
+			v-else
+			class="me-auto text-sm text-muted-foreground"
+		>
+			{{ formatDate(scan.scan.started_at) }}
 		</p>
 		<Badge
 			v-if="firewall"
@@ -25,6 +51,13 @@
 			{{ $t('header.notDrawn', {n: hidden}) }}
 		</Button>
 		<Button
+			v-if="canSave"
+			@click="$router.push({name: 'scan.save'})"
+		>
+			<Save />
+			{{ $t('machines.save') }}
+		</Button>
+		<Button
 			variant="outline"
 			@click="pickFile()"
 		>
@@ -35,33 +68,31 @@
 </template>
 
 <script setup lang="ts">
-import {FolderOpen} from '@lucide/vue'
+import {ArrowLeft, FolderOpen, Save} from '@lucide/vue'
 import {computed} from 'vue'
-import {useI18n} from 'vue-i18n'
 
+import type {Machine} from '@/client/machines'
 import type {Scan} from '@/client/scan'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
+import {useDate} from '@/composables/useDate'
 import {useFilePicker} from '@/composables/useFilePicker'
 
 const props = defineProps<{
 	scan: Scan
+	/** The machine that it is saved under, if it is. */
+	machine?: Machine
+	/** Which of its scans this is. */
+	selected: string
+	canSave: boolean
 	/** How many problems are serious. */
 	serious: number
 	/** How many things are not in the diagram. */
 	hidden: number
 }>()
 
-const {locale} = useI18n()
+const {formatDate} = useDate()
 const {pickFile} = useFilePicker()
 
 const firewall = computed(() => props.scan.firewalls.find(({active}) => active) ?? props.scan.firewalls[0])
-
-const date = computed(() => {
-	const started = new Date(props.scan.scan.started_at)
-	if (Number.isNaN(started.getTime())) {
-		return ''
-	}
-	return new Intl.DateTimeFormat(locale.value, {dateStyle: 'medium', timeStyle: 'short'}).format(started)
-})
 </script>

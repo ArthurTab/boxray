@@ -48,6 +48,12 @@ Independent of each other, and good first contributions: `nginx`, `traefik`, `ap
 
 **Check:** the result of a real machine shows each site with its way to its database, without any request to another machine.
 
+## Saved machines
+
+Added after step 7: `scan --save`, `boxray machines`, and the list of machines in `boxray ui`, which can scan them again.
+
+**Check:** a machine added in the page shows its diagram, and scanning it again adds to its history.
+
 ## 8. Release
 
 End-to-end tests, JSON Schema published, binaries for Linux and macOS on amd64 and arm64, README with a sample result.
@@ -55,8 +61,9 @@ End-to-end tests, JSON Schema published, binaries for Linux and macOS on amd64 a
 ## Not in V1
 
 - Comparing two results
-- Scanning a network or several machines in one run
-- A daemon, a scheduler or history
+- Scanning a network, or several machines in one run or one diagram
+- A daemon or a scheduler
+- Accounts, or a server that several people use
 - Kubernetes
 - External plugin executables
 - Windows

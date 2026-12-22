@@ -2,7 +2,7 @@
 	<SidePanel
 		v-if="node"
 		:title="getShortName(node)"
-		@close="$router.push({name: 'home'})"
+		@close="$router.push({name: 'scan'})"
 	>
 		<template #subtitle>
 			<Badge variant="secondary">

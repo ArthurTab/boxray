@@ -73,4 +73,5 @@ Every hand-written parser has a fuzz test. The property is: no panic, and it ter
 
 - Unit tests are next to the code (`parseScan.test.ts`) and run with Vitest.
 - `frontend/tests/e2e` runs the built `boxray ui` in Chromium, Firefox and WebKit, and fails on any error in the console, such as something that the content policy blocks.
+- The end-to-end tests give boxray a temporary `XDG_DATA_HOME`, never the machines of whoever runs them. The one that scans needs Linux.
 - Both use `frontend/tests/fixtures/scan.json`, which is made up. Never use a real scan.

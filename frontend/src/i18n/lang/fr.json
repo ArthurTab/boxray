@@ -7,7 +7,9 @@
     "notDrawn": "{n} hors du schéma",
     "openAnother": "Ouvrir un autre scan",
     "firewallOn": "{tool} actif",
-    "firewallOff": "{tool} inactif"
+    "firewallOff": "{tool} inactif",
+    "back": "Mes machines",
+    "scans": "Scans de cette machine"
   },
   "import": {
     "title": "Dépose un scan boxray ici",
@@ -20,6 +22,34 @@
       "version": "Ce résultat est au format {version}, et cette page lit le format 1. Utilise le boxray qui l'a écrit.",
       "tooLarge": "Ce fichier est trop gros pour être un résultat de boxray."
     }
+  },
+  "machines": {
+    "title": "Mes machines",
+    "welcome": "Qu'est-ce qui tourne sur ton serveur ?",
+    "welcomeHelp": "Ajoute une machine que tu joins en SSH, ou dépose un scan boxray ici. Tout reste sur cet ordinateur.",
+    "add": "Ajouter une machine",
+    "name": "Nom",
+    "nameHelp": "Lettres minuscules, chiffres, « . », « - » et « _ ».",
+    "host": "Adresse SSH",
+    "hostHelp": "Ce que tu tapes après « ssh », comme un nom de ta configuration SSH.",
+    "sudo": "Lire en administrateur",
+    "sudoHelp": "Pour un résultat complet. La page ne demande jamais de mot de passe : si sudo en veut un, elle donne la commande à lancer dans un terminal.",
+    "scan": "Scanner",
+    "stop": "Arrêter",
+    "view": "Voir",
+    "save": "Enregistrer",
+    "saveInto": "{name} existe déjà : ce scan rejoint son historique.",
+    "remove": "Supprimer {name}",
+    "confirmRemove": "Supprimer {name} et tous ses scans de cet ordinateur ?",
+    "local": "Cette machine",
+    "noAddress": "Pas d'adresse : seulement des fichiers ouverts",
+    "last": "Dernier scan : {date}",
+    "count": "{n} scan | {n} scans",
+    "running": "Scan en cours…",
+    "failed": "Le scan a échoué",
+    "tryTerminal": "S'il faut un mot de passe ou une confirmation, lance le scan dans un terminal, puis reviens :",
+    "refused": "Ça n'a pas marché : {reason}",
+    "noAnswer": "boxray ne répond plus. Relance boxray ui."
   },
   "diagram": {
     "label": "Schéma de la machine",
