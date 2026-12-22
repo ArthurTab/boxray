@@ -1,12 +1,27 @@
 import type {ScanNode} from '@/client/scan'
 
+/** How people write the names of tools that change more than their first letter. */
+export const TOOL_NAMES: Record<string, string> = {wireguard: 'WireGuard', openvpn: 'OpenVPN'}
+
+/** What makes a VPN. */
+export function getToolName({attributes}: ScanNode): string {
+	const type = attributes.type ?? 'VPN'
+	return TOOL_NAMES[type] ?? humanize(type)
+}
+
 /** The name without the ending that nearly all services share. */
 export function getShortName(node: ScanNode): string {
+	if (node.kind === 'vpn') {
+		return `${getToolName(node)} (${node.name})`
+	}
 	return node.kind === 'unit' ? node.name.replace(/\.service$/, '') : node.name
 }
 
 /** The name inside the frame of its project, which already says "myapp": "myapp-web-1" is "web". */
 export function getTitle(node: ScanNode, project?: ScanNode): string {
+	if (node.kind === 'vpn') {
+		return getToolName(node)
+	}
 	const name = getShortName(node)
 	// Coolify names projects and containers after an ID: "web-kcw0gk8", or
 	// "kcw0gk8-101500" when the resource is a single container.

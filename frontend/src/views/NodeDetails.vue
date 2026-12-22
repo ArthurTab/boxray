@@ -37,6 +37,14 @@
 				</dd>
 			</div>
 		</dl>
+		<section v-if="siteAccess">
+			<h3 class="font-semibold">
+				{{ $t('access.title') }}
+			</h3>
+			<p class="mt-2 text-sm wrap-anywhere">
+				{{ siteAccess }}
+			</p>
+		</section>
 		<section v-if="node.listens.length > 0">
 			<h3 class="font-semibold">
 				{{ $t('node.listens') }}
@@ -92,6 +100,7 @@ import type {ScanEdge, ScanNode} from '@/client/scan'
 import SidePanel from '@/components/misc/SidePanel.vue'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
+import {useAccess} from '@/composables/useAccess'
 import {useLabels} from '@/composables/useLabels'
 import {getSiteUrl} from '@/helpers/getSiteUrl'
 import {getShortName} from '@/helpers/names'
@@ -101,10 +110,15 @@ const props = defineProps<{id: string}>()
 
 const {t} = useI18n()
 const {getKindLabel, getLinkLabel, getConfidenceLabel, getAttributeLabel, getAttributeValue, getReachLabel, getVerdictLabel, getStateLabel} = useLabels()
+const {getPortAccess, getSiteAccess} = useAccess()
 const scanStore = useScanStore()
 
 const node = computed(() => scanStore.scan?.nodes.get(props.id))
+const siteAccess = computed(() => scanStore.scan && node.value && getSiteAccess(scanStore.scan, node.value))
 const url = computed(() => node.value && getSiteUrl(node.value))
+
+/** Attributes that the text about access already tells. */
+const EXPLAINED = ['reach', 'limited_to', 'limited_by']
 
 const facts = computed(() => {
 	if (!node.value) {
@@ -114,7 +128,7 @@ const facts = computed(() => {
 	const all: [label: string, value: string | undefined][] = [
 		[t('node.state'), state && getStateLabel(kind, state)],
 		[t('node.project'), parent && (scanStore.scan?.nodes.get(parent)?.name ?? parent)],
-		...Object.entries(attributes).map(([name, value]): [string, string] => [getAttributeLabel(name), getAttributeValue(name, String(value))]),
+		...Object.entries(attributes).filter(([name]) => !siteAccess.value || !EXPLAINED.includes(name)).map(([name, value]): [string, string] => [getAttributeLabel(name), getAttributeValue(name, String(value))]),
 	]
 	return all.filter(([, value]) => value)
 })
@@ -139,7 +153,12 @@ function getAddress({address, port, protocol}: ScanNode['listens'][number]): str
 	return `${address.includes(':') ? `[${address}]` : address}:${port} ${protocol}`
 }
 
-function getExposure({reach, firewall, interface: device}: ScanNode['listens'][number]): string {
+function getExposure(listen: ScanNode['listens'][number]): string {
+	const access = scanStore.scan && getPortAccess(scanStore.scan, listen)
+	if (access) {
+		return access
+	}
+	const {reach, firewall, interface: device} = listen
 	const who = reach && [getReachLabel(reach), device && `(${device})`].filter(Boolean).join(' ')
 	return [who, firewall && getVerdictLabel(firewall)].filter(Boolean).join(' · ')
 }

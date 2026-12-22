@@ -35,7 +35,7 @@ export interface BoxrayScanResult {
 }
 export interface Node {
   id: string;
-  kind: "container" | "project" | "unit" | "process" | "domain" | "job" | "guest" | "external";
+  kind: "container" | "project" | "unit" | "process" | "domain" | "job" | "guest" | "vpn" | "external";
   name: string;
   /**
    * ID of the node that contains this one.
@@ -63,12 +63,16 @@ export interface Listen {
    * What the firewall of the machine does with the port. Absent when it is not known.
    */
   firewall?: "allowed" | "blocked" | "limited" | "bypassed";
+  /**
+   * The only ones that can reach the port: interfaces of VPNs, IPs and CIDRs. Absent when there are others, or when it is not known.
+   */
+  limited_to?: string[];
 }
 export interface Edge {
   id: string;
   from: string;
   to: string;
-  kind: "served_by" | "routes_to" | "connects_to" | "depends_on" | "triggers";
+  kind: "served_by" | "routes_to" | "connects_to" | "depends_on" | "triggers" | "provides" | "gives_access_to";
   confidence: "observed" | "declared" | "inferred";
   domains?: string[];
   evidence: Evidence[];

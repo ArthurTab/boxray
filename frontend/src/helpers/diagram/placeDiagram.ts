@@ -1,6 +1,6 @@
 import ELK, {type ElkNode, type ElkPort} from 'elkjs/lib/elk.bundled.js'
 
-import {isPrivate} from '@/helpers/ports'
+import {isLimited} from '@/helpers/ports'
 
 import {SERVICES, type Diagram, type DiagramCard} from './buildDiagram'
 import {getRoundedPath} from './getRoundedPath'
@@ -98,12 +98,13 @@ export async function placeDiagram(diagram: Diagram, measure: Measure): Promise<
 	return {width: root.width ?? 0, height: root.height ?? 0, boxes, paths}
 }
 
-function getWidth({title, ports, sites}: DiagramCard, measure: Measure): number {
+function getWidth({title, note, ports, sites}: DiagramCard, measure: Measure): number {
 	const portTexts = ports.slice(0, MAX_PORTS).map(port => port.text)
 	const needed = Math.max(
 		measure(title, 'title') + 76,
+		measure(note ?? '', 'small') + 76,
 		measure(portTexts.join('  '), 'small') + (ports.length > MAX_PORTS ? 108 : 78),
-		...sites.map(site => measure(site.name, 'small') + (isPrivate(site) ? 52 : 34)),
+		...sites.map(site => measure(site.name, 'small') + (isLimited(site) ? 52 : 34)),
 	)
 	return Math.ceil(Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, needed)))
 }

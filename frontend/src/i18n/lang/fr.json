@@ -44,7 +44,7 @@
       "dead": "Mort",
       "unhealthy": "En mauvaise santé"
     },
-    "privateSite": "Servi seulement sur un réseau privé (VPN)"
+    "limitedSite": "Fermé au public"
   },
   "notDrawn": {
     "title": "Hors du schéma",
@@ -94,7 +94,9 @@
       "backup": "Sauvegarde avec",
       "root_login": "Connexion de root",
       "password_login": "Mot de passe",
-      "reach": "Accessible depuis"
+      "reach": "Accessible depuis",
+      "limited_to": "Seulement pour",
+      "limited_by": "Limité par"
     },
     "values": {
       "health": {
@@ -117,6 +119,20 @@
       }
     }
   },
+  "access": {
+    "title": "Accès",
+    "only": "Fermé au public. Accessible seulement {sources}.",
+    "sources": {
+      "vpn": "par le VPN {tool} ({name})",
+      "network": "depuis le réseau privé {name} (sur place, ou par un VPN qui y mène)",
+      "address": "depuis {name}"
+    },
+    "reasons": {
+      "address": "Il n'écoute que sur l'adresse de ce réseau privé.",
+      "firewall": "Le pare-feu de la machine bloque les autres.",
+      "proxy": "Le proxy refuse les autres."
+    }
+  },
   "kinds": {
     "container": "Conteneur | Conteneurs",
     "unit": "Service | Services",
@@ -125,7 +141,8 @@
     "job": "Tâche planifiée | Tâches planifiées",
     "guest": "Machine virtuelle ou conteneur système | Machines virtuelles et conteneurs système",
     "external": "Hors de cette machine | Hors de cette machine",
-    "project": "Projet | Projets"
+    "project": "Projet | Projets",
+    "vpn": "Réseau privé (VPN) | Réseaux privés (VPN)"
   },
   "links": {
     "out": {
@@ -133,14 +150,18 @@
       "routes_to": "Envoie des requêtes à",
       "connects_to": "Se connecte à",
       "depends_on": "Dépend de",
-      "triggers": "Démarre"
+      "triggers": "Démarre",
+      "provides": "Fait marcher le VPN",
+      "gives_access_to": "Donne accès à"
     },
     "in": {
       "served_by": "Sert",
       "routes_to": "Reçoit des requêtes de",
       "connects_to": "Est contacté par",
       "depends_on": "Est nécessaire à",
-      "triggers": "Est démarré par"
+      "triggers": "Est démarré par",
+      "provides": "Fonctionne grâce à",
+      "gives_access_to": "Accessible par"
     }
   },
   "confidences": {
@@ -159,7 +180,7 @@
   "verdicts": {
     "allowed": "Le pare-feu laisse passer",
     "blocked": "Le pare-feu bloque",
-    "limited": "Le pare-feu laisse passer certains",
+    "limited": "Pas ouvert à tous : le pare-feu ne laisse passer que certaines machines",
     "bypassed": "Contourne le pare-feu"
   },
   "firewall": {

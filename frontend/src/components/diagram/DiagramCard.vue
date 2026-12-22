@@ -26,6 +26,10 @@
 					class="text-[13px] text-muted-foreground"
 				>{{ card.node.state }}</span>
 				<span
+					v-else-if="card.note"
+					class="truncate text-[13px] text-muted-foreground"
+				>{{ card.note }}</span>
+				<span
 					v-else-if="card.ports.length > 0"
 					class="flex gap-2 text-[13px] whitespace-nowrap text-muted-foreground"
 				>
@@ -50,17 +54,18 @@
 			>
 				<button
 					type="button"
-					class="flex size-full items-center justify-end gap-1.5 rounded-md px-2 text-[13px] hover:bg-accent"
+					class="flex size-full items-center justify-end gap-1.5 rounded-md px-2 text-[13px] hover:bg-accent data-lit:bg-accent"
+					:data-lit="litSites?.has(site.id) || undefined"
 					v-bind="pointing(site.id)"
 					@click="$emit('select', site.id)"
 				>
 					<LockKeyhole
-						v-if="isPrivate(site)"
+						v-if="isLimited(site)"
 						role="img"
 						class="size-3 shrink-0 text-muted-foreground"
-						:aria-label="$t('diagram.privateSite')"
+						:aria-label="$t('diagram.limitedSite')"
 					>
-						<title>{{ $t('diagram.privateSite') }}</title>
+						<title>{{ $t('diagram.limitedSite') }}</title>
 					</LockKeyhole>
 					<span class="truncate">{{ site.name }}</span>
 				</button>
@@ -77,12 +82,16 @@ import {useLabels} from '@/composables/useLabels'
 import type {DiagramCard} from '@/helpers/diagram/buildDiagram'
 import type {Target} from '@/helpers/diagram/getHighlight'
 import {PORT_STYLES} from '@/constants/portStyles'
-import {isPrivate} from '@/helpers/ports'
+import {isLimited} from '@/helpers/ports'
 import {MAX_PORTS} from '@/helpers/diagram/placeDiagram'
 
 import NodeIcon from './NodeIcon.vue'
 
-const props = defineProps<{card: DiagramCard}>()
+const props = defineProps<{
+	card: DiagramCard
+	/** The rows to point out. */
+	litSites?: Set<string>
+}>()
 
 const emit = defineEmits<{
 	select: [id: string]

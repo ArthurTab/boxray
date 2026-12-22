@@ -21,7 +21,7 @@
 </template>
 
 <script setup lang="ts">
-import {Box, Cloud, Database, SquareTerminal} from '@lucide/vue'
+import {Box, Cloud, Database, ShieldCheck, SquareTerminal, type LucideIcon} from '@lucide/vue'
 import {computed} from 'vue'
 
 import type {ScanNode} from '@/client/scan'
@@ -31,11 +31,13 @@ const props = defineProps<{node: ScanNode}>()
 
 const logo = computed(() => getLogo(props.node))
 
+const SIGNS: Record<string, LucideIcon> = {container: Box, external: Cloud, vpn: ShieldCheck}
+
 /** For what has no logo. */
 const sign = computed(() => {
 	if (props.node.attributes.datastore) {
 		return Database
 	}
-	return props.node.kind === 'container' ? Box : props.node.kind === 'external' ? Cloud : SquareTerminal
+	return SIGNS[props.node.kind] ?? SquareTerminal
 })
 </script>

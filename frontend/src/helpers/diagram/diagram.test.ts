@@ -78,3 +78,38 @@ describe('placeDiagram', () => {
 		expect((await placeDiagram(empty, () => 0)).boxes.size).toBe(0)
 	})
 })
+
+describe('a VPN', () => {
+	const node = (id: string, more = {}) => ({id, kind: id.split(':')[0], name: id.split(':')[1], ...more})
+	const edge = (from: string, kind: string, to: string, domains?: string[]) => ({id: `${from}|${kind}|${to}`, from, to, kind, domains})
+	const machine = buildDiagram(parseScan(JSON.stringify({
+		schema_version: '1.5',
+		nodes: [
+			node('vpn:wg0', {attributes: {type: 'wireguard'}}), node('unit:wg-quick@wg0.service', {state: 'exited'}),
+			node('unit:ssh.service', {listens: [{address: '0.0.0.0', port: 22, protocol: 'tcp', limited_to: ['wg0']}]}),
+			node('unit:caddy.service'), node('domain:vault'), node('domain:shop'), node('container:vault'), node('container:shop'),
+		],
+		edges: [
+			edge('unit:wg-quick@wg0.service', 'provides', 'vpn:wg0'),
+			edge('vpn:wg0', 'gives_access_to', 'unit:ssh.service'), edge('vpn:wg0', 'gives_access_to', 'domain:vault'),
+			edge('domain:vault', 'served_by', 'unit:caddy.service'), edge('domain:shop', 'served_by', 'unit:caddy.service'),
+			edge('unit:caddy.service', 'routes_to', 'container:vault', ['vault']), edge('unit:caddy.service', 'routes_to', 'container:shop', ['shop']),
+		],
+	})))
+
+	it('takes the place of what only makes it', () => {
+		expect(machine.cards.get('vpn:wg0')).toMatchObject({title: 'WireGuard', note: 'wg0', group: ''})
+		expect(machine.cards.has('unit:wg-quick@wg0.service')).toBe(false)
+	})
+
+	it('points out only what it gives access to', () => {
+		const {cards, sites} = getHighlight(machine, {id: 'vpn:wg0'})
+		expect(cards).toEqual(new Set(['vpn:wg0', 'unit:ssh.service', 'unit:caddy.service', 'container:vault']))
+		expect(sites).toEqual(new Set(['domain:vault']))
+	})
+
+	it('is pointed out from its sites, and not from others', () => {
+		expect(getHighlight(machine, {id: 'unit:caddy.service', site: 'domain:vault'}).cards).toContain('vpn:wg0')
+		expect(getHighlight(machine, {id: 'unit:caddy.service', site: 'domain:shop'}).cards).not.toContain('vpn:wg0')
+	})
+})

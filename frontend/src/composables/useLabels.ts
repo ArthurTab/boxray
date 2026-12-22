@@ -1,6 +1,6 @@
 import {useI18n} from 'vue-i18n'
 
-import {humanize} from '@/helpers/names'
+import {humanize, TOOL_NAMES} from '@/helpers/names'
 
 /** Words for the values of a scan. One that is not known yet is shown as it is. */
 export function useLabels() {
@@ -15,6 +15,9 @@ export function useLabels() {
 		}
 		if (name === 'reach') {
 			return translate(`reach.${value}`, value)
+		}
+		if (name === 'type' && value in TOOL_NAMES) {
+			return TOOL_NAMES[value]!
 		}
 		const key = `node.values.${name}.${value}`
 		return te(key) || te(key, 'en') ? t(key) : value.replaceAll(',', ', ')

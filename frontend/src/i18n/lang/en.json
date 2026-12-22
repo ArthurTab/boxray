@@ -44,7 +44,7 @@
       "dead": "Dead",
       "unhealthy": "Unhealthy"
     },
-    "privateSite": "Only served on a private network (VPN)"
+    "limitedSite": "Closed to the public"
   },
   "notDrawn": {
     "title": "Outside the diagram",
@@ -94,7 +94,9 @@
       "backup": "Backs up with",
       "root_login": "Root login",
       "password_login": "Password",
-      "reach": "Reachable from"
+      "reach": "Reachable from",
+      "limited_to": "Only for",
+      "limited_by": "Limited by"
     },
     "values": {
       "health": {
@@ -117,6 +119,20 @@
       }
     }
   },
+  "access": {
+    "title": "Access",
+    "only": "Closed to the public. Only reachable {sources}.",
+    "sources": {
+      "vpn": "through the VPN {tool} ({name})",
+      "network": "from the private network {name} (on site, or through a VPN that leads there)",
+      "address": "from {name}"
+    },
+    "reasons": {
+      "address": "It only listens on the address of that private network.",
+      "firewall": "The firewall of the machine stops the others.",
+      "proxy": "The proxy refuses the others."
+    }
+  },
   "kinds": {
     "container": "Container | Containers",
     "unit": "Service | Services",
@@ -125,7 +141,8 @@
     "job": "Scheduled job | Scheduled jobs",
     "guest": "Virtual machine or system container | Virtual machines and system containers",
     "external": "Outside this machine | Outside this machine",
-    "project": "Project | Projects"
+    "project": "Project | Projects",
+    "vpn": "Private network (VPN) | Private networks (VPN)"
   },
   "links": {
     "out": {
@@ -133,14 +150,18 @@
       "routes_to": "Sends requests to",
       "connects_to": "Connects to",
       "depends_on": "Depends on",
-      "triggers": "Starts"
+      "triggers": "Starts",
+      "provides": "Runs the VPN",
+      "gives_access_to": "Gives access to"
     },
     "in": {
       "served_by": "Serves",
       "routes_to": "Gets requests from",
       "connects_to": "Is contacted by",
       "depends_on": "Is needed by",
-      "triggers": "Is started by"
+      "triggers": "Is started by",
+      "provides": "Runs thanks to",
+      "gives_access_to": "Reachable through"
     }
   },
   "confidences": {
@@ -159,7 +180,7 @@
   "verdicts": {
     "allowed": "The firewall lets it in",
     "blocked": "The firewall blocks it",
-    "limited": "The firewall lets some in",
+    "limited": "Not open to everyone: the firewall only lets some machines in",
     "bypassed": "Goes around the firewall"
   },
   "firewall": {

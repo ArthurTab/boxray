@@ -2,7 +2,7 @@ import {expect, it} from 'vitest'
 
 import type {ScanNode} from '@/client/scan'
 
-import {getPorts, isLocal, isPrivate} from './ports'
+import {getPorts, isLocal} from './ports'
 
 it.each([
 	['127.0.0.53', true],
@@ -38,13 +38,4 @@ it('gives each port once, as open as the most open of its addresses', () => {
 		{text: '443', access: 'open'},
 		{text: '8080', access: 'open'},
 	])
-})
-
-it.each([
-	['vpn', true],
-	['private', false],
-	['any', false],
-	[undefined, false],
-])('knows if a site with the reach %s is private', (reach, expected) => {
-	expect(isPrivate({attributes: {reach}} as unknown as ScanNode)).toBe(expected)
 })

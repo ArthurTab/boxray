@@ -6,6 +6,8 @@ import {getTrouble, isActive, type Trouble} from '@/helpers/problems'
 export interface DiagramCard {
 	node: ScanNode
 	title: string
+	/** A line under the title. */
+	note?: string
 	/** ID of its frame, "" for none. */
 	group: string
 	/** The domains of a proxy, one row each. */
@@ -21,6 +23,8 @@ export interface DiagramLine {
 	/** The row it starts from. */
 	site?: string
 	to: string
+	/** The rows that it is about, when it is not the whole card. */
+	toSites?: string[]
 }
 
 export interface DiagramGroup {
@@ -52,11 +56,12 @@ export function buildDiagram(scan: Scan): Diagram {
 			continue
 		}
 		const project = node.parent ? scan.nodes.get(node.parent) : undefined
-		const standsAlone = node.kind === 'external' || node.kind === 'container' || proxies.has(node.id)
+		const standsAlone = ['external', 'container', 'vpn'].includes(node.kind) || proxies.has(node.id)
 		const trouble = getTrouble(node)
 		cards.set(node.id, {
 			node,
 			title: getTitle(node, project),
+			note: node.kind === 'vpn' ? node.name : undefined,
 			group: project?.id ?? (standsAlone ? '' : SERVICES),
 			sites: getSites(scan, node),
 			ports: getPorts(node),
@@ -70,7 +75,7 @@ export function buildDiagram(scan: Scan): Diagram {
 	return {
 		groups: [...used].map(id => ({id, title: id === SERVICES ? undefined : getProjectTitle(scan.nodes.get(id)!)})),
 		cards,
-		lines: getLines(edges, cards),
+		lines: getLines(scan, edges, cards),
 		hidden: [...scan.nodes.values()].filter(node => !cards.has(node.id) && !used.has(node.id) && !isRow(node)),
 	}
 }
@@ -88,13 +93,19 @@ function isShown(scan: Scan, node: ScanNode, linked: Set<string>): boolean {
 			return false
 		case 'container':
 		case 'guest':
+		case 'vpn':
 			return true
+	}
+	// What only makes a VPN is the card of that VPN.
+	const links = [...scan.out.get(node.id) ?? [], ...scan.in.get(node.id) ?? []]
+	if (links.length > 0 && links.every(edge => edge.kind === 'provides') && node.listens.length === 0 && !getTrouble(node)) {
+		return false
 	}
 	if (linked.has(node.id) || node.listens.length > 0 || getTrouble(node)) {
 		return true
 	}
 	// boxray keeps a unit without any link on purpose. Those with minor ones are noise.
-	return node.kind === 'unit' && !scan.out.has(node.id) && !scan.in.has(node.id)
+	return node.kind === 'unit' && links.length === 0
 }
 
 /** The domains of a proxy, those that lead to the same place next to each other. */
@@ -112,10 +123,19 @@ function getSites(scan: Scan, proxy: ScanNode): ScanNode[] {
 }
 
 /** One line for each pair, however many ways there are to know about it. */
-function getLines(edges: ScanEdge[], cards: Map<string, DiagramCard>): DiagramLine[] {
+function getLines(scan: Scan, edges: ScanEdge[], cards: Map<string, DiagramCard>): DiagramLine[] {
 	const lines = new Map<string, DiagramLine>()
 	for (const {from, to, kind, domains} of edges) {
 		const card = cards.get(from)
+		if (card && kind === 'gives_access_to' && scan.nodes.get(to)?.kind === 'domain') {
+			for (const {to: proxy} of (scan.out.get(to) ?? []).filter(edge => edge.kind === 'served_by' && cards.has(edge.to))) {
+				const id = `${from}|sites|${proxy}`
+				const line = lines.get(id) ?? {id, from, to: proxy, toSites: []}
+				line.toSites!.push(to)
+				lines.set(id, line)
+			}
+			continue
+		}
 		if (!card || !cards.has(to) || from === to) {
 			continue
 		}

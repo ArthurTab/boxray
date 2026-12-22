@@ -16,16 +16,16 @@ export function isLocal(address: string): boolean {
 }
 
 /** "limited" is for some machines only: those of a VPN, or those that the firewall lets in. */
-function getAccess({address, reach, firewall}: ScanNode['listens'][number]): Access {
+function getAccess({address, reach, firewall, limited_to: limitedTo}: ScanNode['listens'][number]): Access {
 	if (isLocal(address) || reach === 'loopback' || firewall === 'blocked') {
 		return 'local'
 	}
-	return reach === 'vpn' || firewall === 'limited' ? 'limited' : 'open'
+	return reach === 'vpn' || firewall === 'limited' || limitedTo?.length ? 'limited' : 'open'
 }
 
-/** Is a site only for a VPN? "private" is not enough: hosting providers often lead a public address to one. */
-export function isPrivate({attributes}: ScanNode): boolean {
-	return attributes.reach === 'vpn'
+/** Is a site closed to the public? */
+export function isLimited({attributes}: ScanNode): boolean {
+	return Boolean(attributes.limited_to)
 }
 
 /** The ports of a node, once each: "::" and "0.0.0.0" are the same to a reader. */

@@ -45,6 +45,8 @@ import {
 	siUptimekuma,
 	siVaultwarden,
 	siWireguard,
+	siOpenvpn,
+	siTailscale,
 } from 'simple-icons'
 
 export interface Logo {
@@ -100,6 +102,8 @@ export const LOGOS: [pattern: RegExp, logo: Logo][] = [
 	[/pihole/, siPihole],
 	[/portainer/, siPortainer],
 	[/^wg-quick|wireguard/, siWireguard],
+	[/openvpn/, siOpenvpn],
+	[/tailscale/, siTailscale],
 	[/^docker/, siDocker],
 	[/^podman/, siPodman],
 ]

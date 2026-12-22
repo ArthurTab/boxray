@@ -51,6 +51,7 @@
 				:data-lit="highlight?.cards.has(id) || undefined"
 				:style="[getBoxStyle(id), getColorStyle(card.group)]"
 				:card="card"
+				:lit-sites="highlight?.sites"
 				@point="target = $event"
 				@reach="reveal(shown.placed.boxes.get(id)!)"
 				@select="$emit('select', $event)"
