@@ -86,13 +86,14 @@ func (b *builder) opensItself(l listener) bool {
 // The runtime redirects it before the rules for incoming traffic, unless a proxy
 // receives it on the machine, as for IPv6 to a container without an IPv6 address.
 // Only IPv4 is therefore certain.
-func (b *builder) published(p fact.PortMapping, runtime string) Listen {
+func (b *builder) published(p fact.PortMapping, c fact.Container) Listen {
 	out := Listen{Address: p.HostIP, Port: p.HostPort, Protocol: p.Protocol}
 	addr, _ := netip.ParseAddr(p.HostIP)
 	addr = addr.Unmap()
 	out.Interface, out.Reach = b.reach(addr, "")
 	filters := b.filters[ipv4]
-	if out.Reach != reachLoopback && addr.Is4() && len(filters) == 1 && slices.Contains(filters[0].Bypass, runtime) {
+	// Without root, a program receives them on the machine like any other.
+	if c.User == "" && out.Reach != reachLoopback && addr.Is4() && len(filters) == 1 && slices.Contains(filters[0].Bypass, c.Runtime) {
 		out.Firewall = bypassed
 	}
 	return out

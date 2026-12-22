@@ -71,32 +71,39 @@ func failure(runtime string, out host.Output) error {
 
 // containerLine is one line printed with host.ContainerInspectFormat.
 type containerLine struct {
-	ID          string `json:"id"`
-	Name        string `json:"name"`
-	Image       string `json:"image"`
-	State       string `json:"state"`
-	PID         int    `json:"pid"`
-	NetworkMode string `json:"network_mode"`
-	Project     string `json:"project"` // null without Compose
-	Service     string `json:"service"`
-	Health      string `json:"health"`
-	Restarts    int    `json:"restarts"`
-	Mounts      []struct {
-		Type   string `json:"type"`
-		Name   string `json:"name"`
-		Source string `json:"source"`
-	} `json:"mounts"` // after a null
-	Ports map[string][]struct {
-		HostIP   string `json:"HostIp"`
-		HostPort string `json:"HostPort"`
-	} `json:"ports"` // "8080/tcp" to null when it is not published
-	Networks map[string]struct {
-		IPAddress string
-		Aliases   []string
-		DNSNames  []string // since Docker 25: aliases, name and short ID
-	} `json:"networks"`
-	Labels map[string]string `json:"labels"`
-	Env    []string          `json:"env"`
+	ID          string                      `json:"id"`
+	Name        string                      `json:"name"`
+	Image       string                      `json:"image"`
+	State       string                      `json:"state"`
+	PID         int                         `json:"pid"`
+	NetworkMode string                      `json:"network_mode"`
+	Project     string                      `json:"project"` // null without Compose
+	Service     string                      `json:"service"`
+	Health      string                      `json:"health"`
+	Restarts    int                         `json:"restarts"`
+	Mounts      []containerMount            `json:"mounts"` // after a null
+	Ports       containerPorts              `json:"ports"`
+	Networks    map[string]containerNetwork `json:"networks"`
+	Labels      map[string]string           `json:"labels"`
+	Env         []string                    `json:"env"`
+}
+
+type containerMount struct {
+	Type   string `json:"type"`
+	Name   string `json:"name"`
+	Source string `json:"source"`
+}
+
+// containerPorts maps "8080/tcp" to null when it is not published.
+type containerPorts map[string][]struct {
+	HostIP   string `json:"HostIp"`
+	HostPort string `json:"HostPort"`
+}
+
+type containerNetwork struct {
+	IPAddress string
+	Aliases   []string
+	DNSNames  []string // since Docker 25: aliases, name and short ID
 }
 
 func parseContainers(data []byte, runtime string) (facts []fact.Fact, bad int) {
@@ -109,85 +116,93 @@ func parseContainers(data []byte, runtime string) (facts []fact.Fact, bad int) {
 			bad++
 			continue
 		}
-		f := fact.Container{
-			ID:      c.ID,
-			Name:    strings.TrimPrefix(c.Name, "/"),
-			Image:   c.Image,
-			Runtime: runtime,
-			State:   c.State,
-			PID:     c.PID,
-			Project: c.Project,
-			Service: c.Service,
-			HostNet: c.NetworkMode == "host",
-		}
-		if slices.Contains([]string{"starting", "healthy", "unhealthy"}, c.Health) {
-			f.Health = c.Health
-		}
-		f.Restarts = max(0, c.Restarts)
-		for _, m := range c.Mounts {
-			if name := volume(m.Type, m.Name, m.Source); name != "" && len(f.Volumes) < maxVolumes {
-				f.Volumes = append(f.Volumes, name)
-			}
-		}
-		slices.Sort(f.Volumes)
-		f.Volumes = slices.Compact(f.Volumes)
-		f.NetOf, _ = strings.CutPrefix(c.NetworkMode, "container:")
-		if f.NetOf == c.NetworkMode {
-			f.NetOf = ""
-		}
-		understood := true
-		for port, bindings := range c.Ports {
-			number, protocol, _ := strings.Cut(port, "/")
-			inside, err := strconv.ParseUint(number, 10, 16)
-			if err == nil && protocol == "tcp" {
-				f.Exposed = append(f.Exposed, uint16(inside))
-			}
-			for _, b := range bindings {
-				if b.HostPort == "" {
-					continue // not bound yet
-				}
-				outside, err2 := strconv.ParseUint(b.HostPort, 10, 16)
-				if err != nil || err2 != nil {
-					understood = false
-					continue
-				}
-				f.Ports = append(f.Ports, fact.PortMapping{
-					HostIP: b.HostIP, HostPort: uint16(outside), ContainerPort: uint16(inside), Protocol: protocol,
-				})
-			}
-		}
-		if !understood {
+		more, ok := describeContainer(c, runtime)
+		if !ok {
 			bad++
 		}
-		slices.SortFunc(f.Ports, func(a, b fact.PortMapping) int {
-			return cmp.Or(cmp.Compare(a.HostPort, b.HostPort), cmp.Compare(a.Protocol, b.Protocol), cmp.Compare(a.HostIP, b.HostIP))
-		})
-		slices.Sort(f.Exposed)
-		delete(c.Labels, "_") // see host.ContainerInspectFormat
-		for key, value := range c.Labels {
-			if strings.HasSuffix(strings.ToLower(key), ".rule") {
-				c.Labels[key] = cleanRule(value)
-			}
-		}
-		if len(c.Labels) > 0 {
-			f.Labels = c.Labels
-		}
-		for _, name := range slices.Sorted(maps.Keys(c.Networks)) {
-			n := c.Networks[name]
-			aliases := slices.Concat(n.Aliases, n.DNSNames)
-			slices.Sort(aliases)
-			f.Networks = append(f.Networks, fact.Network{Name: name, IP: n.IPAddress, Aliases: slices.Compact(aliases)})
-		}
-		facts = append(facts, f)
-		if f.PID != 0 {
-			vantage := f.ID
-			if f.HostNet {
-				vantage = ""
-			}
-			facts = append(facts, Dependencies(fact.Ref{Kind: fact.RefContainer, ID: f.ID}, vantage, c.Env)...)
-		}
+		facts = append(facts, more...)
 	}
 	return facts, bad
+}
+
+// describeContainer returns a container and what its environment names. ok is false
+// if some of its ports were not understood.
+func describeContainer(c containerLine, runtime string) (facts []fact.Fact, ok bool) {
+	f := fact.Container{
+		ID:      c.ID,
+		Name:    strings.TrimPrefix(c.Name, "/"),
+		Image:   c.Image,
+		Runtime: runtime,
+		State:   c.State,
+		PID:     c.PID,
+		Project: c.Project,
+		Service: c.Service,
+		HostNet: c.NetworkMode == "host",
+	}
+	if slices.Contains([]string{"starting", "healthy", "unhealthy"}, c.Health) {
+		f.Health = c.Health
+	}
+	f.Restarts = max(0, c.Restarts)
+	for _, m := range c.Mounts {
+		if name := volume(m.Type, m.Name, m.Source); name != "" && len(f.Volumes) < maxVolumes {
+			f.Volumes = append(f.Volumes, name)
+		}
+	}
+	slices.Sort(f.Volumes)
+	f.Volumes = slices.Compact(f.Volumes)
+	f.NetOf, _ = strings.CutPrefix(c.NetworkMode, "container:")
+	if f.NetOf == c.NetworkMode {
+		f.NetOf = ""
+	}
+	understood := true
+	for port, bindings := range c.Ports {
+		number, protocol, _ := strings.Cut(port, "/")
+		inside, err := strconv.ParseUint(number, 10, 16)
+		if err == nil && protocol == "tcp" {
+			f.Exposed = append(f.Exposed, uint16(inside))
+		}
+		for _, b := range bindings {
+			if b.HostPort == "" {
+				continue // not bound yet
+			}
+			outside, err2 := strconv.ParseUint(b.HostPort, 10, 16)
+			if err != nil || err2 != nil {
+				understood = false
+				continue
+			}
+			f.Ports = append(f.Ports, fact.PortMapping{
+				HostIP: b.HostIP, HostPort: uint16(outside), ContainerPort: uint16(inside), Protocol: protocol,
+			})
+		}
+	}
+	slices.SortFunc(f.Ports, func(a, b fact.PortMapping) int {
+		return cmp.Or(cmp.Compare(a.HostPort, b.HostPort), cmp.Compare(a.Protocol, b.Protocol), cmp.Compare(a.HostIP, b.HostIP))
+	})
+	slices.Sort(f.Exposed)
+	delete(c.Labels, "_") // see host.ContainerInspectFormat
+	for key, value := range c.Labels {
+		if strings.HasSuffix(strings.ToLower(key), ".rule") {
+			c.Labels[key] = cleanRule(value)
+		}
+	}
+	if len(c.Labels) > 0 {
+		f.Labels = c.Labels
+	}
+	for _, name := range slices.Sorted(maps.Keys(c.Networks)) {
+		n := c.Networks[name]
+		aliases := slices.Concat(n.Aliases, n.DNSNames)
+		slices.Sort(aliases)
+		f.Networks = append(f.Networks, fact.Network{Name: name, IP: n.IPAddress, Aliases: slices.Compact(aliases)})
+	}
+	facts = append(facts, f)
+	if f.PID != 0 {
+		vantage := f.ID
+		if f.HostNet {
+			vantage = ""
+		}
+		facts = append(facts, Dependencies(fact.Ref{Kind: fact.RefContainer, ID: f.ID}, vantage, c.Env)...)
+	}
+	return facts, understood
 }
 
 const maxVolumes = 50

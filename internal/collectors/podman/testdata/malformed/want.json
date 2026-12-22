@@ -5,6 +5,7 @@
       "Container": {
         "ID": "1313131313131313131313131313131313131313131313131313131313131313",
         "Name": "db",
+        "User": "",
         "Image": "docker.io/library/postgres:17-alpine",
         "Runtime": "podman",
         "State": "running",

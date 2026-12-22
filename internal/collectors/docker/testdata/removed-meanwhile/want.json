@@ -5,6 +5,7 @@
       "Container": {
         "ID": "0101010101010101010101010101010101010101010101010101010101010101",
         "Name": "sidecar",
+        "User": "",
         "Image": "alpine",
         "Runtime": "docker",
         "State": "running",

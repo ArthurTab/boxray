@@ -8,7 +8,8 @@
         "User": "redis",
         "Name": "redis-server",
         "Unit": "redis-server.service",
-        "ContainerID": ""
+        "ContainerID": "",
+        "Guest": ""
       }
     }
   ],

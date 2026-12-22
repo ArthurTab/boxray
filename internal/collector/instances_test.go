@@ -21,6 +21,11 @@ func TestInstances(t *testing.T) {
 		fact.Process{PID: 40, PPID: 19, Name: "nginx"}, // no cgroup, but a main PID
 		fact.Process{PID: 50, PPID: 19, Name: "nginx", ContainerID: "unknown"},
 		fact.Process{PID: 60, PPID: 2, Name: "nginx"},
+		fact.Process{PID: 61, PPID: 2, Name: "nginx", Guest: "container/web"}, // not of this machine
+		fact.Process{PID: 90, PPID: 1, User: "alice", Name: "containerd-shim"},
+		fact.Process{PID: 91, PPID: 90, Name: "nginx"},
+		fact.Container{ID: "alice/a", User: "alice", Runtime: "docker", PID: 91},
+		fact.Container{ID: "bob/forged", User: "bob", Runtime: "docker", PID: 60},
 		fact.Process{PID: 70, PPID: 1, Name: "other"},
 		fact.Process{PID: 80, PPID: 19, Name: "docker-init"}, // the main process
 		fact.Process{PID: 81, PPID: 80, Name: "nginx"},
@@ -31,7 +36,7 @@ func TestInstances(t *testing.T) {
 	}
 	want := []string{
 		`{unit nginx.service} 10 ""`, `{container bridge} 20 "bridge"`, `{container hostnet} 30 ""`,
-		`{container busybox} 40 "busybox"`, `{container unknown} 50 "unknown"`, `{process 60} 60 ""`, `{container init} 81 "init"`,
+		`{container busybox} 40 "busybox"`, `{container unknown} 50 "unknown"`, `{process 60} 60 ""`, `{container init} 81 "init"`, `{container alice/a} 91 "alice/a"`,
 	}
 	got := Instances(Input{Host: h, Known: known}, "nginx", "openresty")
 	if len(got) != len(want) {
@@ -45,7 +50,9 @@ func TestInstances(t *testing.T) {
 			t.Errorf("%v: wrong file system", inst.Ref)
 		}
 	}
-	if _, err := got[4].FS.ReadFile(t.Context(), "/x"); !errors.Is(err, errors.ErrUnsupported) {
-		t.Errorf("container without a known runtime: %v", err)
+	for _, i := range []int{4, 7} {
+		if _, err := got[i].FS.ReadFile(t.Context(), "/x"); !errors.Is(err, errors.ErrUnsupported) {
+			t.Errorf("container without a known runtime, or of a user: %v", err)
+		}
 	}
 }

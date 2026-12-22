@@ -80,9 +80,10 @@ JSON is the only output format. Other tools will parse it, so it is a public API
 
 ## Vocabulary
 
-- **Node kinds:** `container`, `project`, `unit`, `process`, `domain`, `job`, `external`
+- **Node kinds:** `container`, `project`, `unit`, `process`, `domain`, `job`, `external` and, since 1.3, `guest`: a virtual machine or a system container, such as `guest:vm/100` or `guest:container/web`
 - **Edge kinds:** `served_by` (domain to proxy), `routes_to` (proxy to upstream), `connects_to` (client to server), `depends_on` (declared dependency), `triggers` (timer or socket to unit)
 - **Collector status:** `ok`, `partial`, `absent`, `failed`, `skipped`
+- **Rootless containers**, listed since 1.3, have the name of their user in their ID and in that of their project: `container:docker/alice/web`, `project:alice/shop`
 - **Containment** is `parent`, not an edge.
 - **A datastore** is a node with `attributes.datastore` set to its engine, not a separate kind. Several engines in one container are sorted and separated by commas.
 

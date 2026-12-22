@@ -10,6 +10,25 @@ import (
 // monitor that Podman runs outside the container.
 var containerCgroup = regexp.MustCompile(`(?:^|[^n]-|[/:])([0-9a-f]{64})(?:$|[./,])`)
 
+// guestCgroup finds the name in "/lxc.payload.web/", "/lxc/101/", as on Proxmox,
+// "/machine-qemu\x2d1\x2dweb.scope" and "/qemu.slice/100.scope".
+var guestCgroup = regexp.MustCompile(`:/(?:(?:[^,]*/)?lxc\.payload\.([^/,]+)|lxc/([^/,]+)|(?:[^,]*/)?machine-qemu\\x2d\d+\\x2d([^/,]+)\.scope|qemu\.slice/(\d+)\.scope)(?:/|,|$)`)
+
+// CgroupGuest returns the virtual machine or system container that a process belongs
+// to, as in fact.Process. What runs inside has units and containers of its own,
+// which are not those of the machine: ask this before CgroupOwner.
+func CgroupGuest(cgroup string) string {
+	cgroup, _, _ = strings.Cut(cgroup, "/user@")
+	m := guestCgroup.FindStringSubmatch(cgroup)
+	switch {
+	case m == nil:
+		return ""
+	case m[1]+m[2] != "":
+		return "container/" + m[1] + m[2]
+	}
+	return "vm/" + strings.ReplaceAll(m[3], `\x2d`, "-") + m[4]
+}
+
 // CgroupOwner returns the container or, failing that, the systemd unit that a
 // process belongs to. cgroup is the content of /proc/<pid>/cgroup with its lines
 // joined by commas, as ps prints it.

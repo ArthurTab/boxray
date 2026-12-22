@@ -181,9 +181,25 @@ func (b *builder) node(kind, key, name string) *Node {
 
 func (b *builder) unit(name string) *Node { return b.node("unit", name, name) }
 
+// container names those that a user runs without root after that user too: another
+// one can have the same name.
+func (b *builder) container(c fact.Container) *Node {
+	key := c.Runtime + "/" + c.Name
+	if c.User != "" {
+		key = c.Runtime + "/" + c.User + "/" + c.Name
+	}
+	return b.node("container", key, c.Name)
+}
+
+// guest is a virtual machine or system container: "vm/100".
+func (b *builder) guest(key string) *Node {
+	_, name, _ := strings.Cut(key, "/")
+	return b.node("guest", key, name)
+}
+
 func (b *builder) addContainers() {
 	for _, c := range b.containers {
-		n := b.node("container", c.Runtime+"/"+c.Name, c.Name)
+		n := b.container(c)
 		n.State = c.State
 		n.Attributes = map[string]string{"image": c.Image}
 		if c.Health != "" {
@@ -199,7 +215,7 @@ func (b *builder) addContainers() {
 			n.Parent = b.node("project", c.Project, c.Project).ID
 		}
 		for _, p := range c.Ports {
-			n.Listens = append(n.Listens, b.published(p, c.Runtime))
+			n.Listens = append(n.Listens, b.published(p, c))
 		}
 	}
 }
@@ -213,7 +229,10 @@ func (b *builder) owner(pid int, evenIdle bool) *Node {
 		return nil
 	}
 	if c, ok := b.containers[p.ContainerID]; ok {
-		return b.node("container", c.Runtime+"/"+c.Name, c.Name)
+		return b.container(c)
+	}
+	if p.Guest != "" {
+		return b.guest(p.Guest)
 	}
 	if p.Unit != "" {
 		return b.unit(p.Unit)
@@ -390,7 +409,7 @@ func (b *builder) ref(r fact.Ref) *Node {
 		return b.owner(pid, true)
 	case fact.RefContainer:
 		if c, ok := b.containers[r.ID]; ok {
-			return b.node("container", c.Runtime+"/"+c.Name, c.Name)
+			return b.container(c)
 		}
 		// No collector described this container, but one of its processes is known.
 		for _, pid := range slices.Sorted(maps.Keys(b.processes)) {
@@ -533,7 +552,7 @@ func (b *builder) addDeployments() {
 		if c.Project == "" {
 			continue
 		}
-		mine := of[b.node("container", c.Runtime+"/"+c.Name, c.Name).ID]
+		mine := of[b.container(c).ID]
 		if before, seen := shared[c.Project]; !seen {
 			shared[c.Project] = maps.Clone(mine)
 		} else {

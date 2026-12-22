@@ -92,14 +92,11 @@ func newIndex(sources []Source) index {
 	slices.SortFunc(all, func(a, b entry) int { return cmp.Compare(a.key, b.key) })
 
 	var sockets []fact.Listener
-	mainPID := map[int]string{}
+	var containers []fact.Container
 	for _, e := range all {
 		switch f := e.fact.(type) {
 		case fact.Container:
-			x.containers[f.ID] = f
-			if f.PID != 0 {
-				mainPID[f.PID] = f.ID
-			}
+			containers = append(containers, f)
 		case fact.Process:
 			x.processes[f.PID] = f
 		case fact.Unit:
@@ -129,6 +126,13 @@ func newIndex(sources []Source) index {
 		case fact.Deployment:
 			x.deployments = append(x.deployments, f)
 		}
+	}
+	mainPID := fact.MainPIDs(x.processes, containers)
+	for _, c := range containers {
+		if c.User != "" && mainPID[c.PID] != c.ID {
+			c.PID = 0 // not believed
+		}
+		x.containers[c.ID] = c
 	}
 	x.assignContainers(mainPID)
 	x.assignNamespaces(sockets)

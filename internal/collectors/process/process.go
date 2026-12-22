@@ -97,7 +97,9 @@ func parse(data []byte, hasCgroup bool) (facts []fact.Fact, bad int) {
 		p.User = fields[2]
 		p.Name = strings.TrimSuffix(strings.Join(fields[name:], " "), " <defunct>")
 		if hasCgroup {
-			p.Unit, p.ContainerID = collector.CgroupOwner(fields[3])
+			if p.Guest = collector.CgroupGuest(fields[3]); p.Guest == "" {
+				p.Unit, p.ContainerID = collector.CgroupOwner(fields[3])
+			}
 		}
 		facts = append(facts, p)
 	}

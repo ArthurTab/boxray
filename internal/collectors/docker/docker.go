@@ -20,6 +20,16 @@ func (Collector) Info() collector.Info {
 }
 
 func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Result, error) {
+	rootless, err := collector.RootlessContainers(ctx, in.Host, "docker")
+	if err != nil {
+		return rootless, err
+	}
+	res, err := system(ctx, in)
+	return res.Merge(err, rootless)
+}
+
+// system lists the containers of the daemon that runs as root.
+func system(ctx context.Context, in collector.Input) (collector.Result, error) {
 	var res collector.Result
 	// The package podman-docker provides a docker that is Podman, and makes its
 	// socket that of Podman: asking would start it.

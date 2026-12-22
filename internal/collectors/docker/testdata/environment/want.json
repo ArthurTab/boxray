@@ -5,6 +5,7 @@
       "Container": {
         "ID": "2121212121212121212121212121212121212121212121212121212121212121",
         "Name": "app1-prod-core-1",
+        "User": "",
         "Image": "alpine",
         "Runtime": "docker",
         "State": "running",
@@ -62,6 +63,7 @@
       "Container": {
         "ID": "2424242424242424242424242424242424242424242424242424242424242424",
         "Name": "app1-prod-postgres-1",
+        "User": "",
         "Image": "postgres:17-alpine",
         "Runtime": "docker",
         "State": "running",
@@ -89,6 +91,7 @@
       "Container": {
         "ID": "2626262626262626262626262626262626262626262626262626262626262626",
         "Name": "monitoring-grafana-1",
+        "User": "",
         "Image": "grafana/grafana:11.0.0",
         "Runtime": "docker",
         "State": "running",

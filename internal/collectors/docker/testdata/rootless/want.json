@@ -1,0 +1,69 @@
+{
+  "status": "partial",
+  "facts": [
+    {
+      "Container": {
+        "ID": "alice/0101010101010101010101010101010101010101010101010101010101010101",
+        "Name": "shop-web-1",
+        "User": "alice",
+        "Image": "ghcr.io/acme/web:1.4",
+        "Runtime": "docker",
+        "State": "running",
+        "PID": 300,
+        "Project": "alice/shop",
+        "Service": "web",
+        "Ports": [
+          {
+            "HostIP": "0.0.0.0",
+            "HostPort": 3000,
+            "ContainerPort": 3000,
+            "Protocol": "tcp"
+          }
+        ],
+        "Networks": [
+          {
+            "Name": "alice/shop_default",
+            "IP": "",
+            "Aliases": [
+              "shop-web-1",
+              "web"
+            ]
+          }
+        ],
+        "HostNet": false,
+        "NetOf": "",
+        "Exposed": [
+          3000
+        ],
+        "Health": "healthy",
+        "Restarts": 2,
+        "Volumes": [
+          "shop_data"
+        ],
+        "Labels": null
+      }
+    },
+    {
+      "Dependency": {
+        "From": {
+          "Kind": "container",
+          "ID": "alice/0101010101010101010101010101010101010101010101010101010101010101"
+        },
+        "To": {
+          "Host": "db",
+          "Port": 5432,
+          "Vantage": "alice/0101010101010101010101010101010101010101010101010101010101010101"
+        },
+        "Protocol": "postgres",
+        "Via": "DATABASE_URL"
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "parse_error",
+      "Message": "some containers that users run without root could not be read"
+    }
+  ]
+}

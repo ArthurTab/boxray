@@ -5,6 +5,7 @@
       "Container": {
         "ID": "1111111111111111111111111111111111111111111111111111111111111111",
         "Name": "web",
+        "User": "",
         "Image": "docker.io/library/caddy:2",
         "Runtime": "podman",
         "State": "created",
@@ -47,6 +48,7 @@
       "Container": {
         "ID": "1313131313131313131313131313131313131313131313131313131313131313",
         "Name": "db",
+        "User": "",
         "Image": "docker.io/library/postgres:17-alpine",
         "Runtime": "podman",
         "State": "running",
@@ -93,6 +95,7 @@
       "Container": {
         "ID": "1414141414141414141414141414141414141414141414141414141414141414",
         "Name": "stopped",
+        "User": "",
         "Image": "docker.io/library/caddy:2",
         "Runtime": "podman",
         "State": "created",

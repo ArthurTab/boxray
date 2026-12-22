@@ -1,0 +1,68 @@
+{
+ "State": {
+  "Running": true,
+  "Paused": false,
+  "Restarting": false,
+  "Dead": false,
+  "Pid": 300,
+  "ExitCode": 0,
+  "Health": {
+   "Status": "healthy",
+   "FailingStreak": 0,
+   "Log": [
+    {
+     "Output": "BOXRAY_TEST_SECRET"
+    }
+   ]
+  }
+ },
+ "ID": "0101010101010101010101010101010101010101010101010101010101010101",
+ "Config": {
+  "Hostname": "web",
+  "Env": [
+   "TOKEN=BOXRAY_TEST_SECRET",
+   "DATABASE_URL=postgres://app:BOXRAY_TEST_SECRET@db:5432/app"
+  ],
+  "Image": "ghcr.io/acme/web:1.4",
+  "ExposedPorts": {
+   "3000/tcp": {}
+  },
+  "Labels": {
+   "com.docker.compose.project": "shop",
+   "com.docker.compose.service": "web",
+   "secret": "BOXRAY_TEST_SECRET"
+  }
+ },
+ "NetworkSettings": {
+  "Networks": {
+   "shop_default": {
+    "IPAddress": "172.18.0.3",
+    "Aliases": [
+     "web"
+    ],
+    "DNSNames": [
+     "shop-web-1",
+     "web"
+    ]
+   }
+  },
+  "Ports": {
+   "3000/tcp": [
+    {
+     "HostIp": "0.0.0.0",
+     "HostPort": "3000"
+    }
+   ]
+  }
+ },
+ "Name": "/shop-web-1",
+ "RestartCount": 2,
+ "MountPoints": {
+  "/data": {
+   "Source": "",
+   "Destination": "/data",
+   "Type": "volume",
+   "Name": "shop_data"
+  }
+ }
+}

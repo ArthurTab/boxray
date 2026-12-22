@@ -176,17 +176,17 @@ func readLabels(ctx context.Context, in collector.Input, p *collector.Proxy, sev
 	}
 
 	var containers []fact.Container
-	runtime := ""
+	runtime, user := "", ""
 	for _, f := range in.Known {
 		if c, ok := f.(fact.Container); ok && c.PID != 0 {
 			containers = append(containers, c)
 			if c.ID == p.Instance.Ref.ID {
-				runtime = c.Runtime
+				runtime, user = c.Runtime, c.User
 			}
 		}
 	}
 	containers = slices.DeleteFunc(containers, func(c fact.Container) bool {
-		return runtime != "" && c.Runtime != runtime || strings.EqualFold(c.Labels["traefik.enable"], "false")
+		return runtime != "" && c.Runtime != runtime || c.User != user || strings.EqualFold(c.Labels["traefik.enable"], "false")
 	})
 	return finish(addLabels(p, containers, &fromFiles))
 }

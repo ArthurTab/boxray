@@ -35,3 +35,23 @@ func TestCgroupOwner(t *testing.T) {
 		}
 	}
 }
+
+func TestCgroupGuest(t *testing.T) {
+	id := strings.Repeat("1a", 32)
+	for cgroup, want := range map[string]string{
+		"0::/lxc.payload.web/system.slice/nginx.service":                       "container/web",
+		"0::/lxc/101/ns/system.slice/nginx.service":                            "container/101",
+		"0::/lxc/101/ns/docker/" + id:                                          "container/101",
+		`0::/machine.slice/machine-qemu\x2d3\x2dweb\x2d01.scope/libvirt/vcpu0`: "vm/web-01",
+		"0::/qemu.slice/100.scope":                                             "vm/100",
+		"12:pids:/lxc.payload.web,1:name=systemd:/lxc.payload.web/x.service":   "container/web",
+		"0::/lxc.monitor.web":                                                  "",
+		"0::/system.slice/nginx.service":                                       "",
+		"0::/system.slice/docker-" + id + ".scope/lxc/101":                     "",
+		"0::/user.slice/user-1000.slice/user@1000.service/lxc.payload.forged":  "",
+	} {
+		if got := CgroupGuest(cgroup); got != want {
+			t.Errorf("%s: got %q, want %q", cgroup, got, want)
+		}
+	}
+}

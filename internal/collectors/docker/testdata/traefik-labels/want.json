@@ -5,6 +5,7 @@
       "Container": {
         "ID": "1111111111111111111111111111111111111111111111111111111111111111",
         "Name": "traefik",
+        "User": "",
         "Image": "traefik:v3.6",
         "Runtime": "docker",
         "State": "running",
@@ -50,6 +51,7 @@
       "Container": {
         "ID": "1414141414141414141414141414141414141414141414141414141414141414",
         "Name": "whoami",
+        "User": "",
         "Image": "traefik/whoami",
         "Runtime": "docker",
         "State": "running",
@@ -94,6 +96,7 @@
       "Container": {
         "ID": "1818181818181818181818181818181818181818181818181818181818181818",
         "Name": "multi",
+        "User": "",
         "Image": "traefik/whoami",
         "Runtime": "docker",
         "State": "running",
@@ -133,6 +136,7 @@
       "Container": {
         "ID": "1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a",
         "Name": "off",
+        "User": "",
         "Image": "traefik/whoami",
         "Runtime": "docker",
         "State": "running",

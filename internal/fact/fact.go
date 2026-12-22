@@ -38,6 +38,7 @@ type Process struct {
 	Name        string // program name only, never the arguments
 	Unit        string // systemd unit owning the cgroup, if any
 	ContainerID string // container owning the cgroup, if any
+	Guest       string // virtual machine or system container, as "vm/100" or "container/web"
 }
 
 type Listener struct {
@@ -71,8 +72,9 @@ type Unit struct {
 }
 
 type Container struct {
-	ID       string
+	ID       string // for a rootless one, after the name of its user and "/"
 	Name     string
+	User     string // that runs it without root, or ""
 	Image    string
 	Runtime  string // "docker" or "podman"
 	State    string

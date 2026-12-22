@@ -135,6 +135,7 @@
             "process",
             "domain",
             "job",
+            "guest",
             "external"
           ]
         },

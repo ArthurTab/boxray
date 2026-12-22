@@ -80,7 +80,7 @@ Without administrator rights the scan works, but misses parts of the machine and
 
 | | |
 |---|---|
-| **Containers** | Docker, Podman |
+| **Containers** | Docker, Podman, also without root; their health, restarts and volumes |
 | **Services** | systemd services, sockets and timers |
 | **Proxies** | Caddy, nginx, Traefik, Apache, HAProxy |
 | **Databases** | PostgreSQL, MySQL, MariaDB, Redis, MongoDB, RabbitMQ, Elasticsearch, MinIO and others |
@@ -105,7 +105,7 @@ The details are in [the security notes](.agents/docs/security.md).
 - One machine at a time, and Linux only for the machine that is scanned.
 - UFW is the only firewall that boxray reads, from its files and with `--sudo`. What a router or a hosting provider lets through is not known.
 - Traefik files that are templates, and routes that it gets from another program, are only known when its API is enabled.
-- Containers of a rootless Docker or Podman are not listed.
+- Containers that users run without root are found while their user has a session, with `--sudo` for other users than yours. Podman does not say which ports those publish.
 
 ## Docs
 

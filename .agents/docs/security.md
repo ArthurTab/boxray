@@ -48,6 +48,8 @@ A container name, label, unit description or config file may be written by an at
 - Archives are read in memory and never extracted, and the names of their entries are ignored.
 - Strip control characters before printing target-supplied text to a terminal.
 
+- What a user writes about their own containers can be a lie. The name of the user goes before each identifier, so that nothing is mistaken for a container of root, and a PID is only believed if its parent process belongs to that user: see `fact.MainPIDs`.
+
 ## Privileges
 
 - Elevation is opt-in and applied per command, only where `Privileged` is set.

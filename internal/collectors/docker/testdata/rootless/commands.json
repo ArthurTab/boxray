@@ -1,0 +1,34 @@
+[
+  {
+    "args": [
+      "readlink",
+      "-f",
+      "/var/run/docker.sock"
+    ],
+    "stdout": "/run/docker.sock\n"
+  },
+  {
+    "args": [
+      "systemctl",
+      "show",
+      "--no-pager",
+      "-p",
+      "Id,ActiveState",
+      "--",
+      "docker.service",
+      "docker.socket"
+    ],
+    "stdout": "Id=docker.service\nActiveState=active\n\nId=docker.socket\nActiveState=active\n"
+  },
+  {
+    "args": [
+      "docker",
+      "--host",
+      "unix:///var/run/docker.sock",
+      "ps",
+      "-aq",
+      "--no-trunc"
+    ],
+    "error": "not_exist"
+  }
+]

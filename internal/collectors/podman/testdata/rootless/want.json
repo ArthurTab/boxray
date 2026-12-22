@@ -1,0 +1,61 @@
+{
+  "status": "partial",
+  "facts": [
+    {
+      "Container": {
+        "ID": "alice/0101010101010101010101010101010101010101010101010101010101010101",
+        "Name": "notes",
+        "User": "alice",
+        "Image": "docker.io/library/postgres:17",
+        "Runtime": "podman",
+        "State": "running",
+        "PID": 400,
+        "Project": "",
+        "Service": "",
+        "Ports": null,
+        "Networks": null,
+        "HostNet": false,
+        "NetOf": "",
+        "Exposed": null,
+        "Health": "",
+        "Restarts": 0,
+        "Volumes": null,
+        "Labels": null
+      }
+    },
+    {
+      "Container": {
+        "ID": "alice/0202020202020202020202020202020202020202020202020202020202020202",
+        "Name": "old",
+        "User": "alice",
+        "Image": "docker.io/library/nginx:1",
+        "Runtime": "podman",
+        "State": "exited",
+        "PID": 0,
+        "Project": "",
+        "Service": "",
+        "Ports": null,
+        "Networks": null,
+        "HostNet": false,
+        "NetOf": "",
+        "Exposed": null,
+        "Health": "",
+        "Restarts": 0,
+        "Volumes": null,
+        "Labels": null
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "parse_error",
+      "Message": "some containers that users run without root could not be read"
+    },
+    {
+      "Level": "info",
+      "Code": "unresolved_value",
+      "Message": "the ports and networks of 2 containers that users run without root are not known"
+    }
+  ]
+}

@@ -21,27 +21,26 @@ type Instance struct {
 // their parent.
 func Instances(in Input, names ...string) []Instance {
 	processes := map[int]fact.Process{}
+	var list []fact.Container
 	containers := map[string]fact.Container{}
-	mainPID := map[int]string{}
 	for _, f := range in.Known {
 		switch f := f.(type) {
 		case fact.Process:
 			processes[f.PID] = f
 		case fact.Container:
 			containers[f.ID] = f
-			if f.PID != 0 {
-				mainPID[f.PID] = f.ID
-			}
+			list = append(list, f)
 		}
 	}
 
-	fact.AssignContainers(processes, mainPID)
+	fact.AssignContainers(processes, fact.MainPIDs(processes, list))
 
 	var found []fact.Process
 	for _, p := range processes {
 		parent, ok := processes[p.PPID]
 		worker := ok && parent.Name == p.Name
-		if slices.Contains(names, p.Name) && !worker {
+		// The files of a virtual machine or system container are not those of this one.
+		if slices.Contains(names, p.Name) && !worker && p.Guest == "" {
 			found = append(found, p)
 		}
 	}
@@ -56,6 +55,9 @@ func Instances(in Input, names ...string) []Instance {
 			// files fails, which is better than reading those of the machine.
 			c := containers[p.ContainerID]
 			i.Ref = fact.Ref{Kind: fact.RefContainer, ID: p.ContainerID}
+			if c.User != "" {
+				c.Runtime = "" // the daemon of root does not know it
+			}
 			i.FS = in.Host.ContainerFS(c.Runtime, p.ContainerID)
 			if !c.HostNet {
 				i.Vantage = p.ContainerID

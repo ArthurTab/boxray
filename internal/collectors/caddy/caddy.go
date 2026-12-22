@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io/fs"
 	"path"
-	"strings"
 
 	"github.com/ArthurTab/boxray/internal/collector"
 	"github.com/ArthurTab/boxray/internal/fact"
@@ -79,15 +78,13 @@ func home(ctx context.Context, in collector.Input, inst collector.Instance) (str
 			return "", fmt.Errorf("several instances share one saved configuration: %w", fs.ErrNotExist)
 		}
 	}
-	data, err := in.Host.ReadFile(ctx, "/etc/passwd")
+	accounts, err := collector.Users(ctx, in.Host)
 	if err != nil {
 		return "", err
 	}
-	for line := range strings.Lines(string(data)) {
-		// name:password:uid:gid:comment:home:shell
-		f := strings.Split(strings.TrimSpace(line), ":")
-		if len(f) == 7 && (f[0] == name || f[2] == name) && path.IsAbs(f[5]) {
-			return f[5], nil
+	for _, u := range accounts {
+		if u.Name == name || u.UID == name {
+			return u.Home, nil
 		}
 	}
 	return "", fmt.Errorf("unknown user: %w", fs.ErrNotExist)
