@@ -9,6 +9,7 @@ import (
 	"github.com/ArthurTab/boxray/internal/collectors/cloudflared"
 	"github.com/ArthurTab/boxray/internal/collectors/coolify"
 	"github.com/ArthurTab/boxray/internal/collectors/cron"
+	"github.com/ArthurTab/boxray/internal/collectors/crowdsec"
 	"github.com/ArthurTab/boxray/internal/collectors/datastore"
 	"github.com/ArthurTab/boxray/internal/collectors/docker"
 	"github.com/ArthurTab/boxray/internal/collectors/envoy"
@@ -62,5 +63,6 @@ func All() []collector.Collector {
 		backup.New(),
 		manager.New(),
 		fail2ban.New(),
+		crowdsec.New(),
 	}
 }

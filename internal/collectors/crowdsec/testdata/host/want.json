@@ -1,0 +1,20 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Detail": {
+        "At": {
+          "Kind": "unit",
+          "ID": "crowdsec.service"
+        },
+        "Name": "collections",
+        "Values": [
+          "linux",
+          "nginx",
+          "sshd"
+        ]
+      }
+    }
+  ],
+  "diagnostics": null
+}
