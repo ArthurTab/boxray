@@ -1,0 +1,11 @@
+{
+  "status": "ok",
+  "facts": null,
+  "diagnostics": [
+    {
+      "Level": "info",
+      "Code": "unresolved_value",
+      "Message": "an OpenVPN runs in a container, whose networks are not looked at"
+    }
+  ]
+}

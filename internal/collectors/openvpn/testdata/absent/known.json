@@ -1,0 +1,9 @@
+[
+  {
+    "HostAddress": {
+      "IP": "192.0.2.10",
+      "Interface": "eth0",
+      "Network": "192.0.2.0/24"
+    }
+  }
+]

@@ -1,0 +1,21 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "VPN": {
+        "Tool": "openvpn",
+        "Interface": "tun0",
+        "Exempt": true,
+        "By": {
+          "Kind": "unit",
+          "ID": "openvpn@server.service"
+        },
+        "Peers": "",
+        "Networks": [
+          "10.8.0.0/24"
+        ]
+      }
+    }
+  ],
+  "diagnostics": null
+}

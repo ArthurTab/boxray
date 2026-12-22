@@ -1,0 +1,39 @@
+[
+  {
+    "HostAddress": {
+      "IP": "192.0.2.10",
+      "Interface": "eth0",
+      "Network": "192.0.2.0/24"
+    }
+  },
+  {
+    "HostAddress": {
+      "IP": "10.8.0.1",
+      "Interface": "tun0"
+    }
+  },
+  {
+    "HostAddress": {
+      "IP": "10.9.0.1",
+      "Interface": "tun1"
+    }
+  },
+  {
+    "Process": {
+      "PID": 10,
+      "PPID": 1,
+      "Name": "openvpn",
+      "User": "nobody",
+      "Unit": "openvpn-server@server.service"
+    }
+  },
+  {
+    "Process": {
+      "PID": 11,
+      "PPID": 1,
+      "Name": "openvpn",
+      "User": "nobody",
+      "Unit": ""
+    }
+  }
+]

@@ -1,0 +1,28 @@
+[
+  {
+    "HostAddress": {
+      "IP": "192.0.2.10",
+      "Interface": "eth0",
+      "Network": "192.0.2.0/24"
+    }
+  },
+  {
+    "Container": {
+      "ID": "0101010101010101010101010101010101010101010101010101010101010101",
+      "Runtime": "docker",
+      "Name": "vpn",
+      "Image": "example/openvpn",
+      "State": "running",
+      "MainPID": 10
+    }
+  },
+  {
+    "Process": {
+      "PID": 10,
+      "PPID": 1,
+      "Name": "openvpn",
+      "User": "root",
+      "ContainerID": "0101010101010101010101010101010101010101010101010101010101010101"
+    }
+  }
+]

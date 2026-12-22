@@ -1,0 +1,26 @@
+{
+  "status": "partial",
+  "facts": null,
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "unresolved_value",
+      "Message": "the configuration of an OpenVPN could not be read"
+    },
+    {
+      "Level": "info",
+      "Code": "unresolved_value",
+      "Message": "where the configuration of an OpenVPN is cannot be known"
+    },
+    {
+      "Level": "info",
+      "Code": "unresolved_value",
+      "Message": "the interface of an OpenVPN is not known"
+    },
+    {
+      "Level": "info",
+      "Code": "unresolved_value",
+      "Message": "the interface of an OpenVPN is not known"
+    }
+  ]
+}

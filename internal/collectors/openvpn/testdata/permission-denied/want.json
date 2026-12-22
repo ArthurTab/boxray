@@ -1,0 +1,24 @@
+{
+  "status": "partial",
+  "facts": [
+    {
+      "VPN": {
+        "Tool": "openvpn",
+        "Interface": "tun0",
+        "Exempt": false,
+        "By": {
+          "Kind": "unit",
+          "ID": "openvpn-server@server.service"
+        },
+        "Peers": ""
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "permission_denied",
+      "Message": "the configuration of an OpenVPN is not readable"
+    }
+  ]
+}

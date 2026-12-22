@@ -25,6 +25,7 @@ import (
 	"github.com/ArthurTab/boxray/internal/collectors/nftables"
 	"github.com/ArthurTab/boxray/internal/collectors/nginx"
 	"github.com/ArthurTab/boxray/internal/collectors/ngrok"
+	"github.com/ArthurTab/boxray/internal/collectors/openvpn"
 	"github.com/ArthurTab/boxray/internal/collectors/phpfpm"
 	"github.com/ArthurTab/boxray/internal/collectors/platform"
 	"github.com/ArthurTab/boxray/internal/collectors/podman"
@@ -73,6 +74,7 @@ func All() []collector.Collector {
 		fail2ban.New(),
 		crowdsec.New(),
 		wireguard.New(),
+		openvpn.New(),
 		sshd.New(),
 		share.New(),
 		certificate.New(),

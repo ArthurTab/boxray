@@ -1,0 +1,34 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "VPN": {
+        "Tool": "openvpn",
+        "Interface": "tun1",
+        "Exempt": false,
+        "By": {
+          "Kind": "unit",
+          "ID": "openvpn-server@server.service"
+        },
+        "Peers": "",
+        "Networks": [
+          "10.8.0.0/24",
+          "fd42:42:42:42::/112"
+        ]
+      }
+    },
+    {
+      "VPN": {
+        "Tool": "openvpn",
+        "Interface": "tun-office",
+        "Exempt": false,
+        "By": {
+          "Kind": "unit",
+          "ID": "openvpn-client@office.service"
+        },
+        "Peers": ""
+      }
+    }
+  ],
+  "diagnostics": null
+}
