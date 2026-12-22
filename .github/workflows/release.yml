@@ -1,0 +1,38 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # Go reads the version from the tag
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      # Outside the repository, where new files would make the version "+dirty".
+      # website/public/install.sh relies on these names.
+      - name: Build
+        env:
+          CGO_ENABLED: 0
+        run: |
+          out="$RUNNER_TEMP/dist"
+          for os in linux darwin; do
+            for arch in amd64 arm64; do
+              GOOS=$os GOARCH=$arch go build -trimpath -o "$out/boxray_${os}_$arch" ./cmd/boxray
+            done
+          done
+          cd "$out"
+          sha256sum boxray_* > checksums.txt
+          test "v$(./boxray_linux_amd64 version)" = "$GITHUB_REF_NAME"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP"/dist/* --verify-tag --generate-notes
