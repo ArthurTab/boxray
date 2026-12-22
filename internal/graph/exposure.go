@@ -243,11 +243,6 @@ func (b *builder) addReach() {
 			merge(found, h, who)
 		}
 	}
-	for h, who := range empty {
-		if _, ok := found[h]; !ok {
-			found[h] = who
-		}
-	}
 
 	var patterns []string
 	for h := range found {
@@ -265,7 +260,9 @@ func (b *builder) addReach() {
 		}
 		who, ok := found[n.Name]
 		if !ok {
-			continue
+			if who, ok = empty[n.Name]; !ok {
+				continue
+			}
 		}
 		// A wildcard answers to the name too, maybe elsewhere.
 		for rest, more := n.Name, true; more; {
@@ -360,45 +357,47 @@ func (b *builder) sources(from []string) (names []string, ok bool) {
 		return nil, false
 	}
 	for _, s := range from {
-		name, ok := b.source(s)
+		some, ok := b.source(s)
 		if !ok {
 			return nil, false
 		}
-		if name != "" {
-			names = append(names, name)
-		}
+		names = append(names, some...)
 	}
 	return union(names, nil), true
 }
 
-// source is sources for one of them. The machine itself is "".
-func (b *builder) source(s string) (name string, ok bool) {
+// source is sources for one of them. The machine itself is not named.
+func (b *builder) source(s string) (names []string, ok bool) {
 	p, err := netip.ParsePrefix(s)
 	if err != nil {
 		a, err := netip.ParseAddr(s)
 		if err != nil {
-			return "", false
+			return nil, false
 		}
 		p = netip.PrefixFrom(a.WithZone(""), a.BitLen())
 	}
 	p = p.Masked()
 	switch {
 	case p.Addr().IsLoopback() && p.Bits() >= 8:
-		return "", true
-	case p.Bits() < 8: // a good part of the Internet
-		return "", false
+		return nil, true
+	case p.Bits() < 8 && p.String() != "fc00::/7": // a good part of the Internet
+		return nil, false
 	}
 	for _, iface := range slices.Sorted(maps.Keys(b.vpns)) {
 		for _, n := range b.networks[iface] {
 			if n.Bits() <= p.Bits() && n.Contains(p.Addr()) {
-				return iface, true
+				return []string{iface}, true
+			}
+			// Such as all private addresses: the VPN is one of the ways in.
+			if p.Contains(n.Addr()) && !slices.Contains(names, iface) {
+				names = append(names, iface)
 			}
 		}
 	}
 	if p.IsSingleIP() {
-		return p.Addr().String(), true
+		return append(names, p.Addr().String()), true
 	}
-	return p.String(), true
+	return append(names, p.String()), true
 }
 
 // accepted returns the only ones that the firewall lets reach a socket, or nil when
@@ -414,13 +413,11 @@ func (b *builder) accepted(l listener) (names []string) {
 			applies, always := matches(r, l)
 			certain = applies && always
 			if applies && (r.Action == "allow" || r.Action == "limit") {
-				name, ok := b.ruleSource(r)
+				some, ok := b.ruleSource(r)
 				if !ok {
 					return nil
 				}
-				if name != "" {
-					names = append(names, name)
-				}
+				names = append(names, some...)
 			}
 			if certain {
 				break
@@ -443,22 +440,22 @@ func (b *builder) accepted(l listener) (names []string) {
 
 // ruleSource names those that a rule accepts. An interface that is not that of a VPN
 // can be the one of the Internet.
-func (b *builder) ruleSource(r fact.FirewallRule) (name string, ok bool) {
+func (b *builder) ruleSource(r fact.FirewallRule) (names []string, ok bool) {
 	if _, vpn := b.vpns[r.Interface]; vpn {
-		return r.Interface, true
+		return []string{r.Interface}, true
 	}
 	if r.Interface == "lo" {
-		return "", true
+		return nil, true
 	}
 	if r.From != "" {
 		return b.source(r.From)
 	}
 	if to, err := netip.ParseAddr(r.To); err == nil {
 		if iface, reach := b.reach(to.Unmap(), ""); reach == reachVPN {
-			return iface, true
+			return []string{iface}, true
 		}
 	}
-	return "", false
+	return nil, false
 }
 
 // targets returns what a route leads to: nodes, or addresses without a known owner.

@@ -82,7 +82,7 @@ What boxray cannot see can still lead there: a proxy on another machine of the V
 - a port that the firewall limits: the interface or the source of each rule that accepts. Rules that refuse are ignored, as the list may be too long, never too short
 - a domain: the same for the addresses where it is served, or else `From` of its routes, the rules of the proxy
 
-A source inside the network of a VPN gets the name of its interface. Nothing is said when a rule accepts anyone, an interface that is not a VPN, or a very large network, nor beyond 16 sources: that is a CDN rather than a few machines. The doubts of `reach` count too.
+A source inside the network of a VPN gets the name of its interface, and one around it, such as `10.0.0.0/8`, comes with it. Nothing is said when a rule accepts anyone, an interface that is not a VPN, or a very large network, nor beyond 16 sources: that is a CDN rather than a few machines. The doubts of `reach` count too.
 
 A VPN that ends elsewhere, such as on a router, is not known. Its addresses are listed like any others.
 
