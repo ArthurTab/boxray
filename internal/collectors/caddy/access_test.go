@@ -45,6 +45,31 @@ func TestAccess(t *testing.T) {
 		})
 	}
 
+	server := func(before, routes string) string {
+		p := &collector.Proxy{}
+		if err := parse([]byte(`{"apps":{"http":{"servers":{"s":{`+before+`"routes":[`+routes+`]}}}}}`), p); err != nil {
+			t.Fatal(err)
+		}
+		if r := p.Routes()[0]; r.From != nil {
+			return strings.Join(r.From, " ")
+		}
+		return anyone
+	}
+	host := `{"terminal":true,"match":[{"host":["a.example.com"],` + only + `}],"handle":[` + proxy + `]}`
+	fromHeader := strings.ReplaceAll(host, "remote_ip", "client_ip")
+	for _, tt := range []struct{ name, before, routes, want string }{
+		{"falls to nothing else", "", host + "," + site, "10.8.0.0/24"},
+		{"falls to all", "", strings.ReplaceAll(host, "true", "false") + "," + site, anyone},
+		{"address from a header", "", fromHeader, "10.8.0.0/24"},
+		{"from proxies", `"trusted_proxies":{"source":"static","ranges":["192.0.2.0/24"]},`, fromHeader, "10.8.0.0/24"},
+		{"from anyone", `"trusted_proxies":{"source":"static","ranges":["0.0.0.0/0"]},`, fromHeader, anyone},
+		{"from a list elsewhere", `"trusted_proxies":{"source":"cloud"},`, fromHeader, anyone},
+	} {
+		if got := server(tt.before, tt.routes); got != tt.want {
+			t.Errorf("%s: got %q, want %q", tt.name, got, tt.want)
+		}
+	}
+
 	wildcard := `[{"match":[{"host":["*.example.com"]}],"handle":[{"handler":"subroute","routes":[
 		{"match":[{"host":["a.example.com"]}],"handle":[{"handler":"subroute","routes":[` + others + site + `]}]},
 		{"match":[{"host":["b.example.com"]}],"handle":[` + proxy + `]},` + refused + `]}]}]`

@@ -12,9 +12,10 @@ import (
 )
 
 type route struct {
-	Group  string    `json:"group"`
-	Match  []matcher `json:"match"`
-	Handle []handler `json:"handle"`
+	Group    string    `json:"group"`
+	Terminal bool      `json:"terminal"`
+	Match    []matcher `json:"match"`
+	Handle   []handler `json:"handle"`
 }
 
 type handler struct {
@@ -39,9 +40,10 @@ func parse(data []byte, p *collector.Proxy) error {
 		Apps struct {
 			HTTP struct {
 				Servers map[string]struct {
-					Listen []string `json:"listen"`
-					Routes []route  `json:"routes"`
-					Errors struct {
+					Listen         []string        `json:"listen"`
+					Routes         []route         `json:"routes"`
+					TrustedProxies json.RawMessage `json:"trusted_proxies"`
+					Errors         struct {
 						Routes []route `json:"routes"`
 					} `json:"errors"`
 				} `json:"servers"`
@@ -54,7 +56,7 @@ func parse(data []byte, p *collector.Proxy) error {
 	for _, name := range slices.Sorted(maps.Keys(doc.Apps.HTTP.Servers)) {
 		server := doc.Apps.HTTP.Servers[name]
 		before := len(c.Routes())
-		c.audience = audience{gets: map[string][]string{}}
+		c.audience = audience{gets: map[string][]string{}, falls: map[string]bool{}, forged: !believed(p, server.TrustedProxies)}
 		c.walk(server.Routes, nil, "", nil)
 		// Those who are allowed in get error pages too, but this gives them nothing new.
 		var from []string
@@ -95,13 +97,24 @@ func (c *config) walk(routes []route, hosts []string, path string, from []string
 		if slices.ContainsFunc(r.Match, func(m matcher) bool { return m.wrong }) {
 			c.wrong = true
 		}
-		hosts, path := hosts, path
+		for i, m := range r.Match {
+			if m.header && c.forged {
+				r.Match[i].from, r.Match[i].except = nil, nil
+			}
+		}
+		parent, hosts, path := hosts, hosts, path
 		own := false // has hosts of its own
 		if len(r.Match) > 0 {
 			hosts, own = c.hosts(r, hosts)
 		}
 		if len(r.Match) == 1 && len(r.Match[0].Path) == 1 {
 			path = r.Match[0].Path[0]
+		}
+
+		if len(parent) == 0 && own && !r.Terminal {
+			for _, h := range hosts {
+				c.falls[h] = true
+			}
 		}
 
 		before := len(c.Routes())

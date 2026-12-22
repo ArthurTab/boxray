@@ -15,6 +15,7 @@ type matcher struct {
 	Host, Path []string
 	from       []string // the only ones that it accepts, as in fact.Route.From
 	except     []string // it accepts all but these, and has no other condition
+	header     bool     // the address may come from a header
 	wrong      bool     // a value has another type than expected
 }
 
@@ -30,15 +31,20 @@ func (m *matcher) UnmarshalJSON(data []byte) error {
 			into = &m.Host
 		case "path":
 			into = &m.Path
-		case "remote_ip", "client_ip":
+		case "remote_ip":
 			m.from = ranges(value)
+			continue
+		case "client_ip":
+			if conditions["remote_ip"] == nil {
+				m.from, m.header = ranges(value), true
+			}
 			continue
 		case "not":
 			var not []map[string]json.RawMessage
 			if json.Unmarshal(value, &not) == nil && len(conditions) == 1 && len(not) == 1 && len(not[0]) == 1 {
 				for name, value := range not[0] {
 					if name == "remote_ip" || name == "client_ip" {
-						m.except = ranges(value)
+						m.except, m.header = ranges(value), name == "client_ip"
 					}
 				}
 			}
@@ -49,6 +55,21 @@ func (m *matcher) UnmarshalJSON(data []byte) error {
 		m.wrong = json.Unmarshal(value, into) != nil || m.wrong
 	}
 	return nil
+}
+
+// believed tells whether the address of visitors can be trusted when it comes from a
+// header: only if few machines may send it.
+func believed(p *collector.Proxy, trusted json.RawMessage) bool {
+	if len(trusted) == 0 || string(trusted) == "null" {
+		return true // no header is read
+	}
+	var c struct {
+		Source string   `json:"source"`
+		Ranges []string `json:"ranges"`
+	}
+	// To a container, the runtime can bring anyone with an address that is trusted.
+	return json.Unmarshal(trusted, &c) == nil && c.Source == "static" && collector.FewSources(c.Ranges) &&
+		p.Instance.Ref.Kind != fact.RefContainer
 }
 
 func ranges(data []byte) []string {
@@ -131,7 +152,9 @@ const maxWork = 1 << 20
 type audience struct {
 	gets            map[string][]string // see fact.Route.From
 	work            int
-	refusesWithPage bool // some are refused by an error, for which there can be a page
+	forged          bool            // visitors may choose what matcher.header is about
+	falls           map[string]bool // hosts that can get what is for any host
+	refusesWithPage bool            // some are refused by an error, for which there can be a page
 }
 
 func (a *audience) give(hosts, from []string) {
@@ -162,6 +185,11 @@ func (a *audience) apply(routes []fact.Route) {
 		}
 		from := []string{}
 		for _, h := range hosts {
+			if a.falls[h] || a.refusesWithPage {
+				if gets, ok := a.gets[""]; ok {
+					from = collector.EitherSources(from, gets)
+				}
+			}
 			if gets, ok := a.gets[h]; ok {
 				from = collector.EitherSources(from, gets)
 			}
