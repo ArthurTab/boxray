@@ -15,7 +15,7 @@ Status: steps 1 to 7 of the roadmap are built: skeleton, SSH, correlation, all V
 ```bash
 go build ./cmd/boxray
 go test ./...
-go test ./internal/collectors/caddy -run TestCollect
+go test ./internal/collectors/proxy/caddy -run TestCollect
 go test -race ./...
 golangci-lint run
 cd frontend && pnpm lint && pnpm typecheck && pnpm test:unit && pnpm build # after a change there; commit dist too

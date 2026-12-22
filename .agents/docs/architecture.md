@@ -36,12 +36,25 @@ There are exactly two phases. Within a phase, collectors run concurrently and ca
 | `internal/fact` | Fact types | standard library |
 | `internal/collector` | `Collector` interface, runner, `CgroupOwner`, `Instances`, `CollectProxies`, `InspectContainers`, `Dependencies` and `Decode` helpers | `host`, `fact` |
 | `internal/collector/collectortest` | Runs a collector against its fixtures | `collector`, `fact`, `hosttest` |
-| `internal/collectors/<name>` | One package per technology | `collector`, `host`, `fact` |
+| `internal/collectors/<family>/<name>` | One package per technology | `collector`, `host`, `fact` |
 | `internal/collectors` | The registry: `All()` | every collector |
 | `internal/graph` | Correlation, node identity, types of nodes and edges | `fact` |
 | `internal/report` | JSON types and writer | `graph` |
 
 The JSON types of nodes, edges and diagnostics belong to `graph`; `report` reuses them and defines the rest of the document. `cli` maps the host information and the collector runs into them, so `report` never imports `host` or `collector`.
+
+Collectors are sorted in folders by family, which hold no code of their own:
+
+| Family | What |
+|---|---|
+| `system` | What the machine runs: processes, sockets, units, jobs, virtual machines |
+| `container` | Runtimes, and the platforms that manage containers |
+| `proxy` | Web servers and proxies, with what runs behind them |
+| `tunnel` | Sites that are reached without an open port |
+| `vpn` | Private networks |
+| `firewall` | Rules on ports |
+| `security` | Logins, bans and certificates |
+| `data` | Databases, backups and file shares |
 
 A collector never imports another collector, `graph` or `report`. `graph` never imports `host`: correlation is a pure function of the facts, which keeps it testable without a machine.
 

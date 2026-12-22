@@ -5,13 +5,14 @@ description: Use when adding support for a new technology to boxray (reverse pro
 
 # Add a collector
 
-A collector is one package in `internal/collectors/` and one line in the registry. If you need to edit anything else, stop and consult the `architect` agent.
+A collector is one package in `internal/collectors/<family>/` and one line in the registry. If you need to edit anything else, stop and consult the `architect` agent.
 
 Reference: `.agents/docs/collectors.md`.
 
 ## 1. Decide before coding
 
 - **Is a collector needed?** A new database is usually one more entry in `datastore`, not a package.
+- **Family:** the folder it goes in, among those that exist. See `.agents/docs/architecture.md`.
 - **Phase:** `Base` if it describes the machine, `Service` if it inspects a program that is running.
 - **Source**, best first: a read-only API, a command with machine-readable output, a config file.
 - **Facts:** which existing types you will emit. A missing type goes to the `architect` agent.
@@ -136,7 +137,7 @@ A base collector has the same shape. It uses `in.Host.Run` with one bulk command
 
 ## 3. Register it
 
-Add `exampled.New(),` to `All()` in `internal/collectors/registry.go`.
+Add `exampled.New(),` to `All()` in `internal/collectors/registry.go`, with those of its family.
 
 A new command also needs an entry in `internal/host/policy.go`, followed by a `security-reviewer` pass.
 
@@ -145,7 +146,7 @@ A new command also needs an entry in `internal/host/policy.go`, followed by a `s
 Record fixtures with the `capture-fixture` skill. Cover the six cases in `.agents/docs/testing.md`, then:
 
 ```bash
-go test ./internal/collectors/exampled
+go test ./internal/collectors/proxy/exampled
 go test ./...
 golangci-lint run
 ```
