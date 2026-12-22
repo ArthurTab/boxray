@@ -145,29 +145,33 @@ func (h handler) refuses() bool {
 	return h.Abort || err == nil && code >= 300
 }
 
-// maxWork limits the hosts that all handlers together repeat.
+// maxWork limits the hosts and addresses that all handlers of a configuration repeat
+// together, which any user can write.
 const maxWork = 1 << 20
 
 // audience is who gets something from each host of a server. "" is any host.
 type audience struct {
 	gets            map[string][]string // see fact.Route.From
-	work            int
-	forged          bool            // visitors may choose what matcher.header is about
-	falls           map[string]bool // hosts that can get what is for any host
-	refusesWithPage bool            // some are refused by an error, for which there can be a page
+	work            *int                // shared by all servers
+	forged          bool                // visitors may choose what matcher.header is about
+	falls           map[string]bool     // hosts that can get what is for any host
+	refusesWithPage bool                // some are refused by an error, for which there can be a page
 }
 
 func (a *audience) give(hosts, from []string) {
 	if len(hosts) == 0 {
 		hosts = []string{""}
 	}
-	if a.work += len(hosts); a.work > maxWork {
+	if *a.work += len(hosts); from != nil {
+		*a.work += 32 * len(hosts) // two lists are joined
+	}
+	if *a.work > maxWork {
 		return
 	}
 	for _, h := range hosts {
-		if old, ok := a.gets[h]; ok {
+		if old, ok := a.gets[h]; ok && ((old == nil) != (from == nil) || !slices.Equal(old, from)) {
 			a.gets[h] = collector.EitherSources(old, from)
-		} else {
+		} else if !ok {
 			a.gets[h] = from
 		}
 	}
@@ -175,7 +179,7 @@ func (a *audience) give(hosts, from []string) {
 
 // apply completes the routes of a server.
 func (a *audience) apply(routes []fact.Route) {
-	if a.work > maxWork {
+	if *a.work > maxWork {
 		return
 	}
 	for i, r := range routes {

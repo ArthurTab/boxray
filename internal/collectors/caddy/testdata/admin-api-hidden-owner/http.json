@@ -1,0 +1,8 @@
+[
+  {
+    "address": "127.0.0.1:2019",
+    "path": "/config/",
+    "status": 200,
+    "body": "{\"apps\": {\"http\": {\"servers\": {\"s\": {\"listen\": [\":443\"], \"routes\": [{\"match\": [{\"host\": [\"a.example.com\"], \"remote_ip\": {\"ranges\": [\"10.8.0.0/24\"]}}], \"terminal\": true, \"handle\": [{\"handler\": \"reverse_proxy\", \"upstreams\": [{\"dial\": \"localhost:3000\"}]}]}]}}}}}"
+  }
+]

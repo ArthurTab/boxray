@@ -41,6 +41,8 @@ type Proxy struct {
 
 	ports   map[uint16]bool // that the configuration opens
 	anyPort bool            // some are not known
+	hidden  bool            // who listens on the port of the API is not known
+	guessed bool            // the configuration came from there
 
 	files map[string][]byte // already read, by path
 	bytes int               // of configuration, each inclusion counted
@@ -93,8 +95,9 @@ func CollectProxies(ctx context.Context, in Input, read func(ctx context.Context
 			p = Proxy{}
 		}
 		total += min(p.size, maxRoutes)
-		// What is missing could open a site to more people.
-		partial := err != nil || p.denied > 0 || p.missing > 0 || p.unresolved > 0 || p.Full()
+		// What is missing could open a site to more people, and anyone can answer on a
+		// port whose owner is hidden.
+		partial := err != nil || p.denied > 0 || p.missing > 0 || p.unresolved > 0 || p.guessed || p.Full()
 		for _, r := range p.routes {
 			r.By = inst.Ref
 			for i := range r.Upstreams {
@@ -442,6 +445,7 @@ func (p *Proxy) address(port uint16) string {
 	if onMachine != 1 {
 		return ""
 	}
+	p.hidden = true
 	return join(loopback)
 }
 
@@ -477,6 +481,7 @@ func (p *Proxy) Get(ctx context.Context, port uint16, name, pathAndQuery string)
 	if err == nil && len(data) > maxBytes {
 		err = host.ErrTooLarge
 	}
+	p.guessed = p.guessed || err == nil && p.hidden
 	return data, err
 }
 

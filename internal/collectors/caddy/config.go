@@ -53,10 +53,11 @@ func parse(data []byte, p *collector.Proxy) error {
 	// After a value of the wrong type, Unmarshal still decodes the others.
 	err := json.Unmarshal(data, &doc)
 	c := config{Proxy: p}
+	work := 0
 	for _, name := range slices.Sorted(maps.Keys(doc.Apps.HTTP.Servers)) {
 		server := doc.Apps.HTTP.Servers[name]
 		before := len(c.Routes())
-		c.audience = audience{gets: map[string][]string{}, falls: map[string]bool{}, forged: !believed(p, server.TrustedProxies)}
+		c.audience = audience{work: &work, gets: map[string][]string{}, falls: map[string]bool{}, forged: !believed(p, server.TrustedProxies)}
 		c.walk(server.Routes, nil, "", nil)
 		// Those who are allowed in get error pages too, but this gives them nothing new.
 		var from []string
