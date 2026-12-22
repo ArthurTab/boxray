@@ -101,7 +101,7 @@ func CollectProxies(ctx context.Context, in Input, read func(ctx context.Context
 				r.Upstreams[i].Vantage = inst.Vantage
 			}
 			if partial {
-				r.Listens = nil
+				r.Listens, r.From = nil, nil
 			}
 			for i := range r.Listens { // routes can share them
 				r.Listens[i].Vantage = inst.Vantage
@@ -245,6 +245,46 @@ func Addresses(list []string, defaultPort uint16) (found []fact.Endpoint) {
 		}
 	}
 	return found
+}
+
+// maxSources limits those of a route. More are likely the network of a CDN.
+const maxSources = 16
+
+// Sources checks the IPs and CIDRs that a proxy lets in, for fact.Route.From. It
+// returns nil, which means anyone, when one is not understood or there are too many.
+func Sources(list []string) []string {
+	found := []string{}
+	for _, s := range list {
+		if ip, err := netip.ParseAddr(s); err == nil {
+			s = ip.WithZone("").String()
+		} else if p, err := netip.ParsePrefix(s); err == nil {
+			s = p.Masked().String()
+		} else {
+			return nil
+		}
+		if !slices.Contains(found, s) {
+			found = append(found, s)
+		}
+		if len(found) > maxSources {
+			return nil
+		}
+	}
+	return found
+}
+
+// EitherSources joins those of two ways to the same content.
+func EitherSources(a, b []string) []string {
+	if a == nil || b == nil {
+		return nil
+	}
+	return Sources(slices.Concat(a, b))
+}
+
+// OpenTo completes the routes that were added after the first n.
+func (p *Proxy) OpenTo(n int, from []string) {
+	for i := range p.routes[n:] {
+		p.routes[n+i].From = from
+	}
 }
 
 // ServedOn completes the routes that were added after the first n.

@@ -76,6 +76,7 @@ func (c *config) walk(ds []directive) {
 			}
 		}
 		vars := set(c.Proxy, nil, d.block)
+		anyone := access{}.within(d.block)
 		for _, s := range d.block {
 			if c.Full() {
 				return
@@ -87,6 +88,7 @@ func (c *config) walk(ds []directive) {
 				before := len(c.Routes())
 				c.server(s.block, upstreams, vars)
 				c.ServedOn(before, collector.Addresses(addresses, 80))
+				c.OpenTo(before, anyone.server(s.block))
 			}
 		}
 	}
