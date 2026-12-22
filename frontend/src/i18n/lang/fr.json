@@ -26,9 +26,15 @@
     "services": "Services de la machine",
     "empty": "Aucun élément relié n'a été trouvé sur cette machine.",
     "failed": "Le schéma n'a pas pu être dessiné.",
-    "openPort": "D'autres machines peuvent joindre ce port, sauf si un pare-feu les bloque",
-    "localPort": "Seulement depuis la machine elle-même",
-    "legend": "port ouvert aux autres machines",
+    "ports": {
+      "local": "Seulement depuis la machine elle-même",
+      "limited": "Seules certaines machines peuvent joindre ce port : celles d'un VPN, ou celles que le pare-feu laisse passer",
+      "open": "D'autres machines peuvent joindre ce port, sauf si un pare-feu les bloque"
+    },
+    "legend": {
+      "limited": "port ouvert à certaines machines",
+      "open": "port ouvert aux autres machines"
+    },
     "zoomIn": "Zoomer",
     "zoomOut": "Dézoomer",
     "fit": "Recadrer",
@@ -59,6 +65,7 @@
   "node": {
     "open": "Ouvrir {url}",
     "state": "État",
+    "exitedUnit": "Actif (son travail est terminé)",
     "project": "Projet",
     "listens": "Écoute sur",
     "attributes": {

@@ -1,7 +1,13 @@
 <template>
 	<div class="flex cursor-default items-center gap-1.5">
 		<p class="me-2 text-sm text-muted-foreground max-sm:hidden">
-			<span class="font-semibold text-open">1234</span> {{ $t('diagram.legend') }}
+			<span
+				v-for="access in (['limited', 'open'] as const)"
+				:key="access"
+				class="ms-4"
+			>
+				<span :class="PORT_STYLES[access]">1234</span> {{ $t(`diagram.legend.${access}`) }}
+			</span>
 		</p>
 		<Button
 			variant="outline"
@@ -34,6 +40,7 @@
 import {Maximize, Minus, Plus} from '@lucide/vue'
 
 import {Button} from '@/components/ui/button'
+import {PORT_STYLES} from '@/constants/portStyles'
 
 defineEmits<{
 	zoom: [factor: number]

@@ -45,6 +45,17 @@ export function getTrouble(node: ScanNode): Trouble | undefined {
 	return TROUBLES[node.state ?? ''] ?? (node.attributes.health === 'unhealthy' && node.state === 'running' ? 'unhealthy' : undefined)
 }
 
+/**
+ * A unit that did its work and ended, such as one that sets up a network, is "exited"
+ * and still active. A container that exited is stopped.
+ */
+const ACTIVE_UNITS = ['running', 'exited', 'listening', 'waiting']
+
+/** Does what it is meant to do, as far as is known. */
+export function isActive({kind, state}: ScanNode): boolean {
+	return state === undefined || state === 'running' || (kind === 'unit' && ACTIVE_UNITS.includes(state))
+}
+
 /** All there is to know, the serious first. */
 export function getProblems(scan: Scan): Problem[] {
 	const problems: Problem[] = []

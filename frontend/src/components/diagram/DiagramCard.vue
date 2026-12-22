@@ -32,8 +32,8 @@
 					<span
 						v-for="port in card.ports.slice(0, MAX_PORTS)"
 						:key="port.text"
-						:class="{'font-semibold text-open': port.open}"
-						:title="port.open ? $t('diagram.openPort') : $t('diagram.localPort')"
+						:class="PORT_STYLES[port.access]"
+						:title="$t(`diagram.ports.${port.access}`)"
 					>{{ port.text }}</span>
 					<span v-if="card.ports.length > MAX_PORTS">+{{ card.ports.length - MAX_PORTS }}</span>
 				</span>
@@ -66,6 +66,7 @@ import {Card} from '@/components/ui/card'
 import {useLabels} from '@/composables/useLabels'
 import type {DiagramCard} from '@/helpers/diagram/buildDiagram'
 import type {Target} from '@/helpers/diagram/getHighlight'
+import {PORT_STYLES} from '@/constants/portStyles'
 import {MAX_PORTS} from '@/helpers/diagram/placeDiagram'
 
 import NodeIcon from './NodeIcon.vue'

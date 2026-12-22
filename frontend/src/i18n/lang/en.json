@@ -26,9 +26,15 @@
     "services": "Services of the machine",
     "empty": "Nothing linked was found on this machine.",
     "failed": "The diagram could not be drawn.",
-    "openPort": "Other machines can reach this port, unless a firewall stops them",
-    "localPort": "Only from the machine itself",
-    "legend": "port open to other machines",
+    "ports": {
+      "local": "Only from the machine itself",
+      "limited": "Only some machines can reach this port: those of a VPN, or those that the firewall lets in",
+      "open": "Other machines can reach this port, unless a firewall stops them"
+    },
+    "legend": {
+      "limited": "port open to some machines",
+      "open": "port open to other machines"
+    },
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
     "fit": "Fit",
@@ -59,6 +65,7 @@
   "node": {
     "open": "Open {url}",
     "state": "State",
+    "exitedUnit": "Active (its work is done)",
     "project": "Project",
     "listens": "Listens on",
     "attributes": {

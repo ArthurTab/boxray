@@ -1,7 +1,7 @@
 import type {Scan, ScanEdge, ScanNode} from '@/client/scan'
 import {getProjectTitle, getTitle} from '@/helpers/names'
 import {getPorts, type Port} from '@/helpers/ports'
-import {getTrouble, type Trouble} from '@/helpers/problems'
+import {getTrouble, isActive, type Trouble} from '@/helpers/problems'
 
 export interface DiagramCard {
 	node: ScanNode
@@ -61,7 +61,7 @@ export function buildDiagram(scan: Scan): Diagram {
 			sites: getSites(scan, node),
 			ports: getPorts(node),
 			trouble,
-			idle: !trouble && node.state !== undefined && node.state !== 'running',
+			idle: !trouble && !isActive(node),
 		})
 	}
 

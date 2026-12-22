@@ -25,6 +25,8 @@ export function useLabels() {
 		getVerdictLabel: (verdict: string) => translate(`verdicts.${verdict}`, verdict),
 		getActionLabel: (action: string) => translate(`firewall.actions.${action}`, action),
 		getAttributeValue,
+		/** That of systemd or Docker, except where the word misleads. */
+		getStateLabel: (kind: string, state: string) => kind === 'unit' && state === 'exited' ? t('node.exitedUnit') : state,
 		getAttributeLabel: (name: string) => translate(`node.attributes.${name}`, name),
 	}
 }

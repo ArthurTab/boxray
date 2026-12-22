@@ -15,16 +15,17 @@ it.each([
 	expect(isLocal(address)).toBe(local)
 })
 
-it('does not call a port open when the firewall blocks it', () => {
+it('tells what the firewall and a VPN do to a port', () => {
 	const listens = [
 		{address: '0.0.0.0', port: 22, protocol: 'tcp', firewall: 'limited'},
 		{address: '0.0.0.0', port: 5432, protocol: 'tcp', firewall: 'blocked'},
 		{address: '0.0.0.0', port: 8080, protocol: 'tcp', firewall: 'bypassed'},
+		{address: '10.8.0.1', port: 9000, protocol: 'tcp', reach: 'vpn'},
 	]
-	expect(getPorts({listens} as ScanNode).filter(({open}) => open).map(({text}) => text)).toEqual(['22', '8080'])
+	expect(getPorts({listens} as ScanNode).map(({text, access}) => [text, access])).toEqual([['22', 'limited'], ['5432', 'local'], ['8080', 'open'], ['9000', 'limited']])
 })
 
-it('gives each port once, open if any of its addresses is', () => {
+it('gives each port once, as open as the most open of its addresses', () => {
 	const listens = [
 		{address: '127.0.0.1', port: 8080, protocol: 'tcp'},
 		{address: '0.0.0.0', port: 8080, protocol: 'tcp'},
@@ -33,8 +34,8 @@ it('gives each port once, open if any of its addresses is', () => {
 		{address: '127.0.0.1', port: 53, protocol: 'udp'},
 	]
 	expect(getPorts({listens} as ScanNode)).toEqual([
-		{text: '53/udp', open: false},
-		{text: '443', open: true},
-		{text: '8080', open: true},
+		{text: '53/udp', access: 'local'},
+		{text: '443', access: 'open'},
+		{text: '8080', access: 'open'},
 	])
 })

@@ -2,8 +2,10 @@ import {readFileSync} from 'node:fs'
 
 import {expect, it} from 'vitest'
 
+import type {ScanNode} from '@/client/scan'
+
 import {parseScan} from './parseScan'
-import {getProblems} from './problems'
+import {getProblems, isActive} from './problems'
 
 const example = readFileSync('tests/fixtures/scan.json', 'utf8')
 
@@ -46,4 +48,14 @@ it('watches health, certificates and the login of root', () => {
 	expect(getKeys({certificate_expires: 'x'})).toEqual([])
 	expect(getKeys({root_login: 'yes'})).toEqual(['rootPassword'])
 	expect(getKeys({root_login: 'key_only'})).toEqual([])
+})
+
+it.each([
+	['unit', 'exited', true],
+	['unit', 'dead', false],
+	['container', 'exited', false],
+	['container', 'running', true],
+	['container', undefined, true],
+])('knows if a %s that is %s is active', (kind, state, active) => {
+	expect(isActive({kind, state} as ScanNode)).toBe(active)
 })
