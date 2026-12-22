@@ -68,7 +68,8 @@ func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Res
 
 	type running struct {
 		config
-		ref fact.Ref
+		ref    fact.Ref
+		denied bool
 	}
 	var found []running
 	for _, inst := range instances {
@@ -80,10 +81,14 @@ func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Res
 		if file := configPath(inst.Ref); file == "" {
 			diagnose(collector.LevelInfo, "unresolved_value", "where the configuration of an OpenVPN is cannot be known")
 		} else if data, err := inst.FS.ReadFile(ctx, file); err == nil {
-			r.config = parse(data)
+			var ok bool
+			if r.config, ok = parse(data); !ok {
+				diagnose(collector.LevelWarning, "parse_error", "the configuration of an OpenVPN was not fully understood")
+			}
 		} else if ctx.Err() != nil {
 			return res, ctx.Err()
 		} else if errors.Is(err, fs.ErrPermission) {
+			r.denied = true
 			diagnose(collector.LevelWarning, "permission_denied", "the configuration of an OpenVPN is not readable")
 		} else {
 			diagnose(collector.LevelWarning, "unresolved_value", "the configuration of an OpenVPN could not be read")
@@ -94,8 +99,10 @@ func (Collector) Collect(ctx context.Context, in collector.Input) (collector.Res
 	taken := map[string]bool{}
 	for _, r := range found {
 		name := r.iface(addresses)
-		if name == "" && len(found) == 1 && len(r.networks) == 0 && (r.device == "" || r.device == "tun" || r.device == "tap") {
-			name = onlyTunnel(addresses)
+		if name == "" && len(found) == 1 && r.denied {
+			if name = onlyTunnel(addresses); name != "" {
+				diagnose(collector.LevelInfo, "unresolved_value", "the only tunnel of the machine is taken for that of OpenVPN")
+			}
 		}
 		if name == "" {
 			diagnose(collector.LevelInfo, "unresolved_value", "the interface of an OpenVPN is not known")
@@ -154,7 +161,7 @@ func (c config) iface(addresses map[string][]netip.Addr) string {
 
 func onlyTunnel(addresses map[string][]netip.Addr) (only string) {
 	for name := range addresses {
-		if numbered.MatchString(name) {
+		if numbered.MatchString(name) && strings.HasPrefix(name, "tun") {
 			if only != "" {
 				return ""
 			}
@@ -166,7 +173,7 @@ func onlyTunnel(addresses map[string][]netip.Addr) (only string) {
 
 // parse only reads the interface and the networks. The file can also hold private keys,
 // between lines such as <key> and </key>, and passwords.
-func parse(data []byte) (c config) {
+func parse(data []byte) (c config, ok bool) {
 	inside := "" // the end of the block
 	lines := bufio.NewScanner(bytes.NewReader(data))
 	lines.Buffer(nil, 1<<20)
@@ -205,7 +212,7 @@ func parse(data []byte) (c config) {
 			}
 		}
 	}
-	return c
+	return c, lines.Err() == nil
 }
 
 func (c *config) add(address, mask string) {

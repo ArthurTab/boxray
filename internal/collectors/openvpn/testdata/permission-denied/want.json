@@ -19,6 +19,11 @@
       "Level": "warning",
       "Code": "permission_denied",
       "Message": "the configuration of an OpenVPN is not readable"
+    },
+    {
+      "Level": "info",
+      "Code": "unresolved_value",
+      "Message": "the only tunnel of the machine is taken for that of OpenVPN"
     }
   ]
 }
