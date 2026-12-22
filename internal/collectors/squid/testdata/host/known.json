@@ -1,0 +1,22 @@
+[
+  {
+    "Process": {
+      "PID": 10,
+      "PPID": 1,
+      "User": "root",
+      "Name": "squid",
+      "Unit": "squid.service"
+    }
+  },
+  {
+    "Listener": {
+      "Endpoint": {
+        "Host": "0.0.0.0",
+        "Port": 80,
+        "Vantage": ""
+      },
+      "Protocol": "tcp",
+      "PID": 10
+    }
+  }
+]

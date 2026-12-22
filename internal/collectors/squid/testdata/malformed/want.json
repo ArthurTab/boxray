@@ -1,0 +1,16 @@
+{
+  "status": "partial",
+  "facts": null,
+  "diagnostics": [
+    {
+      "Level": "warning",
+      "Code": "unresolved_value",
+      "Message": "squid in squid.service: 1 of its configuration files could not be found or included"
+    },
+    {
+      "Level": "warning",
+      "Code": "unresolved_value",
+      "Message": "squid in squid.service: 1 hosts or upstreams depend on values known only at run time"
+    }
+  ]
+}

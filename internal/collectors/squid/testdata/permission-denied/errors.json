@@ -1,0 +1,4 @@
+{
+  "/etc/squid/squid.conf": "permission",
+  "/etc/squid3/squid.conf": "permission"
+}

@@ -18,6 +18,7 @@ import (
 	"github.com/ArthurTab/boxray/internal/collectors/podman"
 	"github.com/ArthurTab/boxray/internal/collectors/process"
 	"github.com/ArthurTab/boxray/internal/collectors/socket"
+	"github.com/ArthurTab/boxray/internal/collectors/squid"
 	"github.com/ArthurTab/boxray/internal/collectors/systemd"
 	"github.com/ArthurTab/boxray/internal/collectors/tailscale"
 	"github.com/ArthurTab/boxray/internal/collectors/traefik"
@@ -48,5 +49,6 @@ func All() []collector.Collector {
 		phpfpm.New(),
 		envoy.New(),
 		varnish.New(),
+		squid.New(),
 	}
 }

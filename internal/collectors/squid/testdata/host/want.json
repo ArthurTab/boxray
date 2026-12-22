@@ -1,0 +1,31 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Route": {
+        "By": {
+          "Kind": "unit",
+          "ID": "squid.service"
+        },
+        "Hosts": [
+          "app.example.com"
+        ],
+        "Path": "",
+        "Upstreams": [
+          {
+            "Host": "up.example.com",
+            "Port": 3128,
+            "Vantage": ""
+          },
+          {
+            "Host": "192.168.1.20",
+            "Port": 8080,
+            "Vantage": ""
+          }
+        ],
+        "Through": ""
+      }
+    }
+  ],
+  "diagnostics": null
+}
