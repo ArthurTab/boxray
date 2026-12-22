@@ -60,7 +60,7 @@
     "databaseOpen": "is a database that listens on every address, and no known firewall rule stops other machines.",
     "unhealthy": "is running, but its health check fails.",
     "certificateExpired": "has a certificate on this machine that expired.",
-    "certificateSoon": "has a certificate that expires in less than 14 days: its automatic renewal may have failed.",
+    "certificateSoon": "has a certificate that expires soon and should have been renewed already.",
     "rootPassword": "lets root log in with a password: a key is much safer."
   },
   "node": {
@@ -84,6 +84,7 @@
       "restarts": "Restarts",
       "volumes": "Volumes",
       "type": "Type",
+      "certificate_issued": "Certificate issued on",
       "certificate_expires": "Certificate valid until",
       "certificate_by": "Certificate from",
       "jails": "Watches",

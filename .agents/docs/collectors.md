@@ -300,10 +300,11 @@ const (
 // Certificate is a TLS certificate that a tool keeps on the machine. Whether it is
 // the one that visitors get is not known.
 type Certificate struct {
-	Names    []string // may start with "*."
-	NotAfter time.Time
-	Tool     string
-	User     string // that obtained it without root, or ""
+	Names     []string // may start with "*."
+	NotBefore time.Time
+	NotAfter  time.Time
+	Tool      string
+	User      string // that obtained it without root, or ""
 }
 
 // Guest is a virtual machine or a system container, which has its own units.
@@ -463,7 +464,7 @@ Order has no effect on the result.
 | `wireguard` | Service | Interfaces, `wg show all peers` | Interfaces called `wg…`, or of a `wg-quick` unit. The command only runs when there is one: it would load the kernel module. Interfaces inside containers, as with wg-easy, are missed. |
 | `sshd` | Service | `sshd_config`, following `Include` | `sshd -T` is not used, as it reads the private keys. Options given as arguments and `Match` blocks are not applied; a diagnostic tells about the latter. Nothing when systemd starts the server on demand and nobody is connected. |
 | `share` | Service | `/etc/exports`, `/etc/samba/smb.conf` | Names only, not who may use them. Files that `smb.conf` includes are not read. |
-| `certificate` | Service | Certificates of certbot and acme.sh | Also in the containers of Nginx Proxy Manager and SWAG. What Caddy and Traefik obtain themselves is not read, as they renew it. Keys are never opened. |
+| `certificate` | Service | Certificates of certbot, acme.sh and Caddy | Also in the containers of Nginx Proxy Manager and SWAG. Those of Caddy are in the home of its user, or `/data/caddy` in a container, and usually need `--sudo`. Keys are never opened, so what Traefik obtains is not read: they share a file. |
 | `guest` | Service | Names of files of Proxmox, libvirt, LXC, Incus and LXD | `virsh` is not used: it can start a daemon. Running means that a process belongs to it. The state of virtual machines of Incus is not known. What runs inside is not looked at. |
 | `nftables` | Service | `nft -j -t list ruleset` | Root only, and only when `nftables.service` loaded rules. A packet goes through every chain for incoming traffic: with two that decide, a jump, a named set or a condition that is not about ports and addresses, the firewall is `Incomplete`. The tables of fail2ban and CrowdSec are skipped. A chain for forwarded traffic may filter the ports of Docker, which are then unknown. |
 | `iptables` | Service | Files that `netfilter-persistent.service` or `iptables.service` loads | `iptables-save` is not used, as it loads modules. Rules added since are missed. A jump to another chain, except those of fail2ban, makes it `Incomplete`. |

@@ -214,10 +214,11 @@ const (
 // Certificate is a TLS certificate that a tool keeps on the machine. Whether it is
 // the one that visitors get is not known.
 type Certificate struct {
-	Names    []string // may start with "*."
-	NotAfter time.Time
-	Tool     string
-	User     string // that obtained it without root, or ""
+	Names     []string // may start with "*."
+	NotBefore time.Time
+	NotAfter  time.Time
+	Tool      string
+	User      string // that obtained it without root, or ""
 }
 
 // Guest is a virtual machine or a system container, which has its own units.

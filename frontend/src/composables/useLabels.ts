@@ -10,7 +10,7 @@ export function useLabels() {
 
 	/** Lists are separated by commas, which are hard to read without spaces. */
 	const getAttributeValue = (name: string, value: string) => {
-		if (name === 'certificate_expires' && !Number.isNaN(Date.parse(value))) {
+		if (['certificate_issued', 'certificate_expires'].includes(name) && !Number.isNaN(Date.parse(value))) {
 			return d(new Date(value), {dateStyle: 'long'})
 		}
 		if (name === 'reach') {

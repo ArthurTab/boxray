@@ -1,0 +1,17 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Certificate": {
+        "Names": [
+          "wiki.example.com"
+        ],
+        "NotBefore": "2026-01-01T00:00:00Z",
+        "NotAfter": "2026-01-01T12:00:00Z",
+        "Tool": "caddy",
+        "User": ""
+      }
+    }
+  ],
+  "diagnostics": null
+}

@@ -17,16 +17,19 @@ function isOpenDatabase({attributes, listens}: ScanNode): boolean {
 		(reach === 'any' || reach === 'public') && firewall !== 'blocked' && firewall !== 'limited')
 }
 
-/** Tools renew certificates a month before they expire. */
+/** Tools renew a certificate when a third of its life is left, which can be days or hours. */
 const SOON = 14 * 24 * 3600 * 1000
+const SOON_PART = 1 / 6
 
 /** Compares with the time of the scan: the file may be opened much later. */
 function getCertificateProblem(scan: Scan, {attributes}: ScanNode): 'certificateExpired' | 'certificateSoon' | undefined {
-	const left = Date.parse(attributes.certificate_expires ?? '') - Date.parse(scan.scan.started_at)
+	const end = Date.parse(attributes.certificate_expires ?? '')
+	const left = end - Date.parse(scan.scan.started_at)
+	const life = end - Date.parse(attributes.certificate_issued ?? '')
 	if (left <= 0) {
 		return 'certificateExpired'
 	}
-	return left < SOON ? 'certificateSoon' : undefined
+	return left < (life > 0 ? Math.min(SOON, life * SOON_PART) : SOON) ? 'certificateSoon' : undefined
 }
 
 const TROUBLES: Record<string, Trouble> = {

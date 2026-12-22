@@ -105,6 +105,9 @@ func (b *builder) addCertificates() {
 			}
 		}
 		if !best.NotAfter.IsZero() {
+			if !best.NotBefore.IsZero() {
+				n.set("certificate_issued", best.NotBefore.UTC().Format(time.RFC3339))
+			}
 			n.set("certificate_expires", best.NotAfter.UTC().Format(time.RFC3339))
 			n.set("certificate_by", best.Tool)
 		}

@@ -45,7 +45,7 @@ func TestCertificates(t *testing.T) {
 		route(caddy, "a.example.com"), route(caddy, "b.example.com"), route(caddy, "x.b.example.com"), funnel,
 		fact.Certificate{Names: []string{"*.example.com"}, NotAfter: day(9), Tool: "acme.sh"},
 		fact.Certificate{Names: []string{"A.example.com"}, NotAfter: day(3), Tool: "certbot"},
-		fact.Certificate{Names: []string{"a.example.com"}, NotAfter: day(5), Tool: "certbot"},
+		fact.Certificate{Names: []string{"a.example.com"}, NotBefore: day(1), NotAfter: day(5), Tool: "certbot"},
 		fact.Certificate{Names: []string{"a.example.com", "b.example.com"}, NotAfter: day(30), Tool: "acme.sh", User: "bob"},
 		fact.Certificate{Names: []string{"alone.example.com"}, NotAfter: day(5), Tool: "certbot"},
 	}))
@@ -56,6 +56,9 @@ func TestCertificates(t *testing.T) {
 		if got := nodes[id].Attributes["certificate_expires"]; got != want {
 			t.Errorf("%s: got %q, want %q", id, got, want)
 		}
+	}
+	if got := nodes["domain:a.example.com"].Attributes["certificate_issued"]; got != "2027-01-01T00:00:00Z" {
+		t.Errorf("issued: %q", got)
 	}
 	if _, ok := nodes["domain:alone.example.com"]; ok {
 		t.Error("a certificate made a site")

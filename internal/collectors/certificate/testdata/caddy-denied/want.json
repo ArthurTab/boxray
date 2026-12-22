@@ -1,0 +1,11 @@
+{
+  "status": "ok",
+  "facts": null,
+  "diagnostics": [
+    {
+      "Level": "info",
+      "Code": "permission_denied",
+      "Message": "the certificates of Caddy are only readable by its user; run with --sudo"
+    }
+  ]
+}

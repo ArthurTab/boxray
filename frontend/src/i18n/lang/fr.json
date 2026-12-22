@@ -60,7 +60,7 @@
     "databaseOpen": "est une base qui écoute sur toutes les adresses, et aucune règle de pare-feu connue n'arrête les autres machines.",
     "unhealthy": "tourne, mais son test de santé échoue.",
     "certificateExpired": "a un certificat expiré sur cette machine.",
-    "certificateSoon": "a un certificat qui expire dans moins de 14 jours : son renouvellement automatique a peut-être échoué.",
+    "certificateSoon": "a un certificat qui expire bientôt et qui aurait déjà dû être renouvelé.",
     "rootPassword": "accepte que root se connecte avec un mot de passe : une clé est bien plus sûre."
   },
   "node": {
@@ -84,6 +84,7 @@
       "restarts": "Relances",
       "volumes": "Volumes",
       "type": "Type",
+      "certificate_issued": "Certificat émis le",
       "certificate_expires": "Certificat valable jusqu'au",
       "certificate_by": "Certificat obtenu par",
       "jails": "Surveille",

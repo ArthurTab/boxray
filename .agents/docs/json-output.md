@@ -99,7 +99,8 @@ JSON is the only output format. Other tools will parse it, so it is a public API
 | `volumes` | containers: named volumes and paths of the machine, sorted and separated by commas | 1.3 |
 | `managed_by` | also programs that `pm2` or `supervisor` runs, and guests: `libvirt`, `proxmox`, `lxc`, `incus`, `lxd` | 1.3 |
 | `type` | guests: `vm` or `container` | 1.3 |
-| `certificate_expires`, `certificate_by` | domains for which `certbot` or `acme.sh` has a certificate on the machine: until when it is valid, in RFC 3339. Visitors may get another one | 1.3 |
+| `certificate_expires`, `certificate_by` | domains for which `certbot`, `acme.sh` or, since 1.4, `caddy` has a certificate on the machine: until when it is valid, in RFC 3339. Visitors may get another one | 1.3 |
+| `certificate_issued` | the same: since when, to tell how long before the end is late for a renewal | 1.4 |
 | `jails`, `collections` | the unit or container of fail2ban, of CrowdSec: what they watch | 1.3 |
 | `peers` | the unit of a WireGuard interface: how many | 1.3 |
 | `shares` | the unit or container of an NFS or Samba server: directories, or names of shares | 1.3 |

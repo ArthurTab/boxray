@@ -46,6 +46,10 @@ it('watches health, certificates and the login of root', () => {
 	expect(getKeys({certificate_expires: '2026-03-10T00:00:00Z'})).toEqual(['certificateSoon'])
 	expect(getKeys({certificate_expires: '2026-04-10T00:00:00Z'})).toEqual([])
 	expect(getKeys({certificate_expires: 'x'})).toEqual([])
+	// 6 days, then 90
+	expect(getKeys({certificate_issued: '2026-02-26T00:00:00Z', certificate_expires: '2026-03-04T00:00:00Z'})).toEqual([])
+	expect(getKeys({certificate_issued: '2026-02-23T12:00:00Z', certificate_expires: '2026-03-01T12:00:00Z'})).toEqual(['certificateSoon'])
+	expect(getKeys({certificate_issued: '2025-12-10T00:00:00Z', certificate_expires: '2026-03-10T00:00:00Z'})).toEqual(['certificateSoon'])
 	expect(getKeys({root_login: 'yes'})).toEqual(['rootPassword'])
 	expect(getKeys({root_login: 'key_only'})).toEqual([])
 })

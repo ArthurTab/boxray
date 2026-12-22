@@ -1,0 +1,28 @@
+{
+  "status": "ok",
+  "facts": [
+    {
+      "Certificate": {
+        "Names": [
+          "shop.example.com"
+        ],
+        "NotBefore": "2026-01-01T00:00:00Z",
+        "NotAfter": "2026-04-01T00:00:00Z",
+        "Tool": "caddy",
+        "User": ""
+      }
+    },
+    {
+      "Certificate": {
+        "Names": [
+          "*.b.example.com"
+        ],
+        "NotBefore": "2026-01-01T00:00:00Z",
+        "NotAfter": "2026-04-01T00:00:00Z",
+        "Tool": "caddy",
+        "User": ""
+      }
+    }
+  ],
+  "diagnostics": null
+}

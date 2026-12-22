@@ -86,7 +86,7 @@ Without administrator rights the scan works, but misses parts of the machine and
 | **Databases** | PostgreSQL, MySQL, MariaDB, Redis, MongoDB, RabbitMQ, Elasticsearch, MinIO and others |
 | **Jobs** | cron, and which jobs, timers and containers make backups |
 | **Programs** | What PM2 and Supervisor run |
-| **Security** | Jails of fail2ban, collections of CrowdSec, whether SSH accepts passwords, expiry of certbot and acme.sh certificates |
+| **Security** | Jails of fail2ban, collections of CrowdSec, whether SSH accepts passwords, expiry of certificates from certbot, acme.sh and Caddy |
 | **Guests** | Virtual machines and containers of Proxmox, libvirt, LXC and Incus |
 | **File shares** | NFS, Samba |
 | **Network** | Listening ports, who can reach them, open connections, rules of UFW, firewalld, nftables and iptables, WireGuard |

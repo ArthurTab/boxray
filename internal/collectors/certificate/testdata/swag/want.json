@@ -7,6 +7,7 @@
           "app.example.com",
           "*.example.com"
         ],
+        "NotBefore": "2026-12-22T13:59:22Z",
         "NotAfter": "2126-11-28T13:59:22Z",
         "Tool": "certbot",
         "User": ""

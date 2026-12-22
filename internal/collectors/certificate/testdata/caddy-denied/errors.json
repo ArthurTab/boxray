@@ -1,0 +1,5 @@
+{
+  "/etc/letsencrypt/live": "not_exist",
+  "/root/.acme.sh": "not_exist",
+  "/var/lib/caddy/.local/share/caddy/certificates": "permission"
+}
