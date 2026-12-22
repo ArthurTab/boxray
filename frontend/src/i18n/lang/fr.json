@@ -35,7 +35,8 @@
     "trouble": {
       "failed": "En échec",
       "restarting": "S'arrête en boucle",
-      "dead": "Mort"
+      "dead": "Mort",
+      "unhealthy": "En mauvaise santé"
     }
   },
   "notDrawn": {
@@ -49,7 +50,11 @@
     "notElevated": "Ce scan a été fait sans droits administrateur : une partie de la machine manque. Relance-le avec --ask-sudo-password.",
     "collectorFailed": "n'a pas pu être lu du tout.",
     "firewallOff": "Le pare-feu est installé mais inactif : rien ne filtre ce qui entre sur cette machine, sauf un outil que boxray ne lit pas.",
-    "databaseOpen": "est une base qui écoute sur toutes les adresses, et aucune règle de pare-feu connue n'arrête les autres machines."
+    "databaseOpen": "est une base qui écoute sur toutes les adresses, et aucune règle de pare-feu connue n'arrête les autres machines.",
+    "unhealthy": "tourne, mais son test de santé échoue.",
+    "certificateExpired": "a un certificat expiré sur cette machine.",
+    "certificateSoon": "a un certificat qui expire dans moins de 14 jours : son renouvellement automatique a peut-être échoué.",
+    "rootPassword": "accepte que root se connecte avec un mot de passe : une clé est bien plus sûre."
   },
   "node": {
     "open": "Ouvrir {url}",
@@ -66,7 +71,40 @@
       "environment": "Environnement",
       "resource": "Ressource",
       "resource_type": "Type",
-      "through": "Publié par"
+      "through": "Publié par",
+      "health": "Santé",
+      "restarts": "Relances",
+      "volumes": "Volumes",
+      "type": "Type",
+      "certificate_expires": "Certificat valable jusqu'au",
+      "certificate_by": "Certificat obtenu par",
+      "jails": "Surveille",
+      "collections": "Surveille",
+      "peers": "Appareils",
+      "shares": "Partage",
+      "backup": "Sauvegarde avec",
+      "root_login": "Connexion de root",
+      "password_login": "Mot de passe"
+    },
+    "values": {
+      "health": {
+        "starting": "Démarre",
+        "healthy": "Bonne",
+        "unhealthy": "Mauvaise"
+      },
+      "type": {
+        "vm": "Machine virtuelle",
+        "container": "Conteneur système"
+      },
+      "root_login": {
+        "yes": "Acceptée, même par mot de passe",
+        "no": "Refusée",
+        "key_only": "Par clé seulement"
+      },
+      "password_login": {
+        "yes": "Accepté",
+        "no": "Refusé"
+      }
     }
   },
   "kinds": {
@@ -75,6 +113,7 @@
     "process": "Programme | Programmes",
     "domain": "Domaine | Domaines",
     "job": "Tâche planifiée | Tâches planifiées",
+    "guest": "Machine virtuelle ou conteneur système | Machines virtuelles et conteneurs système",
     "external": "Hors de cette machine | Hors de cette machine",
     "project": "Projet | Projets"
   },

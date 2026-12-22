@@ -87,6 +87,7 @@ function isShown(scan: Scan, node: ScanNode, linked: Set<string>): boolean {
 		case 'job':
 			return false
 		case 'container':
+		case 'guest':
 			return true
 	}
 	if (linked.has(node.id) || node.listens.length > 0 || getTrouble(node)) {

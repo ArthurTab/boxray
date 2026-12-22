@@ -1,12 +1,12 @@
 import type {Scan, ScanNode} from '@/client/scan'
 
-export type Trouble = 'failed' | 'restarting' | 'dead'
+export type Trouble = 'failed' | 'restarting' | 'dead' | 'unhealthy'
 
 export interface Problem {
 	serious: boolean
 	node?: ScanNode
 	/** A key of `problems` in the translations, or the text that boxray wrote. */
-	key?: Trouble | 'notElevated' | 'collectorFailed' | 'firewallOff' | 'databaseOpen'
+	key?: Trouble | 'notElevated' | 'collectorFailed' | 'firewallOff' | 'databaseOpen' | 'certificateExpired' | 'certificateSoon' | 'rootPassword'
 	text?: string
 	collector?: string
 }
@@ -15,6 +15,18 @@ export interface Problem {
 function isOpenDatabase({attributes, listens}: ScanNode): boolean {
 	return Boolean(attributes.datastore) && listens.some(({reach, firewall}) =>
 		(reach === 'any' || reach === 'public') && firewall !== 'blocked' && firewall !== 'limited')
+}
+
+/** Tools renew certificates a month before they expire. */
+const SOON = 14 * 24 * 3600 * 1000
+
+/** Compares with the time of the scan: the file may be opened much later. */
+function getCertificateProblem(scan: Scan, {attributes}: ScanNode): 'certificateExpired' | 'certificateSoon' | undefined {
+	const left = Date.parse(attributes.certificate_expires ?? '') - Date.parse(scan.scan.started_at)
+	if (left <= 0) {
+		return 'certificateExpired'
+	}
+	return left < SOON ? 'certificateSoon' : undefined
 }
 
 const TROUBLES: Record<string, Trouble> = {
@@ -30,7 +42,7 @@ export function getTrouble(node: ScanNode): Trouble | undefined {
 	if (node.state === 'dead' && node.kind !== 'container') {
 		return undefined
 	}
-	return TROUBLES[node.state ?? '']
+	return TROUBLES[node.state ?? ''] ?? (node.attributes.health === 'unhealthy' && node.state === 'running' ? 'unhealthy' : undefined)
 }
 
 /** All there is to know, the serious first. */
@@ -43,6 +55,13 @@ export function getProblems(scan: Scan): Problem[] {
 		}
 		if (isOpenDatabase(node)) {
 			problems.push({serious: true, node, key: 'databaseOpen'})
+		}
+		const certificate = getCertificateProblem(scan, node)
+		if (certificate) {
+			problems.push({serious: true, node, key: certificate})
+		}
+		if (node.attributes.root_login === 'yes') {
+			problems.push({serious: true, node, key: 'rootPassword'})
 		}
 	}
 	// One that is installed was probably meant to work, unless another took over.

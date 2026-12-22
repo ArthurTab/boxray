@@ -35,7 +35,8 @@
     "trouble": {
       "failed": "Failed",
       "restarting": "Keeps stopping",
-      "dead": "Dead"
+      "dead": "Dead",
+      "unhealthy": "Unhealthy"
     }
   },
   "notDrawn": {
@@ -49,7 +50,11 @@
     "notElevated": "This scan ran without administrator rights, so parts of the machine are missing. Scan again with --ask-sudo-password.",
     "collectorFailed": "could not be read at all.",
     "firewallOff": "The firewall is installed but not active: nothing filters what enters this machine, unless something that boxray does not read does.",
-    "databaseOpen": "is a database that listens on every address, and no known firewall rule stops other machines."
+    "databaseOpen": "is a database that listens on every address, and no known firewall rule stops other machines.",
+    "unhealthy": "is running, but its health check fails.",
+    "certificateExpired": "has a certificate on this machine that expired.",
+    "certificateSoon": "has a certificate that expires in less than 14 days: its automatic renewal may have failed.",
+    "rootPassword": "lets root log in with a password: a key is much safer."
   },
   "node": {
     "open": "Open {url}",
@@ -66,7 +71,40 @@
       "environment": "Environment",
       "resource": "Resource",
       "resource_type": "Type",
-      "through": "Published by"
+      "through": "Published by",
+      "health": "Health",
+      "restarts": "Restarts",
+      "volumes": "Volumes",
+      "type": "Type",
+      "certificate_expires": "Certificate valid until",
+      "certificate_by": "Certificate from",
+      "jails": "Watches",
+      "collections": "Watches",
+      "peers": "Devices",
+      "shares": "Shares",
+      "backup": "Backs up with",
+      "root_login": "Root login",
+      "password_login": "Password"
+    },
+    "values": {
+      "health": {
+        "starting": "Starting",
+        "healthy": "Good",
+        "unhealthy": "Bad"
+      },
+      "type": {
+        "vm": "Virtual machine",
+        "container": "System container"
+      },
+      "root_login": {
+        "yes": "Accepted, even with a password",
+        "no": "Refused",
+        "key_only": "With a key only"
+      },
+      "password_login": {
+        "yes": "Accepted",
+        "no": "Refused"
+      }
     }
   },
   "kinds": {
@@ -75,6 +113,7 @@
     "process": "Program | Programs",
     "domain": "Domain | Domains",
     "job": "Scheduled job | Scheduled jobs",
+    "guest": "Virtual machine or system container | Virtual machines and system containers",
     "external": "Outside this machine | Outside this machine",
     "project": "Project | Projects"
   },

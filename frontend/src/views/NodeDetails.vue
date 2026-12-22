@@ -100,7 +100,7 @@ import {useScanStore} from '@/stores/scan'
 const props = defineProps<{id: string}>()
 
 const {t} = useI18n()
-const {getKindLabel, getLinkLabel, getConfidenceLabel, getAttributeLabel, getReachLabel, getVerdictLabel} = useLabels()
+const {getKindLabel, getLinkLabel, getConfidenceLabel, getAttributeLabel, getAttributeValue, getReachLabel, getVerdictLabel} = useLabels()
 const scanStore = useScanStore()
 
 const node = computed(() => scanStore.scan?.nodes.get(props.id))
@@ -114,7 +114,7 @@ const facts = computed(() => {
 	const all: [label: string, value: string | undefined][] = [
 		[t('node.state'), state],
 		[t('node.project'), parent && (scanStore.scan?.nodes.get(parent)?.name ?? parent)],
-		...Object.entries(attributes).map(([name, value]): [string, string] => [getAttributeLabel(name), String(value)]),
+		...Object.entries(attributes).map(([name, value]): [string, string] => [getAttributeLabel(name), getAttributeValue(name, String(value))]),
 	]
 	return all.filter(([, value]) => value)
 })

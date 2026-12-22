@@ -35,7 +35,7 @@ export interface BoxrayScanResult {
 }
 export interface Node {
   id: string;
-  kind: "container" | "project" | "unit" | "process" | "domain" | "job" | "external";
+  kind: "container" | "project" | "unit" | "process" | "domain" | "job" | "guest" | "external";
   name: string;
   /**
    * ID of the node that contains this one.

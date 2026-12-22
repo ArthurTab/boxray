@@ -4,9 +4,18 @@ import {humanize} from '@/helpers/names'
 
 /** Words for the values of a scan. One that is not known yet is shown as it is. */
 export function useLabels() {
-	const {t, te} = useI18n()
+	const {t, te, d} = useI18n()
 
 	const translate = (key: string, value: string, plural = 1) => te(key) || te(key, 'en') ? t(key, plural) : humanize(value)
+
+	/** Lists are separated by commas, which are hard to read without spaces. */
+	const getAttributeValue = (name: string, value: string) => {
+		if (name === 'certificate_expires' && !Number.isNaN(Date.parse(value))) {
+			return d(new Date(value), {dateStyle: 'long'})
+		}
+		const key = `node.values.${name}.${value}`
+		return te(key) || te(key, 'en') ? t(key) : value.replaceAll(',', ', ')
+	}
 
 	return {
 		getKindLabel: (kind: string, plural = 1) => translate(`kinds.${kind}`, kind, plural),
@@ -15,6 +24,7 @@ export function useLabels() {
 		getReachLabel: (reach: string) => translate(`reach.${reach}`, reach),
 		getVerdictLabel: (verdict: string) => translate(`verdicts.${verdict}`, verdict),
 		getActionLabel: (action: string) => translate(`firewall.actions.${action}`, action),
+		getAttributeValue,
 		getAttributeLabel: (name: string) => translate(`node.attributes.${name}`, name),
 	}
 }

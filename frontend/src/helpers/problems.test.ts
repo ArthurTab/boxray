@@ -31,3 +31,19 @@ it('points at databases that anyone can reach', () => {
 	expect(getKeys('blocked')).toEqual([])
 	expect(getKeys(undefined, false)).toEqual(['databaseOpen', 'firewallOff'])
 })
+
+it('watches health, certificates and the login of root', () => {
+	const getKeys = (attributes: Record<string, string>, state?: string) => getProblems(parseScan(JSON.stringify({
+		schema_version: '1.3',
+		scan: {started_at: '2026-03-01T00:00:00Z'},
+		nodes: [{id: 'a', name: 'a', kind: 'container', state, attributes}],
+	}))).map(({key}) => key)
+	expect(getKeys({health: 'unhealthy'}, 'running')).toEqual(['unhealthy'])
+	expect(getKeys({health: 'unhealthy'}, 'exited')).toEqual([])
+	expect(getKeys({certificate_expires: '2026-02-28T00:00:00Z'})).toEqual(['certificateExpired'])
+	expect(getKeys({certificate_expires: '2026-03-10T00:00:00Z'})).toEqual(['certificateSoon'])
+	expect(getKeys({certificate_expires: '2026-04-10T00:00:00Z'})).toEqual([])
+	expect(getKeys({certificate_expires: 'x'})).toEqual([])
+	expect(getKeys({root_login: 'yes'})).toEqual(['rootPassword'])
+	expect(getKeys({root_login: 'key_only'})).toEqual([])
+})
