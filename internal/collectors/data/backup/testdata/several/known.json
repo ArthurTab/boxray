@@ -48,5 +48,25 @@
       "State": "exited",
       "PID": 0
     }
+  },
+  {
+    "Container": {
+      "ID": "0303030303030303030303030303030303030303030303030303030303030303",
+      "Name": "backrest",
+      "Image": "ghcr.io/garethgeorge/backrest:latest",
+      "Runtime": "docker",
+      "State": "running",
+      "PID": 30
+    }
+  },
+  {
+    "Container": {
+      "ID": "0404040404040404040404040404040404040404040404040404040404040404",
+      "Name": "restic",
+      "Image": "lobaro/restic-backup-docker:latest",
+      "Runtime": "docker",
+      "State": "running",
+      "PID": 40
+    }
   }
 ]

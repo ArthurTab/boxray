@@ -23,10 +23,10 @@ func BackupTool(program string) string {
 	return ""
 }
 
-// BackupUnit finds a backup tool in the name of a systemd unit, such as
-// "restic-backup.timer" or "pgbackrest@main.service".
-func BackupUnit(unit string) string {
-	name := strings.TrimSuffix(unit, path.Ext(unit))
+// BackupName finds a backup tool in the name of a systemd unit or of a script, such as
+// "restic-backup.timer", "pgbackrest@main.service" or "restic-backup.sh".
+func BackupName(name string) string {
+	name = strings.TrimSuffix(name, path.Ext(name))
 	if tool := BackupTool(name); tool != "" {
 		return tool
 	}

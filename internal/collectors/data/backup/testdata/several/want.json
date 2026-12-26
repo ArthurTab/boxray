@@ -48,6 +48,30 @@
           "pg_dump"
         ]
       }
+    },
+    {
+      "Detail": {
+        "At": {
+          "Kind": "container",
+          "ID": "0303030303030303030303030303030303030303030303030303030303030303"
+        },
+        "Name": "backup",
+        "Values": [
+          "backrest"
+        ]
+      }
+    },
+    {
+      "Detail": {
+        "At": {
+          "Kind": "container",
+          "ID": "0404040404040404040404040404040404040404040404040404040404040404"
+        },
+        "Name": "backup",
+        "Values": [
+          "restic"
+        ]
+      }
     }
   ],
   "diagnostics": null

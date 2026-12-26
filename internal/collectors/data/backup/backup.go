@@ -14,6 +14,7 @@ import (
 var images = map[string]string{
 	"borgmatic": "borgmatic", "docker-volume-backup": "docker-volume-backup", "volume-backup": "docker-volume-backup",
 	"duplicati": "duplicati", "kopia": "kopia", "restic": "restic", "resticprofile": "resticprofile", "autorestic": "autorestic",
+	"backrest": "backrest", "restic-backup-docker": "restic",
 	"mysql-backup": "mysqldump", "postgres-backup-local": "pg_dump", "postgres-backup-s3": "pg_dump", "db-backup": "db-backup", "databasus": "databasus",
 }
 
@@ -40,10 +41,10 @@ func (Collector) Collect(_ context.Context, in collector.Input) (collector.Resul
 			if f.State != "running" && (!timer || f.State != "waiting") {
 				continue
 			}
-			tool := collector.BackupUnit(f.Name)
+			tool := collector.BackupName(f.Name)
 			for _, t := range f.Triggers {
 				if tool == "" {
-					tool = collector.BackupUnit(t)
+					tool = collector.BackupName(t)
 				}
 			}
 			if tool != "" {

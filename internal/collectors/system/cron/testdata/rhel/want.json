@@ -10,6 +10,16 @@
         "Source": "/var/spool/cron/alice",
         "Backup": ""
       }
+    },
+    {
+      "Job": {
+        "Name": "restic-backup.sh",
+        "Schedule": "30 2 * * *",
+        "User": "alice",
+        "Program": "restic-backup.sh",
+        "Source": "/var/spool/cron/alice",
+        "Backup": "restic"
+      }
     }
   ],
   "diagnostics": null

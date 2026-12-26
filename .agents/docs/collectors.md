@@ -471,7 +471,7 @@ Order has no effect on the result.
 | `ngrok` | Service | `/api/tunnels` of its web interface | On ports 4040 to 4049 only. The file of the agent holds its token and is not read. Not reachable in a container, where a diagnostic says that the domains are unknown. |
 | `frpc` | Service | `frpc.toml`, `.yaml` or `.ini` in `/etc/frp`, `/usr/local/frp` or `/opt/frp` | The client of frp. A `subdomain` is under a domain that only the server knows. The server, `frps`, has no routes of its own. |
 | `newt` | Service | Nothing but its process | The tunnel of Pangolin gets its routes from the server and keeps no copy: a diagnostic says that they are missing. |
-| `backup` | Service | Names of units and images | Only tools that do nothing else than backups: a script called `backup.sh` is not recognised, nor is rsync. The jobs of cron are marked by `cron`, with the same list, `collector.BackupTool`. |
+| `backup` | Service | Names of units and images | Only tools that do nothing else than backups: a script called `backup.sh` is not recognised, nor is rsync. The jobs of cron are marked by `cron`, with the same list, `collector.BackupName`: `restic-backup.sh` is recognised. |
 | `manager` | Service | `~/.pm2/pids`, configuration of Supervisor | Commands of PM2 and Supervisor are not run. A PID in a file is only believed if that process is a child of the manager. In cluster mode, the ports of PM2 stay with its unit. Supervisor keeps no PIDs: its programs are found by command, when only one has it. Not in containers. |
 | `fail2ban` | Service | `fail2ban-client status` | Root only. Names of jails, not who is banned. |
 | `crowdsec` | Service | Names of the files in `/etc/crowdsec/collections` | Bouncers are in its database, which is not read. |

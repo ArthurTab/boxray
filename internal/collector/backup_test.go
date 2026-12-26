@@ -2,13 +2,14 @@ package collector
 
 import "testing"
 
-func TestBackupUnit(t *testing.T) {
-	for unit, want := range map[string]string{
+func TestBackupName(t *testing.T) {
+	for name, want := range map[string]string{
 		"restic-backup.timer": "restic", "borgmatic.timer": "borgmatic", "pgbackrest@main.service": "pgbackrest",
-		"wal-g.service": "wal-g", "dpkg-db-backup.timer": "", "app.service": "", "borgwarner.service": "",
+		"wal-g.service": "wal-g", "restic-backup": "restic", "restic-backup.sh": "restic", "backup.sh": "",
+		"dpkg-db-backup.timer": "", "app.service": "", "borgwarner.service": "",
 	} {
-		if got := BackupUnit(unit); got != want {
-			t.Errorf("%s: got %q, want %q", unit, got, want)
+		if got := BackupName(name); got != want {
+			t.Errorf("%s: got %q, want %q", name, got, want)
 		}
 	}
 }

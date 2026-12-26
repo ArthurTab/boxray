@@ -110,6 +110,16 @@
         "Source": "/etc/cron.daily",
         "Backup": ""
       }
+    },
+    {
+      "Job": {
+        "Name": "restic-backup",
+        "Schedule": "@daily",
+        "User": "root",
+        "Program": "restic-backup",
+        "Source": "/etc/cron.daily",
+        "Backup": "restic"
+      }
     }
   ],
   "diagnostics": null
