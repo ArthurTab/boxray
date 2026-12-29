@@ -153,16 +153,17 @@ func IsImage(n Node, images ...string) bool {
 	})
 }
 
-// IsOpen tells whether everyone can reach a port, as far as boxray knows: nothing
-// is known to stop them. A router or a hosting provider still can.
+// IsOpen tells whether everyone can reach a port, as far as boxray knows. It is false
+// when a firewall is active, but not understood: that is already in the diagnostics.
+// A router or a hosting provider can still stop them.
 func IsOpen(l Listen) bool {
-	return (l.Reach == "any" || l.Reach == "public") && l.Firewall != "blocked" && l.Firewall != "limited" && len(l.LimitedTo) == 0
+	return !l.Unsure && (l.Reach == "any" || l.Reach == "public") && l.Firewall != "blocked" && l.Firewall != "limited" && len(l.LimitedTo) == 0
 }
 
 // HasOpen tells whether a node has one of these TCP ports open to everyone, or any
-// port without a list.
+// port without a list. For a container, they are those inside: 5432 for "80:5432".
 func HasOpen(n Node, ports ...uint16) bool {
 	return slices.ContainsFunc(n.Listens, func(l Listen) bool {
-		return IsOpen(l) && (len(ports) == 0 || l.Protocol == "tcp" && slices.Contains(ports, l.Port))
+		return IsOpen(l) && (len(ports) == 0 || l.Protocol == "tcp" && slices.Contains(ports, cmp.Or(l.Inside, l.Port)))
 	})
 }

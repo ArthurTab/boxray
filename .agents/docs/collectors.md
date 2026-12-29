@@ -116,6 +116,7 @@ func (Collector) Checks() []check.Check {
 - `Node` runs for each node, `Machine` once. They see the finished graph: its nodes, links and firewalls, before pruning. They read nothing from the target.
 - They run even when the collector is absent, but not when it failed or was skipped.
 - Set `Absence` when it is about something that was *not* found, such as a backup. It then only runs with administrator rights, and if the collector read everything: "could not look" is not "nothing there".
+- `check.HasOpen` takes the ports as the program knows them, inside its container, and says nothing when a firewall is active but not understood.
 - `Critical` is broken, or open to anyone who tries. `Warning` will break, or is probably not what was meant. `Info` can be on purpose, and is not shown in red. When in doubt, take the lower one: a false alarm costs more trust than a missing one.
 - `Message` goes after the name of the node, and never changes: no value of the machine in it, so no secret either.
 - `Fix` is something that a person does. boxray never changes anything.

@@ -2,6 +2,7 @@ package proxy
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/ArthurTab/boxray/internal/check"
 )
@@ -34,15 +35,16 @@ func TunnelChecks(collector string, private bool) []check.Check {
 		Message: "is a database that a tunnel makes reachable from outside.",
 		Fix:     "Take it out of the tunnel and use a VPN, or make sure that the tunnel asks who connects.",
 		Node: func(m *check.Machine, n check.Node) bool {
-			return n.Attributes["datastore"] != "" && !hasPage(n) && isTarget(m, n, collector)
+			return isDatabase(n) && isTarget(m, n, collector)
 		},
 	})
 }
 
-// hasPage tells that a datastore is commonly used over HTTP by people and programs
-// elsewhere.
-func hasPage(n check.Node) bool {
-	return slices.Contains([]string{"minio", "garage", "seaweedfs", "prometheus", "loki", "victoriametrics", "mosquitto", "rabbitmq", "nats"}, n.Attributes["datastore"])
+// isDatabase leaves out those that people and programs elsewhere commonly use, and
+// programs that have several databases inside, such as GitLab.
+func isDatabase(n check.Node) bool {
+	engine := n.Attributes["datastore"]
+	return engine != "" && !strings.Contains(engine, ",") && !slices.Contains([]string{"minio", "garage", "seaweedfs", "prometheus", "loki", "victoriametrics", "mosquitto", "rabbitmq", "nats"}, engine)
 }
 
 func isTarget(m *check.Machine, n check.Node, collector string) bool {

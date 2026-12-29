@@ -68,6 +68,19 @@ func behind(port uint16, firewall string) []graph.Listen {
 	return l
 }
 
+// published is a port of a container that leads to another one inside.
+func published(port, inside uint16) []graph.Listen {
+	l := on(port)
+	l[0].Inside = inside
+	return l
+}
+
+func unsure(port uint16) []graph.Listen {
+	l := on(port)
+	l[0].Unsure = true
+	return l
+}
+
 func locally(port uint16) []graph.Listen {
 	return []graph.Listen{{Address: "127.0.0.1", Port: port, Protocol: "tcp", Reach: "loopback"}}
 }
@@ -150,12 +163,18 @@ var checkTests = []struct {
 		{ID: "container:docker/a", Kind: "container", Listens: slices.Concat(on(2019), on(9901), on(8404), on(3128), on(8080), on(6082), on(9000)), Programs: []string{"web"}},
 	}},
 
+	{name: "published on the port of another", nodes: []graph.Node{
+		{ID: "container:docker/a", Kind: "container", Listens: published(9000, 80), Programs: []string{"nginx", "php-fpm"}},
+		{ID: "container:docker/b", Kind: "container", Listens: published(2020, 2019), Programs: []string{"caddy"}},
+	}, want: []string{"caddy_admin_open"}},
+
 	// tunnel and vpn
 	{name: "tunnels", nodes: []graph.Node{
 		{ID: "container:docker/a", Kind: "container", Listens: on(3000)},
 		{ID: "container:docker/b", Kind: "container", Attributes: attributes("datastore", "postgres", "backup", "x")},
 		{ID: "container:docker/c", Kind: "container", Attributes: attributes("datastore", "minio")},
-	}, edges: slices.Concat(route("t", "container:docker/a", "cloudflared"), route("t", "container:docker/b", "frpc"), route("t", "container:docker/c", "ngrok")),
+		{ID: "container:docker/d", Kind: "container", Attributes: attributes("datastore", "postgres,prometheus,redis")},
+	}, edges: slices.Concat(route("t", "container:docker/a", "cloudflared"), route("t", "container:docker/b", "frpc"), route("t", "container:docker/c", "ngrok"), route("t", "container:docker/d", "ngrok")),
 		want: []string{"database_in_tunnel", "port_beside_tunnel"}},
 	{name: "a database in a tailnet", nodes: []graph.Node{
 		{ID: "container:docker/b", Kind: "container", Attributes: attributes("datastore", "postgres")},
@@ -217,12 +236,20 @@ var checkTests = []struct {
 	// data
 	{name: "databases", nodes: []graph.Node{
 		{ID: "container:docker/a", Kind: "container", State: "running", Listens: behind(5432, "bypassed"), Attributes: attributes("datastore", "postgres")},
-		{ID: "container:docker/b", Kind: "container", State: "running", Listens: behind(5433, "limited"), Attributes: attributes("datastore", "postgres")},
+		{ID: "container:docker/b", Kind: "container", State: "running", Listens: behind(5432, "limited"), Attributes: attributes("datastore", "postgres")},
 		{ID: "unit:dpkg-db-backup.timer", Kind: "unit", Name: "dpkg-db-backup.timer"},
 	}, want: []string{"database_open", "no_backup_seen"}},
 	{name: "databases with a backup", nodes: []graph.Node{
 		{ID: "container:docker/a", Kind: "container", State: "running", Attributes: attributes("datastore", "postgres")},
 		{ID: "job:/etc/crontab#dump.sh", Kind: "job", Name: "dump.sh"},
+	}},
+	{name: "databases on other ports", nodes: []graph.Node{
+		{ID: "container:docker/a", Kind: "container", Listens: published(15432, 5432), Attributes: attributes("datastore", "postgres")},
+		{ID: "container:docker/gitlab", Kind: "container", Listens: append(published(80, 80), published(5432, 443)...), Attributes: attributes("datastore", "postgres,prometheus,redis")},
+		{ID: "unit:mosquitto.service", Kind: "unit", Listens: on(1883), Attributes: attributes("datastore", "mosquitto")},
+	}, want: []string{"database_open"}},
+	{name: "a firewall that is not understood", nodes: []graph.Node{
+		{ID: "unit:mariadb.service", Kind: "unit", Listens: unsure(3306), Attributes: attributes("datastore", "mariadb")},
 	}},
 	{name: "only a cache", nodes: []graph.Node{{ID: "container:docker/a", Kind: "container", State: "running", Attributes: attributes("datastore", "redis")}}},
 	{name: "file shares", nodes: []graph.Node{

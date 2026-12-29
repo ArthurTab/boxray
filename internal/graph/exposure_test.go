@@ -190,3 +190,35 @@ func TestReachOfDomains(t *testing.T) {
 		})
 	}
 }
+
+func TestUnsure(t *testing.T) {
+	wall := fact.Firewall{Tool: "ufw", Family: "ipv4", Active: true, Incoming: "deny"}
+	facts := []fact.Fact{container("c1", 10, publish("0.0.0.0", 8080, 80))}
+	for name, tt := range map[string]struct {
+		facts  []fact.Fact
+		unsure bool
+	}{
+		"no firewall":      {facts, false},
+		"may go around it": {append(facts, wall), true},
+		"known to do so":   {append(facts, fact.Firewall{Tool: "ufw", Family: "ipv4", Active: true, Incoming: "deny", Bypass: []string{"docker"}}), false},
+		"off":              {append(facts, fact.Firewall{Tool: "ufw", Family: "ipv4"}), false},
+	} {
+		for _, n := range build(t, tt.facts).Nodes {
+			if l := n.Listens[0]; l.Unsure != tt.unsure || l.Inside != 80 {
+				t.Errorf("%s: %+v", name, l)
+			}
+		}
+	}
+}
+
+func TestPortsOfDocker(t *testing.T) {
+	wall := fact.Firewall{Tool: "ufw", Family: "ipv4", Active: true, Incoming: "deny"}
+	g := build(t, []fact.Fact{
+		fact.Process{PID: 5, Name: "dockerd", Unit: "docker.service"}, wall,
+		fact.Listener{Endpoint: fact.Endpoint{Host: "0.0.0.0", Port: 2375}, Protocol: "tcp", PID: 5},
+		fact.Listener{Endpoint: fact.Endpoint{Host: "0.0.0.0", Port: 8080}, Protocol: "tcp", PID: 5}, // a service of Swarm
+	})
+	if l := g.Nodes[0].Listens; len(l) != 2 || l[0].Firewall != blocked || l[1].Firewall != "" {
+		t.Errorf("%+v", l)
+	}
+}

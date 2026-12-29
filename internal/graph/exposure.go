@@ -72,6 +72,7 @@ func (b *builder) listen(l listener) Listen {
 	} else if out.Firewall == limited {
 		out.LimitedTo = b.accepted(l)
 	}
+	out.Unsure = out.Firewall == "" && len(b.filters) > 0
 	return out
 }
 
@@ -80,7 +81,10 @@ func (b *builder) listen(l listener) Listen {
 // that nothing described, and Tailscale for its own port.
 func (b *builder) opensItself(l listener) bool {
 	switch b.processes[l.pid].Name {
-	case "dockerd", "docker-proxy":
+	case "dockerd":
+		// Its own ports are like any other: its API, and those of Swarm.
+		return !slices.Contains([]uint16{2375, 2376, 2377, 7946}, l.port)
+	case "docker-proxy":
 		return true
 	case "tailscaled":
 		return l.protocol == "udp"
@@ -93,7 +97,7 @@ func (b *builder) opensItself(l listener) bool {
 // receives it on the machine, as for IPv6 to a container without an IPv6 address.
 // Only IPv4 is therefore certain.
 func (b *builder) published(p fact.PortMapping, c fact.Container) Listen {
-	out := Listen{Address: p.HostIP, Port: p.HostPort, Protocol: p.Protocol}
+	out := Listen{Address: p.HostIP, Port: p.HostPort, Protocol: p.Protocol, Inside: p.ContainerPort}
 	addr, _ := netip.ParseAddr(p.HostIP)
 	addr = addr.Unmap()
 	out.Interface, out.Reach = b.reach(addr, "")
@@ -105,6 +109,7 @@ func (b *builder) published(p fact.PortMapping, c fact.Container) Listen {
 	if out.Reach == reachVPN {
 		out.LimitedTo = []string{out.Interface}
 	}
+	out.Unsure = out.Firewall == "" && len(b.filters) > 0
 	return out
 }
 

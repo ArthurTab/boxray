@@ -59,6 +59,13 @@ type Listen struct {
 	Firewall  string `json:"firewall,omitempty"`
 	// LimitedTo holds the only interfaces and addresses that can reach it.
 	LimitedTo []string `json:"limited_to,omitempty"`
+
+	// Only for checks: they are not in the result.
+
+	// Inside is the port in the container that it leads to, or 0.
+	Inside uint16 `json:"-"`
+	// Unsure means that a firewall is active, but not what it does with this port.
+	Unsure bool `json:"-"`
 }
 
 // Firewall is a tool that filters what enters the machine, for one version of IP.
