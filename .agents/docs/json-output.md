@@ -67,7 +67,7 @@ JSON is the only output format. Other tools will parse it, so it is a public API
       "level": "warning",
       "collector": "ufw",
       "node": "container:docker/myapp-web-1",
-      "message": "has a port that is open to everyone, although the firewall has no rule for it: Docker goes around the firewall.",
+      "message": "has a port that is open to everyone, although the firewall does not let everyone in there: containers go around the firewall.",
       "fix": "Publish the port on 127.0.0.1 if only this machine needs it."
     }
   ],

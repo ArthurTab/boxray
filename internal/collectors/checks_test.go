@@ -205,6 +205,21 @@ var checkTests = []struct {
 		Tool: "ufw", Family: "ipv4", Active: true, Incoming: "deny", BypassedBy: []string{"docker"},
 		Rules: []graph.FirewallRule{{Action: "allow", Protocol: "tcp", Ports: "22,6000:6007"}},
 	}}, want: []string{"port_bypasses_firewall"}},
+	{name: "Docker opens what is only for some", nodes: []graph.Node{
+		{ID: "container:docker/a", Kind: "container", Listens: behind(8080, "bypassed")}, // for the network at home
+		{ID: "container:docker/b", Kind: "container", Listens: behind(443, "bypassed")},  // for the VPN
+		{ID: "container:docker/c", Kind: "container", Listens: behind(9000, "bypassed")}, // for nobody
+		{ID: "container:docker/d", Kind: "container", Listens: behind(3000, "bypassed")}, // for all, except one
+		{ID: "vpn:wg0", Kind: "vpn", Name: "wg0"},
+	}, walls: []graph.Firewall{{
+		Tool: "ufw", Family: "ipv4", Active: true, Incoming: "allow", BypassedBy: []string{"docker"},
+		Rules: []graph.FirewallRule{
+			{Action: "allow", Ports: "8080", From: "192.168.1.0/24"}, {Action: "deny", Ports: "8080"},
+			{Action: "allow", Ports: "443", Interface: "wg0"}, {Action: "deny", Ports: "443"},
+			{Action: "deny", Ports: "9000"},
+			{Action: "deny", From: "192.0.2.1"},
+		},
+	}}, want: []string{"port_bypasses_firewall", "port_bypasses_firewall", "port_bypasses_firewall"}},
 
 	// security
 	{name: "certificates", nodes: []graph.Node{
