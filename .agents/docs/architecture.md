@@ -32,10 +32,11 @@ There are exactly two phases. Within a phase, collectors run concurrently and ca
 |---|---|---|
 | `cmd/boxray` | `main`, nothing else | `cli` |
 | `internal/cli` | Flags, exit codes, wiring | everything below |
-| `internal/ui` | HTTP server of `boxray ui`: the page, and the API that it uses | `frontend`, `store` |
+| `internal/ui` | HTTP server of `boxray ui`: the page, and the API that it uses | `frontend`, `store`, `diff`, `report` |
 | `internal/store` | Saved machines and their scans, and files that are replaced in one step | standard library |
 | `frontend` | The page, built and embedded | nothing |
 | `website` | The public website: Astro, in English and French. Not part of the program, and the only folder that is published | nothing |
+| `internal/diff` | What changed between two results, for `boxray diff` and the page | `report`, `check`, `graph` |
 | `internal/host` | `Host` interface, local and SSH implementations, command policy | standard library |
 | `internal/host/hosttest` | Fake `Host` backed by fixtures | `host` |
 | `internal/fact` | Fact types | standard library |
