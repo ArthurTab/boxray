@@ -129,6 +129,23 @@ var checkTests = []struct {
 	{name: "a VPN behind a firewall", nodes: []graph.Node{
 		{ID: "unit:openvpn", Kind: "unit", Listens: behind(1194, "blocked"), Programs: []string{"openvpn"}},
 	}, want: []string{"vpn_port_blocked"}},
+
+	// firewall
+	{name: "off", walls: []graph.Firewall{{Tool: "ufw", Family: "ipv4"}, {Tool: "ufw", Family: "ipv6"}}, want: []string{"firewall_off"}},
+	{name: "replaced by another", walls: []graph.Firewall{{Tool: "ufw", Family: "ipv4"}, {Tool: "nftables", Family: "ipv4", Active: true, Incoming: "deny"}}},
+	{name: "blocks nothing", walls: []graph.Firewall{{Tool: "nftables", Family: "ipv4", Active: true, Incoming: "allow"}}, want: []string{"firewall_lets_all_in"}},
+	{name: "not known, or refuses at the end", walls: []graph.Firewall{
+		{Tool: "nftables", Family: "ipv4", Active: true, Incoming: "allow", Incomplete: true},
+		{Tool: "iptables", Family: "ipv4", Active: true, Incoming: "allow", Rules: []graph.FirewallRule{{Action: "reject"}}},
+	}},
+	{name: "Docker goes around it", nodes: []graph.Node{
+		{ID: "container:docker/a", Kind: "container", Listens: behind(3000, "bypassed")},
+		{ID: "container:docker/b", Kind: "container", Listens: behind(443, "bypassed")},
+		{ID: "container:docker/c", Kind: "container", Listens: behind(6005, "bypassed")}, // a rule expects it
+	}, walls: []graph.Firewall{{
+		Tool: "ufw", Family: "ipv4", Active: true, Incoming: "deny", BypassedBy: []string{"docker"},
+		Rules: []graph.FirewallRule{{Action: "allow", Protocol: "tcp", Ports: "22,6000:6007"}},
+	}}, want: []string{"port_bypasses_firewall"}},
 }
 
 func TestChecks(t *testing.T) {
