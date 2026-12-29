@@ -13,10 +13,12 @@ import (
 
 // What checks look at. Collectors never import graph.
 type (
-	Node     = graph.Node
-	Listen   = graph.Listen
-	Edge     = graph.Edge
-	Firewall = graph.Firewall
+	Node         = graph.Node
+	Listen       = graph.Listen
+	Edge         = graph.Edge
+	Evidence     = graph.Evidence
+	Firewall     = graph.Firewall
+	FirewallRule = graph.FirewallRule
 )
 
 type Level string
