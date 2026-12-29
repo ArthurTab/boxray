@@ -233,3 +233,22 @@ func TestTail(t *testing.T) {
 		t.Errorf("got %d bytes", len(out))
 	}
 }
+
+func TestCompareScans(t *testing.T) {
+	s := New(t.Context(), Options{Token: "token", Store: store.At(t.TempDir())})
+	for _, body := range []string{result, strings.NewReplacer("-20T", "-21T", `"nodes":[]`, `"nodes":[{"id":"domain:x","kind":"domain","name":"x"}]`).Replace(result)} {
+		if w := call(s, "POST", "machines/pi/scans", body); w.Code != 201 {
+			t.Fatalf("import: %d %s", w.Code, w.Body)
+		}
+	}
+	var got struct{ Added []struct{ ID string } }
+	w := call(s, "GET", "machines/pi/scans/2026-12-21T18-00-00Z/since/2026-12-20T18-00-00Z", "")
+	if err := json.Unmarshal(w.Body.Bytes(), &got); w.Code != 200 || err != nil || len(got.Added) != 1 || got.Added[0].ID != "domain:x" {
+		t.Errorf("%d %s", w.Code, w.Body)
+	}
+	for _, path := range []string{"2026-12-21T18-00-00Z/since/x", "2026-12-21T18-00-00Z/since/2020-12-20T18-00-00Z"} {
+		if w := call(s, "GET", "machines/pi/scans/"+path, ""); w.Code != 404 {
+			t.Errorf("%s: %d", path, w.Code)
+		}
+	}
+}

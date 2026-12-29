@@ -11,6 +11,8 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/ArthurTab/boxray/internal/diff"
+	"github.com/ArthurTab/boxray/internal/report"
 	"github.com/ArthurTab/boxray/internal/store"
 )
 
@@ -96,6 +98,28 @@ func (s *Server) readScan(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeScan(w, data)
+}
+
+// compareScans tells what changed between two scans of a machine.
+func (s *Server) compareScans(w http.ResponseWriter, r *http.Request) {
+	var reports [2]report.Report
+	for i, id := range []string{r.PathValue("old"), r.PathValue("id")} {
+		at, err := store.ParseID(id)
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		data, err := s.Store.ReadScan(r.PathValue("name"), at)
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		if json.Unmarshal(data, &reports[i]) != nil {
+			fail(w, store.ErrNotScan)
+			return
+		}
+	}
+	writeJSON(w, http.StatusOK, diff.Compare(reports[0], reports[1]))
 }
 
 // importScan saves a result that the page has read from a file.

@@ -75,6 +75,7 @@ func New(ctx context.Context, o Options) *Server {
 	mux.HandleFunc("GET "+api+"machines", s.listMachines)
 	mux.HandleFunc("DELETE "+api+"machines/{name}", s.removeMachine)
 	mux.HandleFunc("GET "+api+"machines/{name}/scans/{id}", s.readScan)
+	mux.HandleFunc("GET "+api+"machines/{name}/scans/{id}/since/{old}", s.compareScans)
 	mux.HandleFunc("POST "+api+"machines/{name}/scans", s.importScan)
 	mux.HandleFunc("PUT "+api+"machines/{name}/running", s.startScan)
 	mux.HandleFunc("DELETE "+api+"machines/{name}/running", s.stopScan)
