@@ -146,6 +146,34 @@ var checkTests = []struct {
 		Tool: "ufw", Family: "ipv4", Active: true, Incoming: "deny", BypassedBy: []string{"docker"},
 		Rules: []graph.FirewallRule{{Action: "allow", Protocol: "tcp", Ports: "22,6000:6007"}},
 	}}, want: []string{"port_bypasses_firewall"}},
+
+	// security
+	{name: "certificates", nodes: []graph.Node{
+		{ID: "domain:a", Attributes: attributes("certificate_expires", "2026-02-28T00:00:00Z")},
+		{ID: "domain:b", Attributes: attributes("certificate_expires", "2026-03-10T00:00:00Z")},
+		{ID: "domain:c", Attributes: attributes("certificate_expires", "2026-04-10T00:00:00Z")},
+		{ID: "domain:d", Attributes: attributes("certificate_expires", "x")},
+		// 6 days, then 90
+		{ID: "domain:e", Attributes: attributes("certificate_issued", "2026-02-26T00:00:00Z", "certificate_expires", "2026-03-04T00:00:00Z")},
+		{ID: "domain:f", Attributes: attributes("certificate_issued", "2026-02-23T12:00:00Z", "certificate_expires", "2026-03-01T12:00:00Z")},
+		{ID: "domain:g", Attributes: attributes("certificate_issued", "2025-12-10T00:00:00Z", "certificate_expires", "2026-03-10T00:00:00Z")},
+	}, want: []string{"certificate_expired", "certificate_expires_soon", "certificate_expires_soon", "certificate_expires_soon"}},
+	{name: "guards that do nothing", nodes: []graph.Node{
+		{ID: "unit:crowdsec.service", Kind: "unit", Name: "crowdsec.service", Programs: []string{"crowdsec"}},
+		{ID: "unit:fail2ban.service", Kind: "unit", Name: "fail2ban.service", Programs: []string{"fail2ban-server"}},
+	}, want: []string{"crowdsec_blind", "crowdsec_without_bouncer", "fail2ban_without_jail"}},
+	{name: "guards that work", nodes: []graph.Node{
+		{ID: "unit:crowdsec.service", Kind: "unit", Name: "crowdsec.service", Programs: []string{"crowdsec"}, Attributes: attributes("collections", "linux")},
+		{ID: "unit:b", Kind: "unit", Name: "crowdsec-firewall-bouncer.service"},
+		{ID: "unit:fail2ban.service", Kind: "unit", Programs: []string{"fail2ban-server"}, Attributes: attributes("jails", "sshd")},
+		{ID: "unit:ssh.service", Kind: "unit", Listens: on(22), Attributes: attributes("password_login", "yes", "root_login", "no")},
+	}},
+	{name: "passwords over SSH", nodes: []graph.Node{
+		{ID: "unit:ssh.service", Kind: "unit", Listens: on(22), Attributes: attributes("password_login", "yes", "root_login", "no")},
+	}, want: []string{"ssh_password_guessing"}},
+	{name: "passwords of root", nodes: []graph.Node{
+		{ID: "unit:ssh.service", Kind: "unit", Listens: on(22), Attributes: attributes("password_login", "yes", "root_login", "yes")},
+	}, want: []string{"root_password_login"}},
 }
 
 func TestChecks(t *testing.T) {
