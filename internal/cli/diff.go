@@ -120,7 +120,7 @@ func writeChanges(w io.Writer, c diff.Changes, before, after report.Report) {
 	}
 	for _, change := range c.Changed {
 		for _, f := range change.Fields {
-			name, from, to := strings.TrimSpace(f.Name+" "+f.Port), f.From, f.To
+			name, from, to := strings.TrimSpace(strings.ReplaceAll(f.Name, "_", " ")+" "+f.Port), f.From, f.To
 			if f.Name == "leads_to" {
 				from, to = targets(from, names), targets(to, names)
 			}
