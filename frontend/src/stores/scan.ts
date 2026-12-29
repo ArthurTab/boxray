@@ -1,9 +1,11 @@
 import {acceptHMRUpdate, defineStore} from 'pinia'
 import {computed, ref, shallowRef} from 'vue'
 
+import {fetchChanges, type Changes} from '@/client/changes'
 import {fetchSavedScan} from '@/client/machines'
 import {fetchScan, type Scan} from '@/client/scan'
 import {buildDiagram} from '@/helpers/diagram/buildDiagram'
+import {getMarks, mergeChanges} from '@/helpers/mergeChanges'
 import {parseScan, ScanError} from '@/helpers/parseScan'
 import {getProblems} from '@/helpers/problems'
 
@@ -11,20 +13,29 @@ const MAX_SIZE = 64 * 1024 * 1024 // as in internal/store/store.go
 
 /** The result on screen, and what is derived from it. */
 export const useScanStore = defineStore('scan', () => {
-	const scan = shallowRef<Scan>()
+	const plainScan = shallowRef<Scan>()
 	const error = shallowRef<ScanError>()
 	const ready = ref(false)
 	/** The last file that was opened, to come back to it or to save it. */
 	const openedText = shallowRef<string>()
 	let latest = 0
 
-	const diagram = computed(() => scan.value && buildDiagram(scan.value))
+	/** What changed since an earlier scan, with the ID of that one. */
+	const changes = shallowRef<Changes & {since: string}>()
+	/** Are the changes on the diagram? */
+	const comparing = ref(false)
+
+	/** With what is gone, while the changes are shown. */
+	const scan = computed(() => plainScan.value && comparing.value && changes.value ? mergeChanges(plainScan.value, changes.value) : plainScan.value)
+	const diagram = computed(() => scan.value && buildDiagram(scan.value, comparing.value && changes.value ? getMarks(changes.value) : undefined))
 	const problems = computed(() => scan.value ? getProblems(scan.value) : [])
 
 	/** Shows a result. After an error, the one before stays. */
 	function setScan(text: string): boolean {
 		try {
-			scan.value = parseScan(text)
+			plainScan.value = parseScan(text)
+			changes.value = undefined
+			comparing.value = false
 			error.value = undefined
 			return true
 		} catch (e) {
@@ -69,9 +80,20 @@ export const useScanStore = defineStore('scan', () => {
 		}
 	}
 
+	/** Finds what changed since another scan. Without an answer, there is nothing to show. */
+	async function compare(machine: string, id: string, since: string) {
+		const request = latest
+		const found = await fetchChanges(machine, id, since).catch(() => undefined)
+		if (request === latest) {
+			changes.value = found && {...found, since}
+		}
+	}
+
 	function close() {
 		latest++
-		scan.value = undefined
+		plainScan.value = undefined
+		changes.value = undefined
+		comparing.value = false
 		error.value = undefined
 	}
 
@@ -83,7 +105,7 @@ export const useScanStore = defineStore('scan', () => {
 		ready.value = true
 	}
 
-	return {scan, error, ready, diagram, problems, openedText, openFile, showOpened, showSaved, close, load}
+	return {scan, changes, comparing, compare, error, ready, diagram, problems, openedText, openFile, showOpened, showSaved, close, load}
 })
 
 if (import.meta.hot) {

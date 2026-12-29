@@ -24,8 +24,9 @@
 	--input: oklch(0.9 0 0);
 	--ring: oklch(0.6 0.15 255);
 
-	/* Ours: a port that other machines can reach, and the colours of the frames. */
+	/* Ours: a port that other machines can reach, what is new since another scan, and the colours of the frames. */
 	--open: oklch(0.55 0.15 50);
+	--added: oklch(0.5 0.13 150);
 	--group-lightness: 0.55;
 }
 
@@ -49,6 +50,7 @@
 		--ring: oklch(0.65 0.15 255);
 
 		--open: oklch(0.78 0.14 60);
+		--added: oklch(0.78 0.15 150);
 		--group-lightness: 0.72;
 	}
 }
@@ -78,6 +80,7 @@
 	--color-input: var(--input);
 	--color-ring: var(--ring);
 	--color-open: var(--open);
+	--color-added: var(--added);
 	--color-group: var(--group);
 }
 

@@ -39,7 +39,8 @@
 					v-for="line in shown.diagram.lines"
 					:key="line.id"
 					:d="shown.placed.paths.get(line.id)"
-					class="fill-none stroke-group stroke-2 transition-opacity group-data-pointing/sheet:not-data-lit:opacity-10 data-lit:stroke-3"
+					class="fill-none stroke-2 transition-opacity group-data-pointing/sheet:not-data-lit:opacity-10 data-lit:stroke-3"
+					:class="[line.mark && MARK_STYLES[line.mark], {'stroke-group': !line.mark, 'stroke-current': line.mark, '[stroke-dasharray:6_5]': line.mark === 'removed'}]"
 					:data-lit="highlight?.lines.has(line.id) || undefined"
 					:style="getColorStyle(shown.diagram.cards.get(line.to)?.group) ?? getColorStyle(shown.diagram.cards.get(line.from)?.group)"
 				/>
@@ -72,6 +73,7 @@ import {computed, ref, shallowRef, toRef, useTemplateRef, watch} from 'vue'
 import {useDiagramLayout} from '@/composables/useDiagramLayout'
 import {usePanZoom} from '@/composables/usePanZoom'
 import {GROUP_HUES} from '@/constants/colors'
+import {MARK_STYLES} from '@/constants/marks'
 import {SERVICES, type Diagram} from '@/helpers/diagram/buildDiagram'
 import {getHighlight, type Target} from '@/helpers/diagram/getHighlight'
 import type {PlacedDiagram} from '@/helpers/diagram/placeDiagram'

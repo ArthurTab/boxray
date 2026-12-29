@@ -32,6 +32,14 @@
 		>
 			{{ formatDate(scan.scan.started_at) }}
 		</p>
+		<Button
+			v-if="changes !== undefined"
+			:variant="comparing ? 'secondary' : 'outline'"
+			@click="$router.push({name: 'scan.changes'})"
+		>
+			<GitCompareArrows />
+			{{ $t('header.changes', changes) }}
+		</Button>
 		<Badge
 			v-if="firewall"
 			:variant="firewall.active ? 'secondary' : 'destructive'"
@@ -69,7 +77,7 @@
 </template>
 
 <script setup lang="ts">
-import {ArrowLeft, FolderOpen, Save} from '@lucide/vue'
+import {ArrowLeft, FolderOpen, GitCompareArrows, Save} from '@lucide/vue'
 import {computed} from 'vue'
 
 import type {Machine} from '@/client/machines'
@@ -87,6 +95,10 @@ const props = defineProps<{
 	/** Which of its scans this is. */
 	selected: string
 	canSave: boolean
+	/** How many since an earlier scan. Undefined without one. */
+	changes?: number
+	/** Are they on the diagram? */
+	comparing: boolean
 	/** How many problems are serious. */
 	serious: number
 	/** How many things are not in the diagram. */

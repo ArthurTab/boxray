@@ -1,5 +1,5 @@
 import {execFileSync, spawn, type ChildProcess} from 'node:child_process'
-import {mkdtempSync, rmSync} from 'node:fs'
+import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 
@@ -161,6 +161,42 @@ test('scans a saved machine again', async ({page, boxray, data}) => {
 	await page.getByRole('button', {name: 'View'}).click()
 	await page.getByLabel('Scans of this machine').selectOption({index: 1})
 	await expect(page.getByLabel('Diagram of the machine')).toBeVisible()
+})
+
+test('shows what changed since the scan before', async ({page, boxray, data}) => {
+	const now = JSON.parse(readFileSync(FIXTURE, 'utf8'))
+	const before = structuredClone(now)
+	before.scan.started_at = '2027-01-09T18:00:00Z'
+	before.nodes = before.nodes.filter(({name}: {name: string}) => name !== 'myapp-web-1')
+	before.nodes.push({id: 'container:old', kind: 'container', name: 'old-thing', state: 'running'})
+	before.problems = []
+	const machine = join(data, 'boxray', 'pi')
+	mkdirSync(machine, {recursive: true})
+	writeFileSync(join(machine, 'machine.json'), '{"host": "pi"}')
+	writeFileSync(join(machine, '2027-01-09T18-00-00Z.json'), JSON.stringify(before))
+	writeFileSync(join(machine, '2027-01-10T18-00-00Z.json'), JSON.stringify(now))
+
+	await page.goto(await boxray())
+	await page.getByRole('button', {name: 'View'}).click()
+	await expect(page.locator('[data-slot=card]')).toHaveCount(9) // as usual, until it is asked
+	await page.getByRole('button', {name: /\d+ changes/}).click()
+	const panel = page.getByRole('dialog')
+	await expect(panel).toContainText('New problems')
+	await expect(panel).toContainText('old-thing')
+	await expect(page.locator('[data-slot=card]')).toHaveCount(10)
+	await panel.getByRole('button', {name: 'old-thing'}).click()
+	await expect(panel).toContainText('Gone since the other scan')
+	await page.keyboard.press('Escape')
+	await expect(page.locator('[data-slot=card]', {hasText: 'old-thing'})).toContainText('gone')
+	await expect(page.locator('[data-slot=card]', {hasText: 'web'}).first()).toContainText('new')
+
+	await page.getByRole('button', {name: /\d+ changes/}).click()
+	await panel.getByLabel('Show on the diagram').uncheck()
+	await expect(page.locator('[data-slot=card]')).toHaveCount(9)
+	await page.keyboard.press('Escape')
+	await page.getByLabel('Scans of this machine').selectOption({index: 1})
+	await expect(page.locator('[data-slot=card]', {hasText: 'old-thing'})).toBeVisible()
+	await expect(page.getByRole('button', {name: /change/})).toHaveCount(0) // nothing before it
 })
 
 test('remembers the language, even on another port', async ({page, boxray}) => {

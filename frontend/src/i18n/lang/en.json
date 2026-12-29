@@ -10,7 +10,8 @@
     "firewallOn": "{tool} on",
     "firewallOff": "{tool} off",
     "back": "My machines",
-    "scans": "Scans of this machine"
+    "scans": "Scans of this machine",
+    "changes": "No change | {n} change | {n} changes"
   },
   "import": {
     "title": "Drop a boxray scan here",
@@ -111,6 +112,41 @@
     "notElevated": "This scan ran without administrator rights, so parts of the machine are missing. Scan again with --ask-sudo-password.",
     "collectorFailed": "could not be read at all.",
     "olderResult": "This result comes from a boxray that did not look for problems yet. Scan the machine again to see them."
+  },
+  "changes": {
+    "title": "What changed",
+    "since": "Since the scan of",
+    "onDiagram": "Show on the diagram",
+    "nothing": "Nothing changed between these two scans.",
+    "doubt": "Some differences may not be real",
+    "doubts": {
+      "rights": "Only one of the scans had administrator rights.",
+      "version": "Another version of boxray made each scan.",
+      "host": "The machines have different names.",
+      "collectors": "These could not read everything in one of the scans: {names}."
+    },
+    "found": "New problems",
+    "solved": "Solved problems",
+    "added": "New",
+    "removed": "Gone",
+    "changed": "Changed",
+    "links": "Links",
+    "fromTo": "{from} → {to}",
+    "port": "Port {port}",
+    "leadsTo": "Leads to",
+    "incoming": "What has no rule",
+    "closed": "closed",
+    "none": "none",
+    "marks": {
+      "added": "new",
+      "removed": "gone",
+      "changed": "changed"
+    },
+    "details": {
+      "added": "New since the other scan",
+      "removed": "Gone since the other scan",
+      "changed": "Changed since the other scan"
+    }
   },
   "node": {
     "open": "Open {url}",

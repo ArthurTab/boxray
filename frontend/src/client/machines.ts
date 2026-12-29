@@ -34,6 +34,8 @@ export async function fetchSavedScan(machine: string, scan: string): Promise<str
 	return (await send('GET', `${machine}/scans/${scan}`)).text()
 }
 
+export const fetchFromMachines = (path: string) => send('GET', path)
+
 /** Only starts it: the list of machines tells how it goes. */
 export async function startScan(machine: string, options: ScanOptions) {
 	await send('PUT', `${machine}/running`, JSON.stringify(options))

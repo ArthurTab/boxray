@@ -5,6 +5,7 @@ import Home from '@/views/Home.vue'
 import NodeDetails from '@/views/NodeDetails.vue'
 import NotDrawn from '@/views/NotDrawn.vue'
 import SaveScan from '@/views/SaveScan.vue'
+import ShowChanges from '@/views/ShowChanges.vue'
 import ShowScan from '@/views/ShowScan.vue'
 
 // Panels are routes over the page: "back" closes them and a reload keeps them.
@@ -28,6 +29,7 @@ export default createRouter({
 			children: [
 				{path: 'node/:id', name: 'node.details', component: NodeDetails, props: ({params}) => ({id: params.id})},
 				{path: 'not-drawn', name: 'notDrawn', component: NotDrawn},
+				{path: 'changes', name: 'scan.changes', component: ShowChanges, props: true},
 				{path: 'save', name: 'scan.save', component: SaveScan},
 			],
 		},

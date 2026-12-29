@@ -10,7 +10,8 @@
     "firewallOn": "{tool} actif",
     "firewallOff": "{tool} inactif",
     "back": "Mes machines",
-    "scans": "Scans de cette machine"
+    "scans": "Scans de cette machine",
+    "changes": "Aucun changement | {n} changement | {n} changements"
   },
   "import": {
     "title": "Dépose un scan boxray ici",
@@ -111,6 +112,41 @@
     "notElevated": "Ce scan a été fait sans droits administrateur : une partie de la machine manque. Relance-le avec --ask-sudo-password.",
     "collectorFailed": "n'a pas pu être lu du tout.",
     "olderResult": "Ce résultat vient d'un boxray qui ne cherchait pas encore les problèmes. Relance un scan de la machine pour les voir."
+  },
+  "changes": {
+    "title": "Ce qui a changé",
+    "since": "Depuis le scan du",
+    "onDiagram": "Montrer sur le schéma",
+    "nothing": "Rien n'a changé entre ces deux scans.",
+    "doubt": "Certaines différences ne sont peut-être pas réelles",
+    "doubts": {
+      "rights": "Un seul des deux scans avait les droits administrateur.",
+      "version": "Les deux scans viennent de versions différentes de boxray.",
+      "host": "Les machines n'ont pas le même nom.",
+      "collectors": "N'ont pas pu tout lire dans un des scans : {names}."
+    },
+    "found": "Nouveaux problèmes",
+    "solved": "Problèmes résolus",
+    "added": "Nouveau",
+    "removed": "Disparu",
+    "changed": "Modifié",
+    "links": "Liens",
+    "fromTo": "{from} → {to}",
+    "port": "Port {port}",
+    "leadsTo": "Mène à",
+    "incoming": "Ce qui n'a pas de règle",
+    "closed": "fermé",
+    "none": "aucun",
+    "marks": {
+      "added": "nouveau",
+      "removed": "disparu",
+      "changed": "modifié"
+    },
+    "details": {
+      "added": "Nouveau depuis l'autre scan",
+      "removed": "Disparu depuis l'autre scan",
+      "changed": "Modifié depuis l'autre scan"
+    }
   },
   "node": {
     "open": "Ouvrir {url}",

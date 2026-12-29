@@ -2,8 +2,13 @@
 	<!-- The sizes must agree with helpers/diagram/placeDiagram.ts. -->
 	<Card
 		class="gap-0 border-[1.5px] py-0 shadow-xs"
-		:class="{'border-destructive': card.trouble || card.wrong.has(card.node.id), 'border-dashed': card.idle}"
+		:class="{'border-destructive': card.trouble || card.wrong.has(card.node.id), 'border-dashed': card.idle || mark === 'removed', 'border-added': mark === 'added'}"
 	>
+		<span
+			v-if="mark"
+			class="pointer-events-none absolute start-2 -top-2.5 rounded-full border border-current bg-card px-1.5 text-xs leading-4 font-semibold"
+			:class="MARK_STYLES[mark]"
+		>{{ $t(`changes.marks.${mark}`) }}</span>
 		<button
 			type="button"
 			class="flex h-[53px] w-full shrink-0 items-center gap-2.5 rounded-xl ps-2 pe-3 text-start hover:bg-accent"
@@ -24,6 +29,7 @@
 				<span
 					data-slot="diagram-card-title"
 					class="truncate text-[15px] font-semibold"
+					:class="{'line-through': mark === 'removed'}"
 				>{{ card.title }}</span>
 				<span
 					v-if="card.trouble"
@@ -76,8 +82,18 @@
 						<title>{{ $t('diagram.limitedSite') }}</title>
 					</LockKeyhole>
 					<span
+						v-if="card.marks.has(site.id)"
+						role="img"
+						class="font-semibold"
+						:class="MARK_STYLES[card.marks.get(site.id)!]"
+						:aria-label="$t(`changes.marks.${card.marks.get(site.id)}`)"
+					>{{ MARK_SIGNS[card.marks.get(site.id)!] }}</span>
+					<span
 						class="truncate"
-						:class="{'underline decoration-destructive decoration-wavy': card.wrong.has(site.id)}"
+						:class="{
+							'underline decoration-destructive decoration-wavy': card.wrong.has(site.id),
+							'line-through': card.marks.get(site.id) === 'removed',
+						}"
 						:title="card.wrong.has(site.id) ? $t('problems.toSee') : undefined"
 					>{{ site.name }}</span>
 				</button>
@@ -88,11 +104,13 @@
 
 <script setup lang="ts">
 import {LockKeyhole, TriangleAlert} from '@lucide/vue'
+import {computed} from 'vue'
 
 import {Card} from '@/components/ui/card'
 import {useLabels} from '@/composables/useLabels'
 import type {DiagramCard} from '@/helpers/diagram/buildDiagram'
 import type {Target} from '@/helpers/diagram/getHighlight'
+import {MARK_SIGNS, MARK_STYLES} from '@/constants/marks'
 import {PORT_STYLES} from '@/constants/portStyles'
 import {isLimited} from '@/helpers/ports'
 import {MAX_PORTS} from '@/helpers/diagram/placeDiagram'
@@ -113,6 +131,8 @@ const emit = defineEmits<{
 }>()
 
 const {getKindLabel, getStateLabel} = useLabels()
+
+const mark = computed(() => props.card.marks.get(props.card.node.id))
 
 /** A mouse and a keyboard both point at a card or at one of its sites. */
 function pointing(site?: string) {

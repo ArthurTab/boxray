@@ -1,4 +1,5 @@
 import type {Scan, ScanEdge, ScanNode} from '@/client/scan'
+import type {Mark, Marks} from '@/helpers/mergeChanges'
 import {getProjectTitle, getTitle} from '@/helpers/names'
 import {getPorts, type Port} from '@/helpers/ports'
 import {getProblems, getTrouble, isActive, type Trouble} from '@/helpers/problems'
@@ -16,6 +17,8 @@ export interface DiagramCard {
 	trouble?: Trouble
 	/** IDs of itself and its sites, when something serious is wrong with them. */
 	wrong: Set<string>
+	/** What changed in itself and its sites, by ID. */
+	marks: Marks
 	idle: boolean
 }
 
@@ -27,6 +30,8 @@ export interface DiagramLine {
 	to: string
 	/** The rows that it is about, when it is not the whole card. */
 	toSites?: string[]
+	/** Only when it is that of all the links that it stands for. */
+	mark?: Mark
 }
 
 export interface DiagramGroup {
@@ -47,7 +52,7 @@ export interface Diagram {
 export const SERVICES = 'services'
 
 /** Decides what is drawn: what is linked, with what belongs together in a frame. */
-export function buildDiagram(scan: Scan): Diagram {
+export function buildDiagram(scan: Scan, marks: Marks = new Map()): Diagram {
 	const edges = scan.edges.filter(edge => !isMinor(scan, edge))
 	const linked = new Set(edges.flatMap(edge => [edge.from, edge.to]))
 	const proxies = new Set(edges.filter(edge => edge.kind === 'served_by').map(edge => edge.to))
@@ -72,6 +77,7 @@ export function buildDiagram(scan: Scan): Diagram {
 			ports: getPorts(node),
 			trouble,
 			wrong: new Set([node, ...sites].map(({id}) => id).filter(id => wrong.has(id))),
+			marks: new Map([node, ...sites].flatMap(({id}) => marks.has(id) ? [[id, marks.get(id)!]] : [])),
 			idle: !trouble && !isActive(node),
 		})
 	}
@@ -81,7 +87,7 @@ export function buildDiagram(scan: Scan): Diagram {
 	return {
 		groups: [...used].map(id => ({id, title: id === SERVICES ? undefined : getProjectTitle(scan.nodes.get(id)!)})),
 		cards,
-		lines: getLines(scan, edges, cards),
+		lines: getLines(scan, edges, cards, marks),
 		hidden: [...scan.nodes.values()].filter(node => !cards.has(node.id) && !used.has(node.id) && !isRow(node)),
 	}
 }
@@ -129,16 +135,20 @@ function getSites(scan: Scan, proxy: ScanNode): ScanNode[] {
 }
 
 /** One line for each pair, however many ways there are to know about it. */
-function getLines(scan: Scan, edges: ScanEdge[], cards: Map<string, DiagramCard>): DiagramLine[] {
+function getLines(scan: Scan, edges: ScanEdge[], cards: Map<string, DiagramCard>, marks: Marks): DiagramLine[] {
 	const lines = new Map<string, DiagramLine>()
-	for (const {from, to, kind, domains} of edges) {
+	const add = (line: DiagramLine, mark?: Mark) => {
+		const before = lines.get(line.id)
+		lines.set(line.id, {...line, mark: before && before.mark !== mark ? undefined : mark})
+	}
+	for (const {id: edge, from, to, kind, domains} of edges) {
 		const card = cards.get(from)
 		if (card && kind === 'gives_access_to' && scan.nodes.get(to)?.kind === 'domain') {
 			for (const {to: proxy} of (scan.out.get(to) ?? []).filter(edge => edge.kind === 'served_by' && cards.has(edge.to))) {
 				const id = `${from}|sites|${proxy}`
 				const line = lines.get(id) ?? {id, from, to: proxy, toSites: []}
 				line.toSites!.push(to)
-				lines.set(id, line)
+				add(line, marks.get(edge))
 			}
 			continue
 		}
@@ -148,7 +158,7 @@ function getLines(scan: Scan, edges: ScanEdge[], cards: Map<string, DiagramCard>
 		const rows = kind === 'routes_to' ? card.sites.filter(site => domains.includes(site.name)) : []
 		for (const site of rows.length > 0 ? rows : [undefined]) {
 			const id = `${from}|${site?.id ?? ''}|${to}`
-			lines.set(id, {id, from, site: site?.id, to})
+			add({id, from, site: site?.id, to}, marks.get(edge))
 		}
 	}
 	return [...lines.values()]

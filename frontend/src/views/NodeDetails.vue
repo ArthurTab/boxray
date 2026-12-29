@@ -9,6 +9,17 @@
 				{{ getKindLabel(node.kind) }}
 			</Badge>
 		</template>
+		<section v-if="mark">
+			<h3 class="font-semibold">
+				<span :class="MARK_STYLES[mark]">{{ MARK_SIGNS[mark] }}</span>
+				{{ $t(`changes.details.${mark}`) }}
+			</h3>
+			<ChangedFields
+				v-if="changed"
+				:kind="node.kind"
+				:fields="changed.fields"
+			/>
+		</section>
 		<section v-if="problems.length > 0">
 			<h3 class="font-semibold">
 				{{ $t('problems.title') }}
@@ -115,12 +126,15 @@ import {computed} from 'vue'
 import {useI18n} from 'vue-i18n'
 
 import type {ScanEdge, ScanNode} from '@/client/scan'
+import ChangedFields from '@/components/misc/ChangedFields.vue'
 import SidePanel from '@/components/misc/SidePanel.vue'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {useAccess} from '@/composables/useAccess'
 import {useLabels} from '@/composables/useLabels'
+import {MARK_SIGNS, MARK_STYLES} from '@/constants/marks'
 import {getSiteUrl} from '@/helpers/getSiteUrl'
+import {getMarks} from '@/helpers/mergeChanges'
 import {getShortName} from '@/helpers/names'
 import {useScanStore} from '@/stores/scan'
 
@@ -132,6 +146,8 @@ const {getPortAccess, getSiteAccess} = useAccess()
 const scanStore = useScanStore()
 
 const node = computed(() => scanStore.scan?.nodes.get(props.id))
+const mark = computed(() => scanStore.comparing && scanStore.changes ? getMarks(scanStore.changes).get(props.id) : undefined)
+const changed = computed(() => scanStore.changes?.changed.find(({node: {id}}) => id === props.id))
 const problems = computed(() => scanStore.problems.filter(problem => problem.node && problem.node === node.value))
 const siteAccess = computed(() => scanStore.scan && node.value && getSiteAccess(scanStore.scan, node.value))
 const url = computed(() => node.value && getSiteUrl(node.value))

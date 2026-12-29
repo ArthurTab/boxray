@@ -28,6 +28,8 @@ The list of machines is read again every second while a scan runs, and when the 
 
 What is wrong comes from `problems` in the result, never from the page: a new check needs only its translations here. The page adds what the scan itself could not see. A result from before 1.6 has no `problems`, and the page says so. Cards and sites with a serious problem are marked.
 
+What changed since an earlier scan comes from `internal/diff`, through the API: the page compares nothing itself. `helpers/mergeChanges` puts what is gone back into the scan, so that the diagram and the panels show it like the rest, with a mark. The changes are asked for each saved scan, against the one before, but only drawn once the reader opens them.
+
 ## Commands
 
 ```bash

@@ -1,4 +1,4 @@
-import type {Machine} from '@/client/machines'
+import type {Machine, SavedScan} from '@/client/machines'
 
 /** What boxray accepts as a name, for the `pattern` of a field. */
 export const NAME_PATTERN = '[a-z0-9][a-z0-9._\\-]*'
@@ -20,4 +20,11 @@ export function getScanCommand({name, host, sudo}: Pick<Machine, 'name' | 'host'
 
 function quote(text: string): string {
 	return /^[\w@.:/-]+$/.test(text) ? text : `'${text.replaceAll('\'', '\'\\\'\'')}'`
+}
+
+/** Those that a scan can be compared with, the latest first. */
+export function getEarlierScans(machine: Machine | undefined, scan: string): SavedScan[] {
+	const scans = machine?.scans ?? []
+	const index = scans.findIndex(({id}) => id === scan)
+	return index < 0 ? [] : scans.slice(index + 1)
 }
