@@ -28,6 +28,8 @@ type Graph struct {
 	Firewalls   []Firewall
 	Diagnostics []Diagnostic
 	Pruned      int
+
+	prune func(needed []string) Graph
 }
 
 // The JSON tags are those of the output format, a public API: see
@@ -41,6 +43,9 @@ type Node struct {
 	State      string            `json:"state,omitempty"`
 	Listens    []Listen          `json:"listens,omitempty"`
 	Attributes map[string]string `json:"attributes,omitempty"`
+	// Programs are the names of what runs in it, sorted. Only for checks: they are not
+	// in the result.
+	Programs []string `json:"-"`
 }
 
 // Listen is a port as seen from the machine, not from inside a container.
@@ -170,11 +175,35 @@ func Build(sources []Source, hostname string, keepAll bool) Graph {
 	if n := len(b.undescribed); n > 0 {
 		b.warn("unresolved_value", fmt.Sprintf("%d containers run processes, but no collector described them", n))
 	}
-	pruned := 0
-	if !keepAll {
-		pruned = b.prune()
+	b.addPrograms()
+	g := b.graph(0)
+	g.prune = func(needed []string) Graph { return b.graph(b.prune(needed)) }
+	if keepAll {
+		return g
 	}
-	return b.graph(pruned)
+	return g.Prune(nil)
+}
+
+// Prune drops what says little from a graph that has everything, except the nodes
+// with these IDs. It can only be done once.
+func (g Graph) Prune(needed []string) Graph { return g.prune(needed) }
+
+// addPrograms creates no node: what is not one yet offers nothing.
+func (b *builder) addPrograms() {
+	for pid, p := range b.processes {
+		before := len(b.nodes)
+		n := b.owner(pid, false)
+		if len(b.nodes) > before { // such as the session of a user
+			delete(b.nodes, n.ID)
+			continue
+		}
+		if n != nil && !slices.Contains(n.Programs, p.Name) {
+			n.Programs = append(n.Programs, p.Name)
+		}
+	}
+	for _, n := range b.nodes {
+		slices.Sort(n.Programs)
+	}
 }
 
 func (b *builder) warn(code, message string) {
@@ -641,8 +670,11 @@ var background = regexp.MustCompile(`^(crowdsec|crowdsec-firewall-bouncer|fail2b
 // which may only have a Unix socket, and those that someone wrote for this
 // machine. Triggering a unit only counts if that unit stays, or every stock timer
 // would be kept.
-func (b *builder) prune() int {
+func (b *builder) prune(needed []string) int {
 	keep := map[string]bool{}
+	for _, id := range needed {
+		keep[id] = true
+	}
 	for _, e := range b.edges {
 		if e.Kind != triggers {
 			keep[e.From], keep[e.To] = true, true

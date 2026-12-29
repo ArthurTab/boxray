@@ -438,3 +438,19 @@ func TestHiddenListener(t *testing.T) {
 		t.Errorf("got %+v", g.Diagnostics)
 	}
 }
+
+func TestPruneKeepsWhatIsNeeded(t *testing.T) {
+	g := Build([]Source{{"systemd", []fact.Fact{
+		fact.Unit{Name: "stock.service", State: "failed"},
+		fact.Unit{Name: "other.service", State: "running"},
+		fact.Process{PID: 7, Name: "otherd", Unit: "other.service"},
+		fact.Process{PID: 8, Name: "bash", Unit: "session-3.scope"},
+	}}}, "pi", true)
+	if len(g.Nodes) != 2 || !slices.Equal(g.Nodes[0].Programs, []string{"otherd"}) {
+		t.Fatalf("everything: %+v", g.Nodes)
+	}
+	g = g.Prune([]string{"unit:stock.service"})
+	if len(g.Nodes) != 1 || g.Nodes[0].Name != "stock.service" || g.Pruned != 1 {
+		t.Errorf("pruned: %+v, %d", g.Nodes, g.Pruned)
+	}
+}
