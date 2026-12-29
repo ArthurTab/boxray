@@ -24,6 +24,12 @@
 					</Button>
 					<strong v-if="problem.collector">{{ problem.collector }}</strong>
 					{{ problem.key ? $t(`problems.${problem.key}`) : getMessage(problem.text ?? '') }}
+					<p
+						v-if="problem.fix"
+						class="mt-1 text-muted-foreground"
+					>
+						{{ getMessage(problem.fix) }}
+					</p>
 				</li>
 			</ul>
 		</section>

@@ -6,30 +6,11 @@ export interface Problem {
 	serious: boolean
 	node?: ScanNode
 	/** A key of `problems` in the translations, or the text that boxray wrote. */
-	key?: Trouble | 'notElevated' | 'collectorFailed' | 'firewallOff' | 'databaseOpen' | 'certificateExpired' | 'certificateSoon' | 'rootPassword'
+	key?: 'notElevated' | 'collectorFailed' | 'olderResult'
 	text?: string
+	/** What to do about it, as boxray wrote it. */
+	fix?: string
 	collector?: string
-}
-
-/** A database that listens to everyone, where no rule is known to stop them. */
-function isOpenDatabase({attributes, listens}: ScanNode): boolean {
-	return Boolean(attributes.datastore) && listens.some(({reach, firewall}) =>
-		(reach === 'any' || reach === 'public') && firewall !== 'blocked' && firewall !== 'limited')
-}
-
-/** Tools renew a certificate when a third of its life is left, which can be days or hours. */
-const SOON = 14 * 24 * 3600 * 1000
-const SOON_PART = 1 / 6
-
-/** Compares with the time of the scan: the file may be opened much later. */
-function getCertificateProblem(scan: Scan, {attributes}: ScanNode): 'certificateExpired' | 'certificateSoon' | undefined {
-	const end = Date.parse(attributes.certificate_expires ?? '')
-	const left = end - Date.parse(scan.scan.started_at)
-	const life = end - Date.parse(attributes.certificate_issued ?? '')
-	if (left <= 0) {
-		return 'certificateExpired'
-	}
-	return left < (life > 0 ? Math.min(SOON, life * SOON_PART) : SOON) ? 'certificateSoon' : undefined
 }
 
 const TROUBLES: Record<string, Trouble> = {
@@ -59,28 +40,16 @@ export function isActive({kind, state}: ScanNode): boolean {
 	return state === undefined || state === 'running' || (kind === 'unit' && ACTIVE_UNITS.includes(state))
 }
 
-/** All there is to know, the serious first. */
+/** What boxray found wrong, and what the scan could not see. The serious first. */
 export function getProblems(scan: Scan): Problem[] {
-	const problems: Problem[] = []
-	for (const node of scan.nodes.values()) {
-		const key = getTrouble(node)
-		if (key) {
-			problems.push({serious: true, node, key})
-		}
-		if (isOpenDatabase(node)) {
-			problems.push({serious: true, node, key: 'databaseOpen'})
-		}
-		const certificate = getCertificateProblem(scan, node)
-		if (certificate) {
-			problems.push({serious: true, node, key: certificate})
-		}
-		if (node.attributes.root_login === 'yes') {
-			problems.push({serious: true, node, key: 'rootPassword'})
-		}
-	}
-	// One that is installed was probably meant to work, unless another took over.
-	if (scan.firewalls.length > 0 && !scan.firewalls.some(({active}) => active)) {
-		problems.push({serious: true, key: 'firewallOff'})
+	const problems: Problem[] = (scan.problems ?? []).map(({level, node, message, fix}) => ({
+		serious: level !== 'info',
+		node: node === undefined ? undefined : scan.nodes.get(node),
+		text: message,
+		fix,
+	}))
+	if (!scan.problems) {
+		problems.push({serious: false, key: 'olderResult'})
 	}
 	if (scan.scan.elevated === false) {
 		problems.push({serious: true, key: 'notElevated'})

@@ -106,17 +106,11 @@
     "toKnow": "À savoir"
   },
   "problems": {
-    "failed": "est en échec.",
-    "restarting": "s'arrête en boucle : il attendait d'être relancé.",
-    "dead": "est mort et n'a pas pu être supprimé.",
+    "title": "Ce qui ne va pas",
+    "toSee": "A un problème",
     "notElevated": "Ce scan a été fait sans droits administrateur : une partie de la machine manque. Relance-le avec --ask-sudo-password.",
     "collectorFailed": "n'a pas pu être lu du tout.",
-    "firewallOff": "Le pare-feu est installé mais inactif : rien ne filtre ce qui entre sur cette machine, sauf un outil que boxray ne lit pas.",
-    "databaseOpen": "est une base qui écoute sur toutes les adresses, et aucune règle de pare-feu connue n'arrête les autres machines.",
-    "unhealthy": "tourne, mais son test de santé échoue.",
-    "certificateExpired": "a un certificat expiré sur cette machine.",
-    "certificateSoon": "a un certificat qui expire bientôt et qui aurait déjà dû être renouvelé.",
-    "rootPassword": "accepte que root se connecte avec un mot de passe : une clé est bien plus sûre."
+    "olderResult": "Ce résultat vient d'un boxray qui ne cherchait pas encore les problèmes. Relance un scan de la machine pour les voir."
   },
   "node": {
     "open": "Ouvrir {url}",

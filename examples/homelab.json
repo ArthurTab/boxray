@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.1",
+  "schema_version": "1.6",
   "boxray_version": "0.1.0",
   "scan": {
     "started_at": "2027-01-10T18:00:00Z",
@@ -681,6 +681,16 @@
           "detail": "connection to 127.0.0.1:8085"
         }
       ]
+    }
+  ],
+  "problems": [
+    {
+      "code": "unit_restarting",
+      "level": "critical",
+      "collector": "systemd",
+      "node": "unit:old-bot.service",
+      "message": "keeps stopping: it was waiting to be started again.",
+      "fix": "Read why it stops with journalctl -u and its name."
     }
   ],
   "collectors": [

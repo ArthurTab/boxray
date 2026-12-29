@@ -72,6 +72,10 @@ test('opens panels that "back" and a reload respect', async ({page, boxray}) => 
 	await page.getByRole('button', {name: '2 to look at'}).click()
 	await expect(panel).toContainText('broken keeps stopping')
 	await expect(panel).toContainText('Robot')
+	await expect(panel).toContainText('Schedule a backup to another machine')
+	await panel.getByRole('button', {name: 'broken', exact: true}).click()
+	await expect(panel).toContainText('Keeps stopping: it was waiting to be started again.')
+	await expect(panel).toContainText('Read why it stops with journalctl')
 })
 
 test('moves with the mouse without opening anything', async ({page, boxray}) => {

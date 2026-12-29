@@ -36,7 +36,7 @@ boxray scans a Linux machine, finds its services, containers, ports, sites and s
 - **Nothing to install on the server:** if `ssh my-server` works, boxray works.
 - **Read-only:** it never writes, restarts or changes anything there.
 - **Open ports at a glance:** those that other machines can reach stand out.
-- **Problems too:** services that failed or keep restarting are shown in red.
+- **Problems too, and what to do about them:** services that failed, databases open to everyone, certificates that nobody renews, ports that go around the firewall... Each comes with a way to fix it, which is up to you.
 - **All your machines in one place:** add them once, then look at their diagrams and scan again whenever you want.
 - **Private:** the result stays on your computer. No account, no telemetry.
 - **Made for scripts as well:** the result is a JSON file with a [documented format](.agents/docs/json-output.md).

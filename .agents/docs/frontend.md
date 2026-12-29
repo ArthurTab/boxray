@@ -26,6 +26,8 @@ The page also works without boxray behind it, opened from a disk: it then only o
 
 The list of machines is read again every second while a scan runs, and when the window gets the focus. The requests are in `client/machines.ts`, and what they may do is in [security](security.md#the-viewer).
 
+What is wrong comes from `problems` in the result, never from the page: a new check needs only its translations here. The page adds what the scan itself could not see. A result from before 1.6 has no `problems`, and the page says so. Cards and sites with a serious problem are marked.
+
 ## Commands
 
 ```bash

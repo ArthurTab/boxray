@@ -9,6 +9,24 @@
 				{{ getKindLabel(node.kind) }}
 			</Badge>
 		</template>
+		<section v-if="problems.length > 0">
+			<h3 class="font-semibold">
+				{{ $t('problems.title') }}
+			</h3>
+			<ul>
+				<li
+					v-for="problem in problems"
+					:key="problem.text"
+					class="mt-2 text-sm wrap-anywhere"
+					:class="{'border-s-3 border-destructive ps-3': problem.serious}"
+				>
+					{{ getSentence(problem.text) }}
+					<p class="mt-1 text-muted-foreground">
+						{{ getMessage(problem.fix ?? '') }}
+					</p>
+				</li>
+			</ul>
+		</section>
 		<Button
 			v-if="url"
 			as="a"
@@ -114,6 +132,7 @@ const {getPortAccess, getSiteAccess} = useAccess()
 const scanStore = useScanStore()
 
 const node = computed(() => scanStore.scan?.nodes.get(props.id))
+const problems = computed(() => scanStore.problems.filter(problem => problem.node && problem.node === node.value))
 const siteAccess = computed(() => scanStore.scan && node.value && getSiteAccess(scanStore.scan, node.value))
 const url = computed(() => node.value && getSiteUrl(node.value))
 
@@ -146,6 +165,12 @@ function getLinks(direction: 'in' | 'out', edges: ScanEdge[] = []) {
 			other: scanStore.scan!.nodes.get(direction === 'in' ? edge.from : edge.to)!,
 		})),
 	}))
+}
+
+/** Without the name in front, as it is the title. */
+function getSentence(text = ''): string {
+	const message = getMessage(text)
+	return message.charAt(0).toLocaleUpperCase() + message.slice(1)
 }
 
 /** Where a port listens, then who can reach it and what the firewall says. */

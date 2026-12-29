@@ -1,7 +1,7 @@
 import type {Scan, ScanEdge, ScanNode} from '@/client/scan'
 import {getProjectTitle, getTitle} from '@/helpers/names'
 import {getPorts, type Port} from '@/helpers/ports'
-import {getTrouble, isActive, type Trouble} from '@/helpers/problems'
+import {getProblems, getTrouble, isActive, type Trouble} from '@/helpers/problems'
 
 export interface DiagramCard {
 	node: ScanNode
@@ -14,6 +14,8 @@ export interface DiagramCard {
 	sites: ScanNode[]
 	ports: Port[]
 	trouble?: Trouble
+	/** IDs of itself and its sites, when something serious is wrong with them. */
+	wrong: Set<string>
 	idle: boolean
 }
 
@@ -50,6 +52,8 @@ export function buildDiagram(scan: Scan): Diagram {
 	const linked = new Set(edges.flatMap(edge => [edge.from, edge.to]))
 	const proxies = new Set(edges.filter(edge => edge.kind === 'served_by').map(edge => edge.to))
 
+	const wrong = new Set(getProblems(scan).filter(({serious}) => serious).map(({node}) => node?.id))
+
 	const cards = new Map<string, DiagramCard>()
 	for (const node of scan.nodes.values()) {
 		if (!isShown(scan, node, linked)) {
@@ -58,14 +62,16 @@ export function buildDiagram(scan: Scan): Diagram {
 		const project = node.parent ? scan.nodes.get(node.parent) : undefined
 		const standsAlone = ['external', 'container', 'vpn'].includes(node.kind) || proxies.has(node.id)
 		const trouble = getTrouble(node)
+		const sites = getSites(scan, node)
 		cards.set(node.id, {
 			node,
 			title: getTitle(node, project),
 			note: node.kind === 'vpn' ? node.name : undefined,
 			group: project?.id ?? (standsAlone ? '' : SERVICES),
-			sites: getSites(scan, node),
+			sites,
 			ports: getPorts(node),
 			trouble,
+			wrong: new Set([node, ...sites].map(({id}) => id).filter(id => wrong.has(id))),
 			idle: !trouble && !isActive(node),
 		})
 	}

@@ -2,7 +2,7 @@
 	<!-- The sizes must agree with helpers/diagram/placeDiagram.ts. -->
 	<Card
 		class="gap-0 border-[1.5px] py-0 shadow-xs"
-		:class="{'border-destructive': card.trouble, 'border-dashed': card.idle}"
+		:class="{'border-destructive': card.trouble || card.wrong.has(card.node.id), 'border-dashed': card.idle}"
 	>
 		<button
 			type="button"
@@ -12,6 +12,14 @@
 			@click="$emit('select', card.node.id)"
 		>
 			<NodeIcon :node="card.node" />
+			<TriangleAlert
+				v-if="card.wrong.has(card.node.id) && !card.trouble"
+				role="img"
+				class="absolute -end-2 -top-2 size-5 fill-card text-destructive"
+				:aria-label="$t('problems.toSee')"
+			>
+				<title>{{ $t('problems.toSee') }}</title>
+			</TriangleAlert>
 			<span class="grid min-w-0 leading-tight">
 				<span
 					data-slot="diagram-card-title"
@@ -67,7 +75,11 @@
 					>
 						<title>{{ $t('diagram.limitedSite') }}</title>
 					</LockKeyhole>
-					<span class="truncate">{{ site.name }}</span>
+					<span
+						class="truncate"
+						:class="{'underline decoration-destructive decoration-wavy': card.wrong.has(site.id)}"
+						:title="card.wrong.has(site.id) ? $t('problems.toSee') : undefined"
+					>{{ site.name }}</span>
 				</button>
 			</li>
 		</ul>
@@ -75,7 +87,7 @@
 </template>
 
 <script setup lang="ts">
-import {LockKeyhole} from '@lucide/vue'
+import {LockKeyhole, TriangleAlert} from '@lucide/vue'
 
 import {Card} from '@/components/ui/card'
 import {useLabels} from '@/composables/useLabels'

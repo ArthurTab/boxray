@@ -44,6 +44,7 @@ export function parseScan(text: string): Scan {
 		out: Map.groupBy(edges, edge => edge.from),
 		in: Map.groupBy(edges, edge => edge.to),
 		firewalls: objects(raw.firewalls).map(firewall => ({...firewall, rules: objects(firewall.rules)})),
+		problems: Array.isArray(raw.problems) ? objects(raw.problems) : undefined,
 		collectors: objects(raw.collectors),
 		diagnostics: objects(raw.diagnostics),
 	}

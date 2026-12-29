@@ -9,6 +9,7 @@ export type ScanNode = Open<Required<Pick<BoxrayScanResult['nodes'][number], 'li
 export type ScanEdge = Open<Omit<BoxrayScanResult['edges'][number], 'domains'> & {domains: string[]}, 'kind' | 'confidence'>
 export type ScanFirewall = NonNullable<BoxrayScanResult['firewalls']>[number]
 export type ScanDiagnostic = BoxrayScanResult['diagnostics'][number]
+export type ScanProblem = NonNullable<BoxrayScanResult['problems']>[number]
 export type ScanCollector = BoxrayScanResult['collectors'][number]
 
 /** A result, with its links indexed. */
@@ -20,6 +21,8 @@ export interface Scan {
 	out: Map<string, ScanEdge[]>
 	in: Map<string, ScanEdge[]>
 	firewalls: ScanFirewall[]
+	/** Undefined in a result from before 1.6, which did not look for any. */
+	problems?: ScanProblem[]
 	collectors: ScanCollector[]
 	diagnostics: ScanDiagnostic[]
 }

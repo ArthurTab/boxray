@@ -106,17 +106,11 @@
     "toKnow": "To know"
   },
   "problems": {
-    "failed": "has failed.",
-    "restarting": "keeps stopping: it was waiting to be started again.",
-    "dead": "is dead and could not be removed.",
+    "title": "What is wrong",
+    "toSee": "Has a problem",
     "notElevated": "This scan ran without administrator rights, so parts of the machine are missing. Scan again with --ask-sudo-password.",
     "collectorFailed": "could not be read at all.",
-    "firewallOff": "The firewall is installed but not active: nothing filters what enters this machine, unless something that boxray does not read does.",
-    "databaseOpen": "is a database that listens on every address, and no known firewall rule stops other machines.",
-    "unhealthy": "is running, but its health check fails.",
-    "certificateExpired": "has a certificate on this machine that expired.",
-    "certificateSoon": "has a certificate that expires soon and should have been renewed already.",
-    "rootPassword": "lets root log in with a password: a key is much safer."
+    "olderResult": "This result comes from a boxray that did not look for problems yet. Scan the machine again to see them."
   },
   "node": {
     "open": "Open {url}",

@@ -314,6 +314,23 @@
       "evidence": []
     }
   ],
+  "problems": [
+    {
+      "code": "unit_restarting",
+      "level": "critical",
+      "collector": "systemd",
+      "node": "unit:broken.service",
+      "message": "keeps stopping: it was waiting to be started again.",
+      "fix": "Read why it stops with journalctl -u and its name."
+    },
+    {
+      "code": "no_backup_seen",
+      "level": "info",
+      "collector": "backup",
+      "message": "This machine has databases, and boxray sees nothing that makes backups of them.",
+      "fix": "Schedule a backup to another machine. If a script, the host of this machine or another one does it already, all is well."
+    }
+  ],
   "collectors": [
     {
       "name": "caddy",

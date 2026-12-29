@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.5",
+  "schema_version": "1.6",
   "boxray_version": "0.1.0",
   "scan": {
     "started_at": "2026-12-22T09:00:00Z",
@@ -1359,6 +1359,7 @@
       ]
     }
   ],
+  "problems": [],
   "collectors": [
     {
       "name": "apache",
