@@ -45,6 +45,7 @@ type Process struct {
 	Unit        string // systemd unit owning the cgroup, if any
 	ContainerID string // container owning the cgroup, if any
 	Guest       string // virtual machine or system container, as "vm/100" or "container/web"
+	Session     bool   // someone who logged in started it, or a program that they started
 }
 
 type Listener struct {

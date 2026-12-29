@@ -113,10 +113,11 @@ var checkTests = []struct {
 	{name: "telnet", nodes: []graph.Node{{ID: "unit:a", Kind: "unit", Listens: on(23)}}, want: []string{"clear_text_login"}},
 	{name: "telnet behind a firewall", nodes: []graph.Node{{ID: "unit:a", Kind: "unit", Listens: behind(23, "blocked")}}},
 	{name: "started by hand", nodes: []graph.Node{
-		{ID: "process:python3@8000", Kind: "process", Listens: locally(8000)},
-		{ID: "unit:session-3.scope", Kind: "unit", Name: "session-3.scope", Listens: locally(8001), Programs: []string{"node"}},
-	}, want: []string{"outside_service", "outside_service"}},
-	{name: "without cgroups", nodes: []graph.Node{{ID: "process:nginx@80", Kind: "process", Listens: on(80)}}},
+		{ID: "process:python3@8000", Kind: "process", Listens: locally(8000), Session: true},
+		{ID: "process:syncthing@8384", Kind: "process", Listens: locally(8384)}, // a service of a user
+		{ID: "process:node@40123", Kind: "process", Listens: locally(40123), Session: true},
+		{ID: "process:sshd@6010", Kind: "process", Listens: locally(6010), Session: true, Programs: []string{"sshd"}},
+	}, want: []string{"outside_service"}},
 	{name: "pm2 as root", nodes: []graph.Node{
 		{ID: "process:pm2/root/api", Kind: "process", Attributes: attributes("managed_by", "pm2")},
 		{ID: "process:pm2/alice/api", Kind: "process", Attributes: attributes("managed_by", "pm2")},

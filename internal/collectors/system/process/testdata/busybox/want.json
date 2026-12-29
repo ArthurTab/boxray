@@ -9,7 +9,8 @@
         "Name": "ps",
         "Unit": "",
         "ContainerID": "",
-        "Guest": ""
+        "Guest": "",
+        "Session": false
       }
     }
   ],

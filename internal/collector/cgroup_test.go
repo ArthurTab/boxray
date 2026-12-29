@@ -55,3 +55,18 @@ func TestCgroupGuest(t *testing.T) {
 		}
 	}
 }
+
+func TestCgroupSession(t *testing.T) {
+	for cgroup, want := range map[string]bool{
+		"0::/user.slice/user-1000.slice/session-3.scope":                               true,
+		"1:name=systemd:/user.slice/user-0.slice/session-c1.scope,0::/":                true,
+		"0::/user.slice/user-1000.slice/user@1000.service/app.slice/syncthing.service": false,
+		"0::/user.slice/user-1000.slice/user@1000.service/user.slice/session-3.scope":  false,
+		"0::/system.slice/ssh.service":                                                 false,
+		"-":                                                                            false,
+	} {
+		if got := CgroupSession(cgroup); got != want {
+			t.Errorf("%s: got %v", cgroup, got)
+		}
+	}
+}

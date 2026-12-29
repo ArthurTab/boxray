@@ -9,7 +9,8 @@
         "Name": "redis-server",
         "Unit": "redis-server.service",
         "ContainerID": "",
-        "Guest": ""
+        "Guest": "",
+        "Session": false
       }
     }
   ],

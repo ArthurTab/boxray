@@ -29,6 +29,13 @@ func CgroupGuest(cgroup string) string {
 	return "vm/" + strings.ReplaceAll(m[3], `\x2d`, "-") + m[4]
 }
 
+// loginCgroup finds "/user.slice/user-1000.slice/session-3.scope".
+var loginCgroup = regexp.MustCompile(`:/user\.slice/user-\d+\.slice/session-[^/,]+\.scope(?:,|$)`)
+
+// CgroupSession tells whether a process belongs to the session of someone who logged
+// in. The services of a user are elsewhere, and start again after a reboot.
+func CgroupSession(cgroup string) bool { return loginCgroup.MatchString(cgroup) }
+
 // CgroupOwner returns the container or, failing that, the systemd unit that a
 // process belongs to. cgroup is the content of /proc/<pid>/cgroup with its lines
 // joined by commas, as ps prints it.

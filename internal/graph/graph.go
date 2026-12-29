@@ -46,6 +46,8 @@ type Node struct {
 	// Programs are the names of what runs in it, sorted. Only for checks: they are not
 	// in the result.
 	Programs []string `json:"-"`
+	// Session means that someone who logged in started it. For checks too.
+	Session bool `json:"-"`
 }
 
 // Listen is a port as seen from the machine, not from inside a container.
@@ -204,7 +206,11 @@ func (b *builder) addPrograms() {
 			delete(b.nodes, n.ID)
 			continue
 		}
-		if n != nil && !slices.Contains(n.Programs, p.Name) {
+		if n == nil {
+			continue
+		}
+		n.Session = n.Session || p.Session
+		if !slices.Contains(n.Programs, p.Name) {
 			n.Programs = append(n.Programs, p.Name)
 		}
 	}

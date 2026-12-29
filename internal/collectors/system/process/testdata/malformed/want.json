@@ -9,7 +9,8 @@
         "Name": "systemd",
         "Unit": "init.scope",
         "ContainerID": "",
-        "Guest": ""
+        "Guest": "",
+        "Session": false
       }
     },
     {
@@ -20,7 +21,8 @@
         "Name": "sh",
         "Unit": "cron.service",
         "ContainerID": "",
-        "Guest": ""
+        "Guest": "",
+        "Session": false
       }
     },
     {
@@ -31,7 +33,8 @@
         "Name": "tmux: server",
         "Unit": "",
         "ContainerID": "",
-        "Guest": ""
+        "Guest": "",
+        "Session": true
       }
     }
   ],

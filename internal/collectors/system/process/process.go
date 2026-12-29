@@ -99,6 +99,7 @@ func parse(data []byte, hasCgroup bool) (facts []fact.Fact, bad int) {
 		if hasCgroup {
 			if p.Guest = collector.CgroupGuest(fields[3]); p.Guest == "" {
 				p.Unit, p.ContainerID = collector.CgroupOwner(fields[3])
+				p.Session = collector.CgroupSession(fields[3])
 			}
 		}
 		facts = append(facts, p)
