@@ -89,6 +89,16 @@ func full() Report {
 				Rules: []FirewallRule{{Action: "allow", Protocol: "tcp", Ports: "22", From: "10.0.0.0/8"}},
 			},
 		},
+		Problems: []Problem{
+			{
+				Code: "no_backup_seen", Level: "info", Collector: "backup",
+				Message: "This machine has databases, and boxray sees nothing that makes backups of them.", Fix: "Schedule one.",
+			},
+			{
+				Code: "port_bypasses_firewall", Level: "warning", Collector: "ufw", Node: "container:docker/myapp-web-1",
+				Message: "is open to everyone.", Fix: "Publish the port on 127.0.0.1.",
+			},
+		},
 		Collectors: []Collector{
 			{Name: "socket", Status: "partial", DurationMS: 80},
 			{Name: "caddy", Status: "ok", DurationMS: 35},
@@ -144,6 +154,7 @@ func TestSchemaRejects(t *testing.T) {
 		"unknown field":  {`"pruned"`, `"extra": 1, "pruned"`},
 		"missing field":  {`"boxray_version": "0.1.0",`, ``},
 		"unknown kind":   {`"kind": "domain"`, `"kind": "planet"`},
+		"unknown level":  {`"level": "info"`, `"level": "meh"`},
 		"unknown status": {`"status": "absent"`, `"status": "bored"`},
 		"wrong type":     {`"port": 3000`, `"port": "3000"`},
 		"port too large": {`"port": 3000`, `"port": 70000`},

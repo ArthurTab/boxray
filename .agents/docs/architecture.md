@@ -12,6 +12,8 @@
                  |  facts
         graph builder (correlation)
                  |  nodes + edges
+        checks of the collectors
+                 |  problems
           report writer (JSON)
 ```
 
@@ -19,7 +21,8 @@
 2. Base collectors describe the machine: what runs, what listens, what is containerised.
 3. Service collectors look inside programs that base collectors found. They receive the base facts, so they can locate a Caddy running as a unit and another one running in a container.
 4. The graph builder links facts into nodes and edges. This is the core of the product.
-5. The report writer serialises the graph.
+5. The checks that collectors describe look for problems in the whole graph. Only then is it pruned, so that what has a problem stays.
+6. The report writer serialises the graph and the problems.
 
 There are exactly two phases. Within a phase, collectors run concurrently and cannot see each other's facts. Do not add a dependency graph between collectors: if a collector seems to need one, the logic probably belongs in the graph builder.
 
@@ -42,10 +45,11 @@ There are exactly two phases. Within a phase, collectors run concurrently and ca
 | `internal/collector/container` | `Inspect` and `Rootless`, for Docker and Podman | `collector`, `collector/env`, `host`, `fact` |
 | `internal/collector/firewall` | What collectors of firewalls share: `Check`, `ParseIptables`, `Finish` | `collector`, `fact` |
 | `internal/collector/collectortest` | Runs a collector against its fixtures | `collector`, `fact`, `hosttest` |
-| `internal/collectors/<family>/<name>` | One package per technology | `collector` and its packages above, `host`, `fact` |
+| `internal/collectors/<family>/<name>` | One package per technology | `collector` and its packages above, `check`, `host`, `fact` |
 | `internal/collectors` | The registry: `All()` | every collector |
 | `internal/graph` | Correlation, node identity, types of nodes and edges | `fact` |
-| `internal/report` | JSON types and writer | `graph` |
+| `internal/check` | `Check`: what can be wrong, described by collectors, and the search for it | `graph` |
+| `internal/report` | JSON types and writer | `graph`, `check` |
 
 The JSON types of nodes, edges and diagnostics belong to `graph`; `report` reuses them and defines the rest of the document. `cli` maps the host information and the collector runs into them, so `report` never imports `host` or `collector`.
 
@@ -67,6 +71,8 @@ A collector never imports another collector, `graph` or `report`. `graph` never 
 ## Design decisions
 
 **Interfaces, not base classes.** Go has no abstract classes, and a "ReverseProxy" base type would not help: a Caddy can be a systemd unit, a containerised process and a proxy at once. Collectors share an output vocabulary (facts), not a parent.
+
+**Collectors describe problems, and never look for them.** Whoever knows Caddy knows that its admin API must not be open, so that knowledge belongs in its package. Whether it *is* open takes the port, the program and the firewall, which come from other collectors. So a collector may implement `Checker` and return conditions, which run on the finished graph. It is a second interface and not a method of `Collector`, because some technologies have nothing to check. `check` has the types of the graph under its own names, so that collectors still never import `graph`.
 
 **Plugins are compiled in.** Adding a collector means adding one package and one line in the registry. Go's `plugin` package requires the plugin and the binary to be built with the same toolchain and dependency versions, which is unworkable for contributors. External executables speaking JSON are possible later, because the fact types are plain data. Do not build that until someone needs it.
 

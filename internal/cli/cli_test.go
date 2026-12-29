@@ -16,7 +16,9 @@ import (
 
 	"github.com/google/jsonschema-go/jsonschema"
 
+	"github.com/ArthurTab/boxray/internal/check"
 	"github.com/ArthurTab/boxray/internal/collector"
+	"github.com/ArthurTab/boxray/internal/fact"
 	"github.com/ArthurTab/boxray/internal/host/hosttest"
 	"github.com/ArthurTab/boxray/internal/report"
 )
@@ -177,7 +179,7 @@ func TestScan(t *testing.T) {
 			if st, _ := os.Stat(tt.opts.output); st.Mode().Perm() != 0o600 {
 				t.Errorf("mode %v", st.Mode())
 			}
-			if !strings.Contains(stderr.String(), "0 nodes, 0 edges, 1 warnings, written to "+tt.opts.output) {
+			if !strings.Contains(stderr.String(), "0 nodes, 0 edges, 0 problems, 1 warnings, written to "+tt.opts.output) {
 				t.Errorf("summary: %s", &stderr)
 			}
 		})
@@ -241,5 +243,35 @@ func TestBadOutputStopsBeforeScanning(t *testing.T) {
 		if code := scan(t.Context(), options{output: path}, hosttest.New(t, t.TempDir()), []collector.Collector{c}, io.Discard, io.Discard); code != exitNoResult {
 			t.Errorf("%s: exit code %d", path, code)
 		}
+	}
+}
+
+type checked struct{ fake }
+
+func (checked) Checks() []check.Check {
+	return []check.Check{
+		{Code: "stopped", Level: check.Critical, Message: "is stopped.", Fix: "Start it.", Node: func(_ *check.Machine, n check.Node) bool { return n.State == "failed" }},
+		{Code: "crash", Level: check.Info, Message: "x", Fix: "x", Machine: func(*check.Machine) bool { panic("secret") }},
+	}
+}
+
+func TestChecks(t *testing.T) {
+	c := checked{fake{func(context.Context) (collector.Result, error) {
+		return collector.Result{Facts: []fact.Fact{
+			fact.Unit{Name: "stock.service", State: "failed"},
+			fact.Unit{Name: "other.service", State: "running"},
+		}}, nil
+	}}}
+	var stdout, stderr bytes.Buffer
+	scan(t.Context(), options{}, hosttest.New(t, t.TempDir()), []collector.Collector{c}, &stdout, &stderr)
+	r := checkReport(t, stdout.Bytes())
+	if len(r.Problems) != 1 || r.Problems[0].Node != "unit:stock.service" || r.Problems[0].Collector != "fake" {
+		t.Errorf("problems: %+v", r.Problems)
+	}
+	if len(r.Nodes) != 1 || r.Nodes[0].ID != "unit:stock.service" {
+		t.Errorf("what has a problem must stay, and nothing else: %+v", r.Nodes)
+	}
+	if len(r.Diagnostics) != 1 || r.Diagnostics[0].Code != "check_failed" || strings.Contains(stdout.String(), "secret") {
+		t.Errorf("diagnostics: %+v", r.Diagnostics)
 	}
 }

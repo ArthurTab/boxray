@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ArthurTab/boxray/internal/check"
 	"github.com/ArthurTab/boxray/internal/collector"
 	"github.com/ArthurTab/boxray/internal/collectors"
 	"github.com/ArthurTab/boxray/internal/graph"
@@ -244,9 +245,8 @@ func scan(ctx context.Context, o options, h host.Host, cs []collector.Collector,
 	if err != nil {
 		return fail(err)
 	}
-	r := buildReport(h.Info(), runs, o.all)
+	r := buildReport(h.Info(), runs, selected, start.Truncate(time.Second), o.all)
 	r.Collectors = append(r.Collectors, skipped...)
-	r.Scan.StartedAt = start.Truncate(time.Second)
 	r.Scan.DurationMS = time.Since(start).Milliseconds()
 	if err := report.Write(w, r); err != nil {
 		return fail(fmt.Errorf("write output: %w", err))
@@ -255,7 +255,12 @@ func scan(ctx context.Context, o options, h host.Host, cs []collector.Collector,
 		return fail(fmt.Errorf("write output: %w", err))
 	}
 
-	warnings, incomplete, denied := 0, false, false
+	problems, warnings, incomplete, denied := 0, 0, false, false
+	for _, p := range r.Problems {
+		if p.Level != check.Info {
+			problems++
+		}
+	}
 	for _, d := range r.Diagnostics {
 		if d.Level == string(collector.LevelWarning) {
 			warnings++
@@ -265,7 +270,7 @@ func scan(ctx context.Context, o options, h host.Host, cs []collector.Collector,
 	for _, run := range runs {
 		incomplete = incomplete || run.Status == collector.StatusPartial || run.Status == collector.StatusFailed
 	}
-	logf(stderr, "%d nodes, %d edges, %d warnings, written to %s", len(r.Nodes), len(r.Edges), warnings, where)
+	logf(stderr, "%d nodes, %d edges, %d problems, %d warnings, written to %s", len(r.Nodes), len(r.Edges), problems, warnings, where)
 	if denied && !h.Info().Elevated {
 		logf(stderr, "permissions hid some information; --sudo gives a fuller result")
 	}
@@ -277,10 +282,11 @@ func scan(ctx context.Context, o options, h host.Host, cs []collector.Collector,
 
 // buildReport maps what the scan found to the output format. The report package
 // does not know about hosts and collectors.
-func buildReport(info host.Info, runs []collector.Run, keepAll bool) report.Report {
+// cs are the collectors that ran, in the same order.
+func buildReport(info host.Info, runs []collector.Run, cs []collector.Collector, start time.Time, keepAll bool) report.Report {
 	r := report.Report{
 		BoxrayVersion: version(),
-		Scan:          report.Scan{Transport: info.Transport, Elevated: info.Elevated},
+		Scan:          report.Scan{StartedAt: start, Transport: info.Transport, Elevated: info.Elevated},
 		Host:          report.Host{Name: info.Name, OS: info.OS, Kernel: info.Kernel, Arch: info.Arch},
 	}
 	var sources []graph.Source
@@ -295,7 +301,30 @@ func buildReport(info host.Info, runs []collector.Run, keepAll bool) report.Repo
 			})
 		}
 	}
-	g := graph.Build(sources, info.Name, keepAll)
+	g := graph.Build(sources, info.Name, true)
+	m := check.NewMachine(g, start, info.Elevated)
+	var wrong []string // nodes that must stay
+	for i, c := range cs {
+		c, ok := c.(collector.Checker)
+		status := runs[i].Status
+		if !ok || status == collector.StatusFailed {
+			continue
+		}
+		found, ok := check.Run(m, runs[i].Name, c.Checks(), status != collector.StatusPartial)
+		r.Problems = append(r.Problems, found...)
+		for _, p := range found {
+			wrong = append(wrong, p.Node)
+		}
+		if !ok {
+			r.Diagnostics = append(r.Diagnostics, report.Diagnostic{
+				Level: string(collector.LevelWarning), Code: "check_failed", Collector: runs[i].Name,
+				Message: "one of its checks crashed, so a problem may be missing",
+			})
+		}
+	}
+	if !keepAll {
+		g = g.Prune(wrong)
+	}
 	r.Nodes, r.Edges, r.Firewalls, r.Pruned = g.Nodes, g.Edges, g.Firewalls, g.Pruned
 	r.Diagnostics = append(r.Diagnostics, g.Diagnostics...)
 	return r

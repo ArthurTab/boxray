@@ -29,6 +29,10 @@ export interface BoxrayScanResult {
    * Absent when no firewall is known. Since 1.2.
    */
   firewalls?: Firewall[];
+  /**
+   * What checks found wrong, the worst first. Since 1.6: when it is missing, nothing was looked for.
+   */
+  problems?: Problem[];
   collectors: Collector[];
   diagnostics: Diagnostic[];
   pruned: number;
@@ -110,6 +114,23 @@ export interface FirewallRule {
   from?: string;
   to?: string;
   interface?: string;
+}
+export interface Problem {
+  code: string;
+  level: "critical" | "warning" | "info";
+  collector: string;
+  /**
+   * ID of the node. Absent when it is about the whole machine.
+   */
+  node?: string;
+  /**
+   * Goes after the name of the node. Without a node, a whole sentence.
+   */
+  message: string;
+  /**
+   * What a person can do about it.
+   */
+  fix: string;
 }
 export interface Collector {
   name: string;

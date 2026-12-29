@@ -82,4 +82,4 @@ Shows the [saved machines](#saved-machines) in the browser, and scans them. With
 
 ## Messages
 
-On stderr, end with a one-line summary: nodes, edges, warnings, and the output path. If permissions hid something, say that `--sudo` would give a fuller result. Colours only when stderr is a terminal and `NO_COLOR` is unset.
+On stderr, end with a one-line summary: nodes, edges, problems other than `info`, warnings, and the output path. If permissions hid something, say that `--sudo` would give a fuller result. Colours only when stderr is a terminal and `NO_COLOR` is unset.

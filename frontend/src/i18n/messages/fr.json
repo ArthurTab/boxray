@@ -5,6 +5,7 @@
   "%s in container %s: %s": "{0} dans le conteneur {1} : {2}",
   "%s or %s": "{0} ou {1}",
 
+  "one of its checks crashed, so a problem may be missing": "Un de ses contrôles a planté : un problème manque peut-être.",
   "Triggers": "réglage Triggers",
   "connection to %s": "connexion à {0}",
   "interface %s": "interface {0}",

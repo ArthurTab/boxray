@@ -66,7 +66,7 @@ func messages(t *testing.T) []string {
 		ast.Inspect(file, func(n ast.Node) bool {
 			switch n := n.(type) {
 			case *ast.KeyValueExpr:
-				if key, ok := n.Key.(*ast.Ident); ok && key.Name == "Message" {
+				if key, ok := n.Key.(*ast.Ident); ok && (key.Name == "Message" || key.Name == "Fix") {
 					add(n.Value)
 				}
 			case *ast.CompositeLit:

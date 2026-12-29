@@ -88,6 +88,40 @@ A collector that does not return within a second of its time limit is left behin
 
 Each collector has 60 seconds, plus the duration of `--sample`, applied through `ctx`. The runner recovers from panics and keeps going. A collector never logs and never exits the process.
 
+## Checks
+
+A collector that knows what can go wrong with its technology says so, by implementing `Checker`:
+
+```go
+type Checker interface {
+	Collector
+	Checks() []check.Check
+}
+```
+
+```go
+func (Collector) Checks() []check.Check {
+	return []check.Check{{
+		Code: "caddy_admin_open", Level: check.Critical,
+		Message: "lets everyone change its configuration: its admin API is open.",
+		Fix:     "Make it listen on localhost only, which is the default: admin localhost:2019.",
+		Node: func(_ *check.Machine, n check.Node) bool {
+			return check.Runs(n, "caddy") && check.HasOpen(n, 2019)
+		},
+	}}
+}
+```
+
+- Nothing else is needed: the result, `boxray diff` and the page show it. Translate `Message` and `Fix` in `frontend/src/i18n/messages/`; a test tells which are missing.
+- `Node` runs for each node, `Machine` once. They see the finished graph: its nodes, links and firewalls, before pruning. They read nothing from the target.
+- They run even when the collector is absent, but not when it failed or was skipped.
+- Set `Absence` when it is about something that was *not* found, such as a backup. It then only runs with administrator rights, and if the collector read everything: "could not look" is not "nothing there".
+- `Critical` is broken, or open to anyone who tries. `Warning` will break, or is probably not what was meant. `Info` can be on purpose, and is not shown in red. When in doubt, take the lower one: a false alarm costs more trust than a missing one.
+- `Message` goes after the name of the node, and never changes: no value of the machine in it, so no secret either.
+- `Fix` is something that a person does. boxray never changes anything.
+- The same `Code` always has the same level and texts. If two collectors find the same thing on the same node, it is reported once.
+- A technology without anything to check is listed, with the reason, in the test of `internal/collectors`.
+
 ## Facts
 
 Facts are plain observations. If you need a type that is not here, ask the `architect` agent first.

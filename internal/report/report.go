@@ -9,23 +9,26 @@ import (
 	"slices"
 	"time"
 
+	"github.com/ArthurTab/boxray/internal/check"
 	"github.com/ArthurTab/boxray/internal/graph"
 )
 
 // SchemaVersion is the version of the output format, not of boxray.
-const SchemaVersion = "1.5"
+const SchemaVersion = "1.6"
 
 type Report struct {
-	SchemaVersion string       `json:"schema_version"` // set by Write
-	BoxrayVersion string       `json:"boxray_version"`
-	Scan          Scan         `json:"scan"`
-	Host          Host         `json:"host"`
-	Nodes         []Node       `json:"nodes"`
-	Edges         []Edge       `json:"edges"`
-	Firewalls     []Firewall   `json:"firewalls,omitempty"`
-	Collectors    []Collector  `json:"collectors"`
-	Diagnostics   []Diagnostic `json:"diagnostics"`
-	Pruned        int          `json:"pruned"`
+	SchemaVersion string     `json:"schema_version"` // set by Write
+	BoxrayVersion string     `json:"boxray_version"`
+	Scan          Scan       `json:"scan"`
+	Host          Host       `json:"host"`
+	Nodes         []Node     `json:"nodes"`
+	Edges         []Edge     `json:"edges"`
+	Firewalls     []Firewall `json:"firewalls,omitempty"`
+	// Problems is nil in results from before 1.6, which did not look for any.
+	Problems    []Problem    `json:"problems"`
+	Collectors  []Collector  `json:"collectors"`
+	Diagnostics []Diagnostic `json:"diagnostics"`
+	Pruned      int          `json:"pruned"`
 }
 
 type Scan struct {
@@ -51,6 +54,7 @@ type (
 	FirewallRule = graph.FirewallRule
 	Evidence     = graph.Evidence
 	Diagnostic   = graph.Diagnostic
+	Problem      = check.Problem
 )
 
 type Collector struct {
@@ -70,6 +74,7 @@ func Write(w io.Writer, r Report) error {
 			return cmp.Or(cmp.Compare(a.Tool, b.Tool), cmp.Compare(a.Family, b.Family))
 		})
 	}
+	r.Problems = check.Sort(append([]Problem{}, r.Problems...))
 	r.Collectors = sorted(r.Collectors, func(a, b Collector) int { return cmp.Compare(a.Name, b.Name) })
 	r.Diagnostics = sorted(r.Diagnostics, func(a, b Diagnostic) int {
 		return cmp.Or(

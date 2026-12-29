@@ -96,6 +96,13 @@
         "$ref": "#/$defs/firewall"
       }
     },
+    "problems": {
+      "type": "array",
+      "description": "What checks found wrong, the worst first. Since 1.6: when it is missing, nothing was looked for.",
+      "items": {
+        "$ref": "#/$defs/problem"
+      }
+    },
     "collectors": {
       "type": "array",
       "items": {
@@ -434,6 +441,45 @@
         },
         "message": {
           "type": "string"
+        }
+      }
+    },
+    "problem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "level",
+        "collector",
+        "message",
+        "fix"
+      ],
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "level": {
+          "type": "string",
+          "enum": [
+            "critical",
+            "warning",
+            "info"
+          ]
+        },
+        "collector": {
+          "type": "string"
+        },
+        "node": {
+          "type": "string",
+          "description": "ID of the node. Absent when it is about the whole machine."
+        },
+        "message": {
+          "type": "string",
+          "description": "Goes after the name of the node. Without a node, a whole sentence."
+        },
+        "fix": {
+          "type": "string",
+          "description": "What a person can do about it."
         }
       }
     }

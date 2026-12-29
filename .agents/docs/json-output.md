@@ -4,7 +4,7 @@ JSON is the only output format. Other tools will parse it, so it is a public API
 
 ```json
 {
-  "schema_version": "1.5",
+  "schema_version": "1.6",
   "boxray_version": "0.1.0",
   "scan": {
     "started_at": "2027-01-10T18:00:00Z",
@@ -59,6 +59,16 @@ JSON is the only output format. Other tools will parse it, so it is a public API
       "incoming": "deny",
       "bypassed_by": ["docker"],
       "rules": [{ "action": "allow", "protocol": "tcp", "ports": "22", "from": "10.0.0.0/8" }]
+    }
+  ],
+  "problems": [
+    {
+      "code": "port_bypasses_firewall",
+      "level": "warning",
+      "collector": "ufw",
+      "node": "container:docker/myapp-web-1",
+      "message": "has a port that is open to everyone, although the firewall has no rule for it: Docker goes around the firewall.",
+      "fix": "Publish the port on 127.0.0.1 if only this machine needs it."
     }
   ],
   "collectors": [
@@ -121,11 +131,18 @@ Since 1.2, an entry of `listens` can have:
 
 `firewalls`, since 1.2, is absent when none is known. There is one entry for each tool and version of IP. The first of its `rules` that matches wins, and `incoming` applies to the rest; a field that is missing in a rule means "any". `incomplete` says that something else can decide.
 
+`problems`, since 1.6, is what boxray found wrong, the worst first. When it is missing, the result is older and nothing was looked for.
+
+- `code` is stable. `message` and `fix` are for people, in English, and can be reworded.
+- `level` is `critical`, `warning` or `info`: see [checks](collectors.md#checks)
+- `node` is the ID of a node. Without it, the problem is about the whole machine, and `message` is a whole sentence. Otherwise it goes after the name of the node.
+- They are about the machine. What the scan itself could not do is in `diagnostics`.
+
 ## Rules
 
 - Field names are `snake_case`. Times are RFC 3339 in UTC.
 - `firewalls` is sorted by tool, then family. Its `rules` keep their order, which matters.
-- `nodes`, `edges`, `collectors` and `diagnostics` are always present, as `[]` when empty.
+- `nodes`, `edges`, `problems`, `collectors` and `diagnostics` are always present, as `[]` when empty.
 - Optional scalar fields are omitted, not `null`.
 - `diagnostics[].collector` is optional: it is absent when correlation reports the diagnostic.
 - `listens` is what the machine exposes. A port that is only open inside the network of a container is not listed.

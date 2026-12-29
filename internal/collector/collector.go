@@ -6,6 +6,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/ArthurTab/boxray/internal/check"
 	"github.com/ArthurTab/boxray/internal/fact"
 	"github.com/ArthurTab/boxray/internal/host"
 )
@@ -13,6 +14,13 @@ import (
 type Collector interface {
 	Info() Info
 	Collect(ctx context.Context, in Input) (Result, error)
+}
+
+// Checker is a Collector that also knows what can be wrong with its technology. Its
+// checks run once the facts of all collectors are linked, even when it is absent.
+type Checker interface {
+	Collector
+	Checks() []check.Check
 }
 
 type Phase int
