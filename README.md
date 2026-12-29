@@ -37,6 +37,7 @@ boxray scans a Linux machine, finds its services, containers, ports, sites and s
 - **Read-only:** it never writes, restarts or changes anything there.
 - **Open ports at a glance:** those that other machines can reach stand out.
 - **Problems too, and what to do about them:** services that failed, databases open to everyone, certificates that nobody renews, ports that go around the firewall... Each comes with a way to fix it, which is up to you.
+- **What changed since last time:** compare two scans of a machine, on the diagram or with `boxray diff`.
 - **All your machines in one place:** add them once, then look at their diagrams and scan again whenever you want.
 - **Private:** the result stays on your computer. No account, no telemetry.
 - **Made for scripts as well:** the result is a JSON file with a [documented format](.agents/docs/json-output.md).
@@ -83,7 +84,13 @@ boxray scan --save pi --ask-sudo-password
 boxray machines
 ```
 
-They are in `~/.local/share/boxray`, or in `$XDG_DATA_HOME/boxray`.
+`boxray diff pi` tells what changed between its last two scans, and prints nothing if nothing did. A scheduled job can use that to warn you:
+
+```bash
+boxray scan --save pi && boxray diff pi
+```
+
+The scans are in `~/.local/share/boxray`, or in `$XDG_DATA_HOME/boxray`.
 
 `--host` takes anything that `ssh` accepts, including the names in your `~/.ssh/config`. Without it, boxray scans the Linux machine where it runs.
 

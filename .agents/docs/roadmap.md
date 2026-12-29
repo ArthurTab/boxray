@@ -54,13 +54,18 @@ Added after step 7: `scan --save`, `boxray machines`, and the list of machines i
 
 **Check:** a machine added in the page shows its diagram, and scanning it again adds to its history.
 
+## Problems and changes
+
+Added after the first release: collectors describe what can be wrong with their technology, and two scans of a machine can be compared, with `boxray diff` and in the page.
+
+**Check:** a port that is opened to everyone between two scans shows as a change and, for a database, as a new problem.
+
 ## 8. Release
 
 End-to-end tests, JSON Schema published, binaries for Linux and macOS on amd64 and arm64, README with a sample result.
 
 ## Not in V1
 
-- Comparing two results
 - Scanning a network, or several machines in one run or one diagram
 - A daemon or a scheduler
 - Accounts, or a server that several people use

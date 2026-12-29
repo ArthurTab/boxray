@@ -3,6 +3,7 @@
 ```
 boxray scan [flags]
 boxray ui [flags] [result.json]
+boxray diff <machine> | <old.json> <new.json>
 boxray machines [remove <name>]
 boxray collectors      list collectors, their phase and summary
 boxray version
@@ -56,6 +57,26 @@ $XDG_DATA_HOME/boxray/           ~/.local/share/boxray/ by default, on Linux and
 - Names have lowercase letters, digits, `.`, `-` and `_`.
 - `boxray machines` lists them on stdout. `boxray machines remove <name>` deletes one and its scans, without asking.
 - Scans are never deleted on their own.
+
+## `boxray diff`
+
+Tells what changed between the last two scans of a [saved machine](#saved-machines), or between two results, the older first.
+
+```
+! container db is a database that listens on every address, and no known firewall rule stops other machines.
+    Make it listen on 127.0.0.1, or publish its port there if it is in a container. [...]
++ container immich
+- domain old.example.com
+~ container db: port 5432/tcp: local -> open
+~ container web: image: web:1 -> web:2
+= solved: unit bot.service has failed.
+```
+
+- The changes go to stdout, and nothing when there are none. All the rest goes to stderr, so a job can send stdout by mail or to a chat only when there is something: `changes=$(boxray diff pi)`. It is text for people: compare the results themselves in a program.
+- The exit code is 0 whether something changed or not, and 1 when there are not two scans to compare.
+- **Left out**, as it changes by itself: open connections and what is only there because of one, sessions of users, temporary ports, renewed certificates, restarts, and the state of what a timer starts, unless it failed.
+- **Ports** are summed up as `local`, `limited` (a VPN or some addresses) or `open`.
+- stderr warns when a difference may come from the scans: other rights, another version of boxray, a collector that failed in one of them, or two machines.
 
 ## `boxray ui`
 
