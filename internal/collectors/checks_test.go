@@ -91,6 +91,25 @@ var checkTests = []struct {
 		{ID: "container:docker/dokploy", Kind: "container", Listens: on(3000), Attributes: attributes("image", "dokploy/dokploy:latest")},
 		{ID: "container:docker/portainer", Kind: "container", Listens: on(9443), Attributes: attributes("image", "portainer/portainer-ce")},
 	}, want: []string{"platform_admin_open", "platform_admin_open"}},
+
+	// proxy
+	{name: "beside a proxy", nodes: []graph.Node{
+		{ID: "container:docker/a", Kind: "container", Listens: on(3000)},
+		{ID: "container:docker/b", Kind: "container", Listens: on(3001)}, // not behind it
+		{ID: "container:docker/c", Kind: "container", Listens: on(443)},  // a proxy itself
+	}, edges: slices.Concat(route("unit:nginx", "container:docker/a", "nginx"), route("unit:nginx", "container:docker/c", "nginx")), want: []string{"port_beside_proxy"}},
+	{name: "admin ports of proxies", nodes: []graph.Node{
+		{ID: "container:docker/a", Kind: "container", Listens: on(2019), Programs: []string{"frankenphp"}},
+		{ID: "container:docker/b", Kind: "container", Listens: on(9901), Programs: []string{"envoy"}},
+		{ID: "container:docker/c", Kind: "container", Listens: on(8404), Programs: []string{"haproxy"}},
+		{ID: "container:docker/d", Kind: "container", Listens: on(3128), Programs: []string{"squid"}},
+		{ID: "container:docker/e", Kind: "container", Listens: on(8080), Programs: []string{"traefik"}},
+		{ID: "container:docker/f", Kind: "container", Listens: on(6082), Programs: []string{"varnishd"}},
+		{ID: "container:docker/g", Kind: "container", Listens: on(9000), Programs: []string{"php-fpm8.3"}},
+	}, want: []string{"caddy_admin_open", "envoy_admin_open", "haproxy_stats_open", "open_relay", "php_fpm_open", "traefik_dashboard_open", "varnish_admin_open"}},
+	{name: "the same ports of other programs", nodes: []graph.Node{
+		{ID: "container:docker/a", Kind: "container", Listens: slices.Concat(on(2019), on(9901), on(8404), on(3128), on(8080), on(6082), on(9000)), Programs: []string{"web"}},
+	}},
 }
 
 func TestChecks(t *testing.T) {
