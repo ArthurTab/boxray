@@ -57,7 +57,7 @@ const (
 
 // Doubt is a reason why a difference may come from the scans and not the machine.
 type Doubt struct {
-	Code       string   `json:"code"` // "rights", "version", "host" or "collectors"
+	Code       string   `json:"code"` // "rights", "version", "host", "all" or "collectors"
 	Collectors []string `json:"collectors,omitempty"`
 }
 
@@ -92,14 +92,18 @@ type scan struct {
 	links     map[string]bool
 	lasting   map[string]bool            // nodes with a link that is not a mere connection
 	fleeting  map[string]bool            // nodes with only connections
+	troubled  map[string]bool            // nodes with a problem
 	triggered map[string]bool            // units that something else starts
 	leads     map[string]map[string]bool // targets by name of domain
 }
 
 func newScan(r report.Report) scan {
-	s := scan{r, map[string]graph.Node{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]map[string]bool{}}
+	s := scan{r, map[string]graph.Node{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]map[string]bool{}}
 	for _, n := range r.Nodes {
 		s.nodes[n.ID] = n
+	}
+	for _, p := range r.Problems {
+		s.troubled[p.Node] = true
 	}
 	for _, e := range r.Edges {
 		s.links[e.ID] = true
@@ -137,13 +141,22 @@ func minor(e graph.Edge) bool { return e.Kind == "connects_to" || e.Kind == "tri
 var session = regexp.MustCompile(`^(session-.*\.scope|user@.*\.service|run-.*)$`)
 
 // comesAndGoes tells whether a node is only there because of what it did during the
-// scan. boxray keeps those without any link on purpose, so they count.
+// scan, or of a problem, which is listed itself. boxray keeps the others without any
+// link on purpose, so they count.
 func (s scan) comesAndGoes(n graph.Node) bool {
 	if n.Kind == "unit" && session.MatchString(n.Name) {
 		return true
 	}
-	return slices.Contains([]string{"unit", "process", "external"}, n.Kind) && s.fleeting[n.ID] && !s.lasting[n.ID] &&
-		len(ports(n)) == 0 && len(n.Attributes) == 0 && health(n) != "failed"
+	if s.lasting[n.ID] || len(ports(n)) > 0 || len(n.Attributes) > 0 {
+		return false
+	}
+	switch n.Kind {
+	case "unit":
+		return s.troubled[n.ID] || s.fleeting[n.ID] && health(n) != "failed"
+	case "process":
+		return s.fleeting[n.ID] || len(n.Listens) > 0 // temporary ports
+	}
+	return n.Kind == "external" && s.fleeting[n.ID]
 }
 
 // missing returns the nodes of s that are not in other.
@@ -179,7 +192,7 @@ func missingProblems(r, other report.Report) []check.Problem {
 
 // ignored are the attributes that change by themselves. Checks tell when one of them
 // matters.
-var ignored = []string{"health", "restarts", "certificate_issued", "certificate_expires", "certificate_by"}
+var ignored = []string{"health", "restarts", "certificate_issued", "certificate_expires", "certificate_by", "custom"}
 
 func compare(a, b scan, old, now graph.Node) (fields []Field) {
 	add := func(name, port, from, to string) {
@@ -301,6 +314,9 @@ func doubts(before, after report.Report) []Doubt {
 	}
 	if before.BoxrayVersion != after.BoxrayVersion {
 		list = append(list, Doubt{Code: "version"})
+	}
+	if (before.Pruned == 0) != (after.Pruned == 0) {
+		list = append(list, Doubt{Code: "all"})
 	}
 	// "absent" is an answer too: nothing is there.
 	complete := func(r report.Report) map[string]bool {

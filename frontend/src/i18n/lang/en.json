@@ -120,6 +120,7 @@
     "nothing": "Nothing changed between these two scans.",
     "doubt": "Some differences may not be real",
     "doubts": {
+      "all": "Only one of the scans kept everything, as with --all.",
       "rights": "Only one of the scans had administrator rights.",
       "version": "Another version of boxray made each scan.",
       "host": "The machines have different names.",
@@ -181,9 +182,13 @@
       "password_login": "Password",
       "reach": "Reachable from",
       "limited_to": "Only for",
-      "limited_by": "Limited by"
+      "limited_by": "Limited by",
+      "custom": "Written for this machine"
     },
     "values": {
+      "custom": {
+        "yes": "Yes"
+      },
       "health": {
         "starting": "Starting",
         "healthy": "Good",

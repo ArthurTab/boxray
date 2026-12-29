@@ -454,3 +454,13 @@ func TestPruneKeepsWhatIsNeeded(t *testing.T) {
 		t.Errorf("pruned: %+v, %d", g.Nodes, g.Pruned)
 	}
 }
+
+func TestCustomUnits(t *testing.T) {
+	nodes := byID(build(t, []fact.Fact{
+		fact.Unit{Name: "bot.service", State: "running", Path: "/etc/systemd/system/bot.service"},
+		fact.Unit{Name: "fail2ban.service", State: "running", Path: "/usr/lib/systemd/system/fail2ban.service"},
+	}))
+	if nodes["unit:bot.service"].Attributes["custom"] != "yes" || nodes["unit:fail2ban.service"].Attributes["custom"] != "" {
+		t.Errorf("%+v", nodes)
+	}
+}

@@ -170,6 +170,9 @@ func Build(sources []Source, hostname string, keepAll bool) Graph {
 	b.addContainers()
 	for _, u := range b.units {
 		b.unit(u.Name).State = u.State
+		if isCustom(u) {
+			b.unit(u.Name).set("custom", "yes")
+		}
 	}
 	b.addListeners()
 	b.addVPNs()
@@ -680,6 +683,10 @@ func (b *builder) edge(from *Node, kind string, to *Node, confidence string, ev 
 	return e
 }
 
+// isCustom tells whether someone wrote a unit for this machine: those of packages are
+// elsewhere.
+func isCustom(u fact.Unit) bool { return strings.HasPrefix(u.Path, "/etc/systemd/system/") }
+
 // background matches the units of packages that matter without any port or edge.
 var background = regexp.MustCompile(`^(crowdsec|crowdsec-firewall-bouncer|fail2ban|wg-quick@.+)\.service$`)
 
@@ -708,7 +715,7 @@ func (b *builder) prune(needed []string) int {
 		}
 	}
 	for _, u := range b.units {
-		if strings.HasPrefix(u.Path, "/etc/systemd/system/") || u.State != "dead" && background.MatchString(u.Name) {
+		if isCustom(u) || u.State != "dead" && background.MatchString(u.Name) {
 			keep[b.unit(u.Name).ID] = true
 		}
 	}

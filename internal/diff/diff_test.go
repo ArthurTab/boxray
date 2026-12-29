@@ -126,12 +126,29 @@ func TestNewTimer(t *testing.T) {
 
 func TestDoubts(t *testing.T) {
 	before := report.Report{BoxrayVersion: "1", Collectors: []report.Collector{{Name: "a", Status: "ok"}, {Name: "b", Status: "ok"}, {Name: "c", Status: "absent"}}}
-	after := report.Report{BoxrayVersion: "2", Scan: report.Scan{Elevated: true}, Collectors: []report.Collector{{Name: "a", Status: "failed"}, {Name: "b", Status: "absent"}, {Name: "c", Status: "ok"}}}
+	after := report.Report{BoxrayVersion: "2", Pruned: 9, Scan: report.Scan{Elevated: true}, Collectors: []report.Collector{{Name: "a", Status: "failed"}, {Name: "b", Status: "absent"}, {Name: "c", Status: "ok"}}}
 	c := Compare(before, after)
-	if len(c.Doubts) != 3 || c.Doubts[0].Code != "rights" || c.Doubts[1].Code != "version" || !slices.Equal(c.Doubts[2].Collectors, []string{"a"}) {
+	if len(c.Doubts) != 4 || c.Doubts[0].Code != "rights" || c.Doubts[1].Code != "version" || c.Doubts[2].Code != "all" || !slices.Equal(c.Doubts[3].Collectors, []string{"a"}) {
 		t.Errorf("%+v", c.Doubts)
 	}
 	if c.Found != nil {
 		t.Error("old results have no problems to compare")
+	}
+}
+
+func TestUnitsWithoutPort(t *testing.T) {
+	after := report.Report{
+		Nodes: []graph.Node{
+			{ID: "unit:bot.service", Kind: "unit", State: "running", Attributes: map[string]string{"custom": "yes"}}, // only connects
+			{ID: "unit:logrotate.service", Kind: "unit", State: "failed"}, {ID: "unit:logrotate.timer", Kind: "unit", State: "waiting"},
+			{ID: "process:node@40123", Kind: "process", Listens: []graph.Listen{on("127.0.0.1", 40123, "tcp", "loopback", "")}},
+			{ID: "external:192.0.2.1:443", Kind: "external"},
+		},
+		Edges:    []graph.Edge{edge("unit:bot.service", "connects_to", "external:192.0.2.1:443"), edge("unit:logrotate.timer", "triggers", "unit:logrotate.service")},
+		Problems: []check.Problem{{Code: "unit_failed", Node: "unit:logrotate.service"}},
+	}
+	c := Compare(report.Report{Problems: []check.Problem{}}, after)
+	if len(c.Added) != 1 || c.Added[0].ID != "unit:bot.service" || len(c.Found) != 1 {
+		t.Errorf("+%+v, %+v", c.Added, c.Found)
 	}
 }

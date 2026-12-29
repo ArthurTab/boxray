@@ -118,6 +118,7 @@ JSON is the only output format. Other tools will parse it, so it is a public API
 | `limited_to` | domains: the only ones that get there, as in `listens` but separated by commas | 1.5 |
 | `limited_by` | the same: what stops the others, among `address` (the site is only served on that of a VPN), `firewall` and `proxy` (rules of the proxy) | 1.5 |
 | `backup` | jobs, units and containers that make backups: the tool | 1.3 |
+| `custom` | units whose file is in `/etc/systemd/system`, so not from a package: `yes` | 1.6 |
 | `root_login`, `password_login` | the unit of the SSH server: `yes`, `no`, and `key_only` for root | 1.3 |
 
 A program that `pm2` or `supervisor` runs is, since 1.3, a node of its own, `process:pm2/alice/api`, instead of a part of the unit of its manager.

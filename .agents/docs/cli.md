@@ -74,9 +74,9 @@ Tells what changed between the last two scans of a [saved machine](#saved-machin
 
 - The changes go to stdout, and nothing when there are none. All the rest goes to stderr, so a job can send stdout by mail or to a chat only when there is something: `changes=$(boxray diff pi)`. It is text for people: compare the results themselves in a program.
 - The exit code is 0 whether something changed or not, and 1 when there are not two scans to compare.
-- **Left out**, as it changes by itself: open connections and what is only there because of one, sessions of users, temporary ports, renewed certificates, restarts, and the state of what a timer starts, unless it failed.
+- **Left out**, as it changes by itself: open connections and what is only there because of one, except units written for the machine, sessions of users, temporary ports, renewed certificates, restarts, and the state of what a timer starts, unless it failed.
 - **Ports** are summed up as `local`, `limited` (a VPN or some addresses) or `open`.
-- stderr warns when a difference may come from the scans: other rights, another version of boxray, a collector that failed in one of them, or two machines.
+- stderr warns when a difference may come from the scans: other rights, another version of boxray, a collector that failed in one of them, `--all`, or two machines.
 
 ## `boxray ui`
 

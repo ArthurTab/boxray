@@ -85,6 +85,8 @@ func doubt(d diff.Doubt) string {
 		return "only one of the scans had administrator rights"
 	case "version":
 		return "another version of boxray made each scan"
+	case "all":
+		return "only one of the scans kept everything, as with --all"
 	case "host":
 		return "the machines have different names"
 	}
