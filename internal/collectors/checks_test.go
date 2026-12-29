@@ -10,6 +10,45 @@ import (
 	"github.com/ArthurTab/boxray/internal/graph"
 )
 
+// unchecked are the collectors that describe no problem, and why.
+var unchecked = map[string]string{
+	"cron":  "only reads schedules: whether a job works is in its logs, which are not read",
+	"guest": "a guest that is stopped is normal, and nothing else about it is known",
+	"newt":  "only knows that it runs: its routes are on another machine",
+}
+
+// Whoever adds a collector has to think about what can go wrong with it.
+func TestEveryCollectorHasChecks(t *testing.T) {
+	known := map[string]check.Check{}
+	for _, c := range All() {
+		name := c.Info().Name
+		checker, ok := c.(collector.Checker)
+		if reason := unchecked[name]; ok == (reason != "") {
+			t.Errorf("%s: implement collector.Checker, or give a reason in unchecked", name)
+		}
+		if !ok {
+			continue
+		}
+		for _, k := range checker.Checks() {
+			if k.Code == "" || k.Level == "" || k.Message == "" || k.Fix == "" || (k.Node == nil) == (k.Machine == nil) {
+				t.Errorf("%s: %q is not complete", name, k.Code)
+			}
+			if old, ok := known[k.Code]; ok && (old.Level != k.Level || old.Message != k.Message || old.Fix != k.Fix) {
+				t.Errorf("%s: %q means something else in another collector", name, k.Code)
+			}
+			known[k.Code] = k
+		}
+	}
+	for _, tt := range checkTests {
+		for _, code := range tt.want {
+			delete(known, code)
+		}
+	}
+	for code := range known {
+		t.Errorf("no test finds %q", code)
+	}
+}
+
 func attributes(pairs ...string) map[string]string {
 	m := map[string]string{}
 	for i := 0; i < len(pairs); i += 2 {
@@ -174,6 +213,21 @@ var checkTests = []struct {
 	{name: "passwords of root", nodes: []graph.Node{
 		{ID: "unit:ssh.service", Kind: "unit", Listens: on(22), Attributes: attributes("password_login", "yes", "root_login", "yes")},
 	}, want: []string{"root_password_login"}},
+
+	// data
+	{name: "databases", nodes: []graph.Node{
+		{ID: "container:docker/a", Kind: "container", State: "running", Listens: behind(5432, "bypassed"), Attributes: attributes("datastore", "postgres")},
+		{ID: "container:docker/b", Kind: "container", State: "running", Listens: behind(5433, "limited"), Attributes: attributes("datastore", "postgres")},
+		{ID: "unit:dpkg-db-backup.timer", Kind: "unit", Name: "dpkg-db-backup.timer"},
+	}, want: []string{"database_open", "no_backup_seen"}},
+	{name: "databases with a backup", nodes: []graph.Node{
+		{ID: "container:docker/a", Kind: "container", State: "running", Attributes: attributes("datastore", "postgres")},
+		{ID: "job:/etc/crontab#dump.sh", Kind: "job", Name: "dump.sh"},
+	}},
+	{name: "only a cache", nodes: []graph.Node{{ID: "container:docker/a", Kind: "container", State: "running", Attributes: attributes("datastore", "redis")}}},
+	{name: "file shares", nodes: []graph.Node{
+		{ID: "unit:smbd.service", Kind: "unit", Listens: on(445), Attributes: attributes("shares", "photos")},
+	}, want: []string{"file_share_open"}},
 }
 
 func TestChecks(t *testing.T) {
