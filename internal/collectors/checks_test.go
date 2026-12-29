@@ -36,6 +36,11 @@ func TestEveryCollectorHasChecks(t *testing.T) {
 			if old, ok := known[k.Code]; ok && (old.Level != k.Level || old.Message != k.Message || old.Fix != k.Fix) {
 				t.Errorf("%s: %q means something else in another collector", name, k.Code)
 			}
+			for _, need := range k.Needs {
+				if !slices.ContainsFunc(All(), func(c collector.Collector) bool { return c.Info().Name == need }) {
+					t.Errorf("%s: %q needs %q, which does not exist", name, k.Code, need)
+				}
+			}
 			known[k.Code] = k
 		}
 	}
@@ -250,6 +255,9 @@ var checkTests = []struct {
 	{name: "passwords over SSH", nodes: []graph.Node{
 		{ID: "unit:ssh.service", Kind: "unit", Listens: on(22), Attributes: attributes("password_login", "yes", "root_login", "no")},
 	}, want: []string{"ssh_password_guessing"}},
+	{name: "passwords of root, for some", nodes: []graph.Node{
+		{ID: "unit:ssh.service", Kind: "unit", Listens: behind(22, "limited"), Attributes: attributes("password_login", "yes", "root_login", "yes")},
+	}},
 	{name: "passwords of root", nodes: []graph.Node{
 		{ID: "unit:ssh.service", Kind: "unit", Listens: on(22), Attributes: attributes("password_login", "yes", "root_login", "yes")},
 	}, want: []string{"root_password_login"}},
@@ -263,6 +271,16 @@ var checkTests = []struct {
 	{name: "databases with a backup", nodes: []graph.Node{
 		{ID: "container:docker/a", Kind: "container", State: "running", Attributes: attributes("datastore", "postgres")},
 		{ID: "job:/etc/crontab#dump.sh", Kind: "job", Name: "dump.sh"},
+	}},
+	{name: "databases without a backup", nodes: []graph.Node{
+		{ID: "container:docker/a", Kind: "container", State: "running", Attributes: attributes("datastore", "postgres")},
+		{ID: "unit:systemd-coredump.socket", Kind: "unit", Name: "systemd-coredump.socket", State: "listening"},
+		{ID: "unit:kdump.service", Kind: "unit", Name: "kdump.service", State: "exited"},
+		{ID: "unit:backup.service", Kind: "unit", Name: "backup.service", State: "dead"}, // nothing starts it
+	}, want: []string{"no_backup_seen"}},
+	{name: "databases with a timer", nodes: []graph.Node{
+		{ID: "container:docker/a", Kind: "container", State: "running", Attributes: attributes("datastore", "postgres")},
+		{ID: "unit:pg_dump.timer", Kind: "unit", Name: "pg_dump.timer", State: "waiting"},
 	}},
 	{name: "databases on other ports", nodes: []graph.Node{
 		{ID: "container:docker/a", Kind: "container", Listens: published(15432, 5432), Attributes: attributes("datastore", "postgres")},
@@ -279,13 +297,17 @@ var checkTests = []struct {
 }
 
 func TestChecks(t *testing.T) {
+	complete := map[string]bool{}
+	for _, c := range All() {
+		complete[c.Info().Name] = true
+	}
 	for _, tt := range checkTests {
 		t.Run(tt.name, func(t *testing.T) {
-			m := check.NewMachine(graph.Graph{Nodes: tt.nodes, Edges: tt.edges, Firewalls: tt.walls}, scannedAt, true)
+			m := check.NewMachine(graph.Graph{Nodes: tt.nodes, Edges: tt.edges, Firewalls: tt.walls}, scannedAt, true, complete)
 			var found []check.Problem
 			for _, c := range All() {
 				if c, ok := c.(collector.Checker); ok {
-					problems, ok := check.Run(m, c.Info().Name, c.Checks(), true)
+					problems, ok := check.Run(m, c.Info().Name, c.Checks())
 					if !ok {
 						t.Errorf("a check of %s crashed", c.Info().Name)
 					}

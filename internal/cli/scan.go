@@ -290,8 +290,10 @@ func buildReport(info host.Info, runs []collector.Run, cs []collector.Collector,
 		Host:          report.Host{Name: info.Name, OS: info.OS, Kernel: info.Kernel, Arch: info.Arch},
 	}
 	var sources []graph.Source
+	complete := map[string]bool{}
 	for _, run := range runs {
 		sources = append(sources, graph.Source{Collector: run.Name, Facts: run.Facts})
+		complete[run.Name] = run.Status == collector.StatusOK || run.Status == collector.StatusAbsent
 		r.Collectors = append(r.Collectors, report.Collector{
 			Name: run.Name, Status: string(run.Status), DurationMS: run.Duration.Milliseconds(),
 		})
@@ -302,15 +304,14 @@ func buildReport(info host.Info, runs []collector.Run, cs []collector.Collector,
 		}
 	}
 	g := graph.Build(sources, info.Name, true)
-	m := check.NewMachine(g, start, info.Elevated)
+	m := check.NewMachine(g, start, info.Elevated, complete)
 	var wrong []string // nodes that must stay
 	for i, c := range cs {
 		c, ok := c.(collector.Checker)
-		status := runs[i].Status
-		if !ok || status == collector.StatusFailed {
+		if !ok || runs[i].Status == collector.StatusFailed {
 			continue
 		}
-		found, ok := check.Run(m, runs[i].Name, c.Checks(), status != collector.StatusPartial)
+		found, ok := check.Run(m, runs[i].Name, c.Checks())
 		r.Problems = append(r.Problems, found...)
 		for _, p := range found {
 			wrong = append(wrong, p.Node)

@@ -13,10 +13,13 @@ func (Collector) Checks() []check.Check {
 			Code: "root_password_login", Level: check.Critical,
 			Message: "lets root log in with a password: a key is much safer.",
 			Fix:     "Check that you can log in with a key, then set PermitRootLogin to prohibit-password.",
-			Node:    func(_ *check.Machine, n check.Node) bool { return n.Attributes["root_login"] == "yes" },
+			Node: func(_ *check.Machine, n check.Node) bool {
+				// A socket of systemd can listen for it.
+				return n.Attributes["root_login"] == "yes" && (len(n.Listens) == 0 || check.HasOpen(n))
+			},
 		},
 		{
-			Code: "ssh_password_guessing", Level: check.Info, Absence: true,
+			Code: "ssh_password_guessing", Level: check.Info, Absence: true, Needs: []string{"process"},
 			Message: "accepts passwords from everyone, and boxray sees nothing that stops those who try many.",
 			Fix:     "Check that you can log in with a key, then set PasswordAuthentication to no. Otherwise, install fail2ban or CrowdSec.",
 			Node: func(m *check.Machine, n check.Node) bool {

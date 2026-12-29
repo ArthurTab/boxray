@@ -7,12 +7,12 @@ import (
 )
 
 func TestAbsenceNeedsACompleteLook(t *testing.T) {
-	checks := []Check{{Code: "x", Absence: true, Machine: func(*Machine) bool { return true }}}
+	checks := []Check{{Code: "x", Absence: true, Needs: []string{"other"}, Machine: func(*Machine) bool { return true }}}
 	for _, tt := range []struct {
-		elevated, complete bool
-		want               int
-	}{{true, true, 1}, {true, false, 0}, {false, true, 0}} {
-		found, ok := Run(&Machine{Elevated: tt.elevated}, "c", checks, tt.complete)
+		elevated, complete, other bool
+		want                      int
+	}{{true, true, true, 1}, {true, false, true, 0}, {true, true, false, 0}, {false, true, true, 0}} {
+		found, ok := Run(&Machine{Elevated: tt.elevated, Complete: map[string]bool{"c": tt.complete, "other": tt.other}}, "c", checks)
 		if len(found) != tt.want || !ok {
 			t.Errorf("%+v: %+v, %v", tt, found, ok)
 		}

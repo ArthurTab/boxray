@@ -48,6 +48,9 @@ type Check struct {
 	// Absence means that it is about something that was not found. It only runs with
 	// administrator rights, and if the collector could read everything.
 	Absence bool
+	// Needs names the other collectors that would have found it. With Absence, they
+	// must have read everything too.
+	Needs []string
 }
 
 // Problem is a check that found something. The JSON tags are those of the output
@@ -67,13 +70,15 @@ type Machine struct {
 	Elevated  bool
 	Nodes     []Node
 	Firewalls []Firewall
+	// Complete has the names of the collectors that could read everything.
+	Complete map[string]bool
 
 	out, in map[string][]Edge
 }
 
 // NewMachine prepares a graph for checks.
-func NewMachine(g graph.Graph, at time.Time, elevated bool) *Machine {
-	m := &Machine{At: at, Elevated: elevated, Nodes: g.Nodes, Firewalls: g.Firewalls, out: map[string][]Edge{}, in: map[string][]Edge{}}
+func NewMachine(g graph.Graph, at time.Time, elevated bool, complete map[string]bool) *Machine {
+	m := &Machine{At: at, Elevated: elevated, Complete: complete, Nodes: g.Nodes, Firewalls: g.Firewalls, out: map[string][]Edge{}, in: map[string][]Edge{}}
 	for _, e := range g.Edges {
 		m.out[e.From] = append(m.out[e.From], e)
 		m.in[e.To] = append(m.in[e.To], e)
@@ -90,12 +95,12 @@ func (m *Machine) To(n Node) []Edge { return m.in[n.ID] }
 // Any tells whether a node is like that.
 func (m *Machine) Any(like func(Node) bool) bool { return slices.ContainsFunc(m.Nodes, like) }
 
-// Run looks for what one collector described. complete means that it could read
-// everything. ok is false if a check crashed: what the others found is kept.
-func Run(m *Machine, collector string, checks []Check, complete bool) (found []Problem, ok bool) {
+// Run looks for what one collector described. ok is false if a check crashed: what the others found is kept.
+func Run(m *Machine, collector string, checks []Check) (found []Problem, ok bool) {
 	ok = true
 	for _, c := range checks {
-		if c.Absence && !(complete && m.Elevated) {
+		looked := m.Elevated && m.Complete[collector] && !slices.ContainsFunc(c.Needs, func(name string) bool { return !m.Complete[name] })
+		if c.Absence && !looked {
 			continue
 		}
 		problems, done := c.run(m, collector)

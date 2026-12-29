@@ -18,7 +18,7 @@ func (Collector) Checks() []check.Check {
 			},
 		},
 		{
-			Code: "crowdsec_without_bouncer", Level: check.Info, Absence: true,
+			Code: "crowdsec_without_bouncer", Level: check.Info, Absence: true, Needs: []string{"docker", "systemd"},
 			Message: "finds attackers, but boxray sees nothing here that blocks them.",
 			Fix:     "Install a bouncer, such as the one for the firewall. Those inside a proxy or at a CDN are not visible to boxray.",
 			Node: func(m *check.Machine, n check.Node) bool {
