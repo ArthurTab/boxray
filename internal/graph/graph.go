@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/ArthurTab/boxray/internal/fact"
 )
@@ -48,6 +49,9 @@ type Node struct {
 	Programs []string `json:"-"`
 	// Session means that someone who logged in started it. For checks too.
 	Session bool `json:"-"`
+	// CertifiedUntil is when the last certificate known for a domain ends, which may
+	// not be the one in its attributes. Those of users do not count. For checks too.
+	CertifiedUntil time.Time `json:"-"`
 }
 
 // Listen is a port as seen from the machine, not from inside a container.

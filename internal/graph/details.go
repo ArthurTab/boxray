@@ -96,6 +96,9 @@ func (b *builder) addCertificates() {
 			if !covers {
 				continue
 			}
+			if c.User == "" && c.NotAfter.After(n.CertifiedUntil) {
+				n.CertifiedUntil = c.NotAfter
+			}
 			if !found || cmp.Or(
 				cmp.Compare(rank(c), rank(best)),
 				boolToInt(exact)-boolToInt(same),

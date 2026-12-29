@@ -1,6 +1,7 @@
 package certificate
 
 import (
+	"slices"
 	"time"
 
 	"github.com/ArthurTab/boxray/internal/check"
@@ -36,14 +37,24 @@ func (Collector) Checks() []check.Check {
 }
 
 // life tells how long the certificate of a domain is still valid at the time of the
-// scan, and for how long it was made, or 0.
+// scan, and for how long it was made, or 0. It says nothing of one that is probably
+// left from another proxy.
 func life(m *check.Machine, n check.Node) (left, whole time.Duration, ok bool) {
 	end, err := time.Parse(time.RFC3339, n.Attributes["certificate_expires"])
-	if err != nil {
+	if err != nil || n.CertifiedUntil.After(end) && n.CertifiedUntil.After(m.At) || obtainsItsOwn(m, n) {
 		return 0, 0, false
 	}
 	if start, err := time.Parse(time.RFC3339, n.Attributes["certificate_issued"]); err == nil {
 		whole = end.Sub(start)
 	}
 	return end.Sub(m.At), whole, true
+}
+
+// obtainsItsOwn tells whether the proxy of a domain has no need for the tool that this
+// certificate comes from.
+func obtainsItsOwn(m *check.Machine, n check.Node) bool {
+	return n.Attributes["certificate_by"] != "caddy" && m.Any(func(proxy check.Node) bool {
+		return check.Runs(proxy, "caddy", "frankenphp", "traefik") &&
+			slices.ContainsFunc(m.From(n), func(e check.Edge) bool { return e.Kind == "served_by" && e.To == proxy.ID })
+	})
 }

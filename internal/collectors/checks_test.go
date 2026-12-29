@@ -232,6 +232,11 @@ var checkTests = []struct {
 		{ID: "domain:f", Attributes: attributes("certificate_issued", "2026-02-23T12:00:00Z", "certificate_expires", "2026-03-01T12:00:00Z")},
 		{ID: "domain:g", Attributes: attributes("certificate_issued", "2025-12-10T00:00:00Z", "certificate_expires", "2026-03-10T00:00:00Z")},
 	}, want: []string{"certificate_expired", "certificate_expires_soon", "certificate_expires_soon", "certificate_expires_soon"}},
+	{name: "certificates of a former proxy", nodes: []graph.Node{
+		{ID: "domain:a", Attributes: attributes("certificate_expires", "2026-02-01T00:00:00Z"), CertifiedUntil: scannedAt.AddDate(0, 2, 0)},
+		{ID: "domain:b", Attributes: attributes("certificate_expires", "2026-02-01T00:00:00Z", "certificate_by", "certbot")},
+		{ID: "container:docker/traefik", Kind: "container", Programs: []string{"traefik"}},
+	}, edges: []graph.Edge{{From: "domain:b", To: "container:docker/traefik", Kind: "served_by"}}},
 	{name: "guards that do nothing", nodes: []graph.Node{
 		{ID: "unit:crowdsec.service", Kind: "unit", Name: "crowdsec.service", Programs: []string{"crowdsec"}},
 		{ID: "unit:fail2ban.service", Kind: "unit", Name: "fail2ban.service", Programs: []string{"fail2ban-server"}},
