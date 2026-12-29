@@ -69,6 +69,28 @@ var checkTests = []struct {
 		{ID: "process:pm2/root/api", Kind: "process", Attributes: attributes("managed_by", "pm2")},
 		{ID: "process:pm2/alice/api", Kind: "process", Attributes: attributes("managed_by", "pm2")},
 	}, want: []string{"app_as_root"}},
+
+	// container
+	{name: "containers in trouble", nodes: []graph.Node{
+		{ID: "container:docker/a", Kind: "container", State: "restarting"},
+		{ID: "container:docker/b", Kind: "container", State: "dead"},
+		{ID: "container:docker/c", Kind: "container", State: "running", Attributes: attributes("health", "unhealthy", "restarts", "4")},
+		{ID: "container:docker/d", Kind: "container", State: "exited", Attributes: attributes("health", "unhealthy", "restarts", "9")},
+		{ID: "container:podman/alice/e", Kind: "container", State: "running", Attributes: attributes("restarts", "5")},
+	}, want: []string{"container_dead", "container_restarting", "container_restarts", "container_unhealthy"}},
+	{name: "the socket of Docker", nodes: []graph.Node{
+		{ID: "container:docker/a", Kind: "container", Listens: on(9443), Attributes: attributes("volumes", "/data,/var/run/docker.sock")},
+		{ID: "container:docker/b", Kind: "container", Attributes: attributes("volumes", "/var/run/docker.sock")},
+	}, want: []string{"container_controls_machine"}},
+	{name: "the API of Docker", nodes: []graph.Node{
+		{ID: "unit:docker.service", Kind: "unit", Listens: on(2375), Programs: []string{"dockerd"}},
+		{ID: "unit:other.service", Kind: "unit", Listens: on(2375), Programs: []string{"other"}},
+	}, want: []string{"docker_api_open"}},
+	{name: "platforms", nodes: []graph.Node{
+		{ID: "container:docker/coolify", Kind: "container", Listens: on(8000), Attributes: attributes("image", "ghcr.io/coollabsio/coolify:4.0")},
+		{ID: "container:docker/dokploy", Kind: "container", Listens: on(3000), Attributes: attributes("image", "dokploy/dokploy:latest")},
+		{ID: "container:docker/portainer", Kind: "container", Listens: on(9443), Attributes: attributes("image", "portainer/portainer-ce")},
+	}, want: []string{"platform_admin_open", "platform_admin_open"}},
 }
 
 func TestChecks(t *testing.T) {
