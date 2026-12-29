@@ -110,6 +110,25 @@ var checkTests = []struct {
 	{name: "the same ports of other programs", nodes: []graph.Node{
 		{ID: "container:docker/a", Kind: "container", Listens: slices.Concat(on(2019), on(9901), on(8404), on(3128), on(8080), on(6082), on(9000)), Programs: []string{"web"}},
 	}},
+
+	// tunnel and vpn
+	{name: "tunnels", nodes: []graph.Node{
+		{ID: "container:docker/a", Kind: "container", Listens: on(3000)},
+		{ID: "container:docker/b", Kind: "container", Attributes: attributes("datastore", "postgres", "backup", "x")},
+		{ID: "container:docker/c", Kind: "container", Attributes: attributes("datastore", "minio")},
+	}, edges: slices.Concat(route("t", "container:docker/a", "cloudflared"), route("t", "container:docker/b", "frpc"), route("t", "container:docker/c", "ngrok")),
+		want: []string{"database_in_tunnel", "port_beside_tunnel"}},
+	{name: "a database in a tailnet", nodes: []graph.Node{
+		{ID: "container:docker/b", Kind: "container", Attributes: attributes("datastore", "postgres")},
+	}, edges: route("t", "container:docker/b", "tailscale")},
+	{name: "a VPN for nobody", nodes: []graph.Node{
+		{ID: "vpn:wg0", Kind: "vpn", Attributes: attributes("type", "wireguard", "peers", "0")},
+		{ID: "vpn:wg1", Kind: "vpn", Attributes: attributes("type", "wireguard", "peers", "2")},
+		{ID: "vpn:wg2", Kind: "vpn", Attributes: attributes("type", "wireguard")}, // not counted
+	}, want: []string{"vpn_without_peers"}},
+	{name: "a VPN behind a firewall", nodes: []graph.Node{
+		{ID: "unit:openvpn", Kind: "unit", Listens: behind(1194, "blocked"), Programs: []string{"openvpn"}},
+	}, want: []string{"vpn_port_blocked"}},
 }
 
 func TestChecks(t *testing.T) {
