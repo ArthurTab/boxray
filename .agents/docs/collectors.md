@@ -274,6 +274,7 @@ type Job struct {
 	Program  string // program name only, never the arguments
 	Source   string // file it was declared in
 	Backup   string // the backup tool that it runs, or ""
+	DDNS     string // the tool or service for dynamic DNS that it runs, or ""
 }
 
 // Firewall is what one tool says about the traffic that enters the machine.
@@ -340,6 +341,7 @@ const (
 	Peers         DetailName = "peers"          // of a VPN: how many
 	Shares        DetailName = "shares"         // directories offered to the network
 	Backup        DetailName = "backup"         // the tool
+	DDNS          DetailName = "ddns"           // the tool or service that keeps a domain on the address of the machine
 	RootLogin     DetailName = "root_login"     // over SSH: "yes", "no" or "key_only"
 	PasswordLogin DetailName = "password_login" // over SSH: "yes" or "no"
 )
@@ -508,6 +510,7 @@ Order has no effect on the result.
 | `frpc` | Service | `frpc.toml`, `.yaml` or `.ini` in `/etc/frp`, `/usr/local/frp` or `/opt/frp` | The client of frp. A `subdomain` is under a domain that only the server knows. The server, `frps`, has no routes of its own. |
 | `newt` | Service | Nothing but its process | The tunnel of Pangolin gets its routes from the server and keeps no copy: a diagnostic says that they are missing. |
 | `backup` | Service | Names of units and images | Only tools that do nothing else than backups: a script called `backup.sh` is not recognised, nor is rsync. The jobs of cron are marked by `cron`, with the same list, `collector.BackupName`: `restic-backup.sh` is recognised. |
+| `ddns` | Service | Names of units, images and programs | Tools for dynamic DNS, such as ddclient, inadyn or DuckDNS. Their configuration holds tokens and is not read, so which domain they update is not known. The jobs of cron are marked by `cron`, also when they call the address of a service with curl. What a script with another name does is not seen, nor is what a router or a proxy updates itself. |
 | `manager` | Service | `~/.pm2/pids`, configuration of Supervisor | Commands of PM2 and Supervisor are not run. A PID in a file is only believed if that process is a child of the manager. In cluster mode, the ports of PM2 stay with its unit. Supervisor keeps no PIDs: its programs are found by command, when only one has it. Not in containers. |
 | `fail2ban` | Service | `fail2ban-client status` | Root only. Names of jails, not who is banned. |
 | `crowdsec` | Service | Names of the files in `/etc/crowdsec/collections` | Bouncers are in its database, which is not read. |

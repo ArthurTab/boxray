@@ -178,6 +178,7 @@
       "peers": "Appareils",
       "shares": "Partage",
       "backup": "Sauvegarde avec",
+      "ddns": "DNS dynamique",
       "root_login": "Connexion de root",
       "password_login": "Mot de passe",
       "reach": "Accessible depuis",

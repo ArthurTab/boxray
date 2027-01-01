@@ -153,6 +153,7 @@ type Job struct {
 	Program  string // program name only, never the arguments
 	Source   string // file it was declared in
 	Backup   string // the backup tool that it runs, or ""
+	DDNS     string `json:",omitempty"` // the tool or service for dynamic DNS that it runs, or ""
 }
 
 // Firewall is what one tool says about the traffic that enters the machine.
@@ -219,6 +220,7 @@ const (
 	Peers         DetailName = "peers"          // of a VPN: how many
 	Shares        DetailName = "shares"         // directories offered to the network
 	Backup        DetailName = "backup"         // the tool
+	DDNS          DetailName = "ddns"           // the tool or service that keeps a domain on the address of the machine
 	RootLogin     DetailName = "root_login"     // over SSH: "yes", "no" or "key_only"
 	PasswordLogin DetailName = "password_login" // over SSH: "yes" or "no"
 )

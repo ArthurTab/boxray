@@ -28,6 +28,7 @@ import (
 	"github.com/ArthurTab/boxray/internal/collectors/security/fail2ban"
 	"github.com/ArthurTab/boxray/internal/collectors/security/sshd"
 	"github.com/ArthurTab/boxray/internal/collectors/system/cron"
+	"github.com/ArthurTab/boxray/internal/collectors/system/ddns"
 	"github.com/ArthurTab/boxray/internal/collectors/system/guest"
 	"github.com/ArthurTab/boxray/internal/collectors/system/manager"
 	"github.com/ArthurTab/boxray/internal/collectors/system/process"
@@ -50,6 +51,7 @@ func All() []collector.Collector {
 		socket.New(),
 		systemd.New(),
 		cron.New(),
+		ddns.New(),
 		manager.New(),
 		guest.New(),
 

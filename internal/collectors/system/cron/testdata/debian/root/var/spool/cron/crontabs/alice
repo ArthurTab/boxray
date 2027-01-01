@@ -7,3 +7,5 @@ DB_PASSWORD="BOXRAY_TEST_SECRET"
 15,45 1-5 * jan mon-fri /srv/app/bin/sync --all
 @daily curl -fsS "https://user:BOXRAY_TEST_SECRET@example.com/ping;x"
 0 4 * * * mail%BOXRAY_TEST_SECRET
+*/5 * * * * ~/duckdns/duck.sh >/dev/null 2>&1
+*/5 * * * * curl -s "https://www.duckdns.org/update?domains=app&token=BOXRAY_TEST_SECRET&ip="

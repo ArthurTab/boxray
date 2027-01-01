@@ -113,7 +113,7 @@ Without administrator rights the scan works, but misses parts of the machine and
 | **Services** | systemd services, sockets and timers |
 | **Proxies** | Caddy, FrankenPHP, nginx, Traefik, Apache, HAProxy, Envoy, Varnish, Squid, and PHP-FPM behind them |
 | **Databases** | PostgreSQL, MySQL, MariaDB, Redis, MongoDB, RabbitMQ, Elasticsearch, MinIO and others |
-| **Jobs** | cron, and which jobs, timers and containers make backups |
+| **Jobs** | cron, and which jobs, timers and containers make backups or update a dynamic DNS such as DuckDNS |
 | **Programs** | What PM2 and Supervisor run |
 | **Security** | Jails of fail2ban, collections of CrowdSec, whether SSH accepts passwords, expiry of certificates from certbot, acme.sh and Caddy |
 | **Guests** | Virtual machines and containers of Proxmox, libvirt, LXC and Incus |

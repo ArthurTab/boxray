@@ -56,7 +56,7 @@ func (b *builder) addApps() {
 
 // known are the details that become attributes, under the same name.
 var known = []fact.DetailName{
-	fact.Jails, fact.Collections, fact.Peers, fact.Shares, fact.Backup, fact.RootLogin, fact.PasswordLogin,
+	fact.Jails, fact.Collections, fact.Peers, fact.Shares, fact.Backup, fact.DDNS, fact.RootLogin, fact.PasswordLogin,
 }
 
 func (b *builder) addDetails() {

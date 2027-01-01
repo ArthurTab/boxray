@@ -1,0 +1,5 @@
+[
+  { "Unit": { "Name": "kea-dhcp-ddns-server.service", "State": "running" } },
+  { "Unit": { "Name": "ddclient.service", "State": "dead" } },
+  { "Container": { "ID": "0101010101010101010101010101010101010101010101010101010101010101", "Name": "duckdns", "Image": "lscr.io/linuxserver/duckdns:latest", "Runtime": "docker", "State": "exited" } }
+]

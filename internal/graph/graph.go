@@ -662,6 +662,9 @@ func (b *builder) addJobs() {
 		if j.Backup != "" {
 			n.Attributes[string(fact.Backup)] = j.Backup
 		}
+		if j.DDNS != "" {
+			n.Attributes[string(fact.DDNS)] = j.DDNS
+		}
 	}
 }
 

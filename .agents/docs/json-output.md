@@ -118,6 +118,7 @@ JSON is the only output format. Other tools will parse it, so it is a public API
 | `limited_to` | domains: the only ones that get there, as in `listens` but separated by commas | 1.5 |
 | `limited_by` | the same: what stops the others, among `address` (the site is only served on that of a VPN), `firewall` and `proxy` (rules of the proxy) | 1.5 |
 | `backup` | jobs, units and containers that make backups: the tool | 1.3 |
+| `ddns` | jobs, units, containers and programs that keep a domain on the changing address of the machine: the tool or the service, such as `ddclient` or `duckdns` | 1.6 |
 | `custom` | units whose file is in `/etc/systemd/system`, so not from a package: `yes` | 1.6 |
 | `root_login`, `password_login` | the unit of the SSH server: `yes`, `no`, and `key_only` for root | 1.3 |
 

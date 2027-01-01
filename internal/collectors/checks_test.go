@@ -13,6 +13,7 @@ import (
 // unchecked are the collectors that describe no problem, and why.
 var unchecked = map[string]string{
 	"cron":  "only reads schedules: whether a job works is in its logs, which are not read",
+	"ddns":  "goes by names: whether the address is up to date is in the DNS, which is not asked",
 	"guest": "a guest that is stopped is normal, and nothing else about it is known",
 	"newt":  "only knows that it runs: its routes are on another machine",
 }

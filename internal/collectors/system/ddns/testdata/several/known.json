@@ -1,0 +1,9 @@
+[
+  { "Unit": { "Name": "ip.timer", "State": "waiting", "Triggers": ["duckdns.service"] } },
+  { "Unit": { "Name": "duckdns.service", "State": "dead" } },
+  { "Unit": { "Name": "inadyn.service", "State": "running", "MainPID": 10 } },
+  { "Process": { "PID": 10, "PPID": 1, "Name": "inadyn", "Unit": "inadyn.service" } },
+  { "Process": { "PID": 11, "PPID": 1, "Name": "noip2" } },
+  { "Container": { "ID": "0101010101010101010101010101010101010101010101010101010101010101", "Name": "dns", "Image": "lscr.io/linuxserver/duckdns:latest", "Runtime": "docker", "State": "running", "PID": 20 } },
+  { "Container": { "ID": "0202020202020202020202020202020202020202020202020202020202020202", "Name": "updater", "Image": "qmcgaw/ddns-updater@sha256:abc", "Runtime": "docker", "State": "running", "PID": 30 } }
+]

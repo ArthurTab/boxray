@@ -178,6 +178,7 @@
       "peers": "Devices",
       "shares": "Shares",
       "backup": "Backs up with",
+      "ddns": "Dynamic DNS",
       "root_login": "Root login",
       "password_login": "Password",
       "reach": "Reachable from",

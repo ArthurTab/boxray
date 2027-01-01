@@ -53,7 +53,7 @@ export const fr: Messages = {
 			['Bases de données', 'PostgreSQL, MySQL, MariaDB, Redis, MongoDB, RabbitMQ, Elasticsearch'],
 			['Réseau', 'Ports en écoute, pare-feu, WireGuard, OpenVPN, Tailscale'],
 			['Tunnels', 'Cloudflare Tunnel, Tailscale, ngrok, frp'],
-			['Tâches', 'cron, timers, et celles qui font des sauvegardes'],
+			['Tâches', 'cron, timers, et celles qui font des sauvegardes ou mettent à jour un DNS dynamique'],
 			['Sécurité', 'fail2ban, CrowdSec, mots de passe SSH, expiration des certificats'],
 			['Machines virtuelles', 'Proxmox, libvirt, LXC, Incus'],
 			['Plateformes', 'Coolify, Dokploy, CapRover, Dokku, CasaOS, Portainer'],

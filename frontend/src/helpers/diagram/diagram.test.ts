@@ -113,3 +113,16 @@ describe('a VPN', () => {
 		expect(getHighlight(machine, {id: 'unit:caddy.service', site: 'domain:shop'}).cards).not.toContain('vpn:wg0')
 	})
 })
+
+describe('dynamic DNS', () => {
+	it('is drawn, unlike other jobs', () => {
+		const {cards} = buildDiagram(parseScan(JSON.stringify({
+			schema_version: '1.6',
+			nodes: [
+				{id: 'job:a#duck.sh', kind: 'job', name: 'duck.sh', attributes: {ddns: 'duckdns'}},
+				{id: 'job:a#backup.sh', kind: 'job', name: 'backup.sh'},
+			],
+		})))
+		expect([...cards.values()]).toMatchObject([{title: 'duck.sh', note: 'DDNS (duckdns)', group: 'services', idle: false}])
+	})
+})

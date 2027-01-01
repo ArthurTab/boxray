@@ -40,7 +40,7 @@ There are exactly two phases. Within a phase, collectors run concurrently and ca
 | `internal/host` | `Host` interface, local and SSH implementations, command policy | standard library |
 | `internal/host/hosttest` | Fake `Host` backed by fixtures | `host` |
 | `internal/fact` | Fact types | standard library |
-| `internal/collector` | `Collector` interface, runner, and what any collector can need: `Instances`, `CgroupOwner`, `Users`, `Decode`, `BackupName` | `host`, `fact` |
+| `internal/collector` | `Collector` interface, runner, and what any collector can need: `Instances`, `CgroupOwner`, `Users`, `Decode`, `Named`, `BackupName`, `DDNSName` | `host`, `fact` |
 | `internal/collector/proxy` | What collectors of proxies and tunnels share: `Collect`, `Proxy` | `collector`, `host`, `fact` |
 | `internal/collector/env` | `Dependencies`: the addresses in environment variables | `collector/proxy`, `fact` |
 | `internal/collector/container` | `Inspect` and `Rootless`, for Docker and Podman | `collector`, `collector/env`, `host`, `fact` |

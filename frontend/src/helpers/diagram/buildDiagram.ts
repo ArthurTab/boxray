@@ -71,7 +71,7 @@ export function buildDiagram(scan: Scan, marks: Marks = new Map()): Diagram {
 		cards.set(node.id, {
 			node,
 			title: getTitle(node, project),
-			note: node.kind === 'vpn' ? node.name : undefined,
+			note: node.kind === 'vpn' ? node.name : node.attributes.ddns && `DDNS (${node.attributes.ddns})`,
 			group: project?.id ?? (standsAlone ? '' : SERVICES),
 			sites,
 			ports: getPorts(node),
@@ -98,6 +98,10 @@ function isMinor(scan: Scan, edge: ScanEdge): boolean {
 }
 
 function isShown(scan: Scan, node: ScanNode, linked: Set<string>): boolean {
+	// Sites depend on it, although nothing links them.
+	if (node.attributes.ddns) {
+		return true
+	}
 	switch (node.kind) {
 		case 'domain': // a row of its proxy
 		case 'project': // a frame

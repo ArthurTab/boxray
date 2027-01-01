@@ -93,6 +93,28 @@
     },
     {
       "Job": {
+        "Name": "duck.sh",
+        "Schedule": "*/5 * * * *",
+        "User": "alice",
+        "Program": "duck.sh",
+        "Source": "/var/spool/cron/crontabs/alice",
+        "Backup": "",
+        "DDNS": "duckdns"
+      }
+    },
+    {
+      "Job": {
+        "Name": "curl#2",
+        "Schedule": "*/5 * * * *",
+        "User": "alice",
+        "Program": "curl",
+        "Source": "/var/spool/cron/crontabs/alice",
+        "Backup": "",
+        "DDNS": "duckdns"
+      }
+    },
+    {
+      "Job": {
         "Name": "apt-compat",
         "Schedule": "@daily",
         "User": "root",

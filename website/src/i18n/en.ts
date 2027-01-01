@@ -51,7 +51,7 @@ export const en = {
 			['Databases', 'PostgreSQL, MySQL, MariaDB, Redis, MongoDB, RabbitMQ, Elasticsearch'],
 			['Network', 'Listening ports, firewalls, WireGuard, OpenVPN, Tailscale'],
 			['Tunnels', 'Cloudflare Tunnel, Tailscale, ngrok, frp'],
-			['Jobs', 'cron, timers, and which of them make backups'],
+			['Jobs', 'cron, timers, and which of them make backups or update a dynamic DNS'],
 			['Security', 'fail2ban, CrowdSec, SSH passwords, expiry of certificates'],
 			['Virtual machines', 'Proxmox, libvirt, LXC, Incus'],
 			['Platforms', 'Coolify, Dokploy, CapRover, Dokku, CasaOS, Portainer'],

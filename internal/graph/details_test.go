@@ -97,6 +97,7 @@ func TestDetailsAndGuests(t *testing.T) {
 		fact.Guest{ID: "100", Name: "web", Type: "vm", Tool: "proxmox", State: "running"},
 		fact.Process{PID: 10, PPID: 1, Name: "kvm", Guest: "vm/100"}, listen("127.0.0.1", 5900, "", 10),
 		fact.Job{Name: "restic", Schedule: "@daily", User: "root", Source: "/etc/crontab", Backup: "restic"},
+		fact.Job{Name: "duck.sh", Schedule: "*/5 * * * *", User: "alice", Source: "/var/spool/cron/crontabs/alice", DDNS: "duckdns"},
 	}))
 	if a := nodes["unit:nfs-server.service"].Attributes; a["shares"] != "/srv/a,/srv/b" || len(a) != 1 {
 		t.Errorf("got %v", a)
@@ -106,6 +107,9 @@ func TestDetailsAndGuests(t *testing.T) {
 	}
 	if nodes["job:/etc/crontab#restic"].Attributes["backup"] != "restic" {
 		t.Error("the job is not a backup")
+	}
+	if nodes["job:/var/spool/cron/crontabs/alice#duck.sh"].Attributes["ddns"] != "duckdns" {
+		t.Error("the job does not update a domain")
 	}
 }
 
