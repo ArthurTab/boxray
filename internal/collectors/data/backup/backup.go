@@ -4,7 +4,6 @@ package backup
 
 import (
 	"context"
-	"strings"
 
 	"github.com/ArthurTab/boxray/internal/collector"
 	"github.com/ArthurTab/boxray/internal/fact"
@@ -29,35 +28,7 @@ func (Collector) Info() collector.Info {
 // Collect goes by names only. The configuration of these tools has the passwords
 // that protect the backups.
 func (Collector) Collect(_ context.Context, in collector.Input) (collector.Result, error) {
-	var res collector.Result
-	add := func(kind fact.RefKind, id, tool string) {
-		res.Facts = append(res.Facts, fact.Detail{At: fact.Ref{Kind: kind, ID: id}, Name: fact.Backup, Values: []string{tool}})
-	}
-	for _, f := range in.Known {
-		switch f := f.(type) {
-		case fact.Unit:
-			// A timer that is not started does nothing, and neither does its service.
-			timer := strings.HasSuffix(f.Name, ".timer")
-			if f.State != "running" && (!timer || f.State != "waiting") {
-				continue
-			}
-			tool := collector.BackupName(f.Name)
-			for _, t := range f.Triggers {
-				if tool == "" {
-					tool = collector.BackupName(t)
-				}
-			}
-			if tool != "" {
-				add(fact.RefUnit, f.Name, tool)
-			}
-		case fact.Container:
-			image, _, _ := strings.Cut(f.Image, "@")
-			image, _, _ = strings.Cut(image[strings.LastIndexByte(image, '/')+1:], ":")
-			if tool := images[image]; tool != "" && f.State == "running" {
-				add(fact.RefContainer, f.ID, tool)
-			}
-		}
-	}
+	res := collector.Result{Facts: collector.Named(in, fact.Backup, collector.BackupName, func(image string) string { return images[image] })}
 	if len(res.Facts) == 0 {
 		return res, collector.ErrAbsent
 	}
