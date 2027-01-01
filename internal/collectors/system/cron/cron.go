@@ -218,6 +218,10 @@ func parse(data []byte, source, user string, limit int) (jobs []fact.Job, bad in
 var (
 	safeName = regexp.MustCompile(`^[\w.+-]{1,64}$`)
 
+	// address matches what is not a command but a URL, maybe without its scheme, as
+	// when a line of a system crontab lacks its user.
+	address = regexp.MustCompile(`://|^[^/.~$][^/]*\.[^/]*/`)
+
 	// preparation is not the job: the next command is.
 	preparation = []string{"cd", "test", "[", "[[", "export", "set", "umask", ".", "source", ":", "true", "sleep", "ulimit", "fi", "done", "}"}
 	// transparent words are followed by a command.
@@ -249,6 +253,9 @@ func program(command string) string {
 				// only looks for a program.
 				prepares = name == "command"
 				break
+			}
+			if address.MatchString(w) { // its last part can be a token
+				return "unknown"
 			}
 			name = path.Base(w)
 			if !slices.Contains(transparent, name) {

@@ -3,6 +3,17 @@
   "facts": [
     {
       "Job": {
+        "Name": "unknown",
+        "Schedule": "*/5 * * * *",
+        "User": "curl",
+        "Program": "unknown",
+        "Source": "/etc/crontab",
+        "Backup": "",
+        "DDNS": "duckdns"
+      }
+    },
+    {
+      "Job": {
         "Name": "invoke-rc.d",
         "Schedule": "30 7-23 * * *",
         "User": "root",

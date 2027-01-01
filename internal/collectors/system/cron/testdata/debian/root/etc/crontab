@@ -22,3 +22,4 @@ PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 #
 # /etc/cron.d/anacron: crontab entries for the anacron package
 
+*/5 * * * * curl https://www.duckdns.org/update/app/BOXRAY_TEST_SECRET
