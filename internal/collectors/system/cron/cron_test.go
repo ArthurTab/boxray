@@ -57,6 +57,25 @@ func TestProgram(t *testing.T) {
 	}
 }
 
+func TestDDNS(t *testing.T) {
+	for command, want := range map[string]string{
+		"/bin/bash /home/pi/duckdns/duck.sh >/dev/null 2>&1":     "duckdns",
+		"python3 -u /opt/cloudflare-ddns/main.py --token secret": "cloudflare-ddns",
+		"flock -n /tmp/l ~/duckdns/duck.sh":                      "duckdns",
+		"timeout 30 bash ~/duckdns/update.sh":                    "duckdns",
+		"sleep 5; ~/duckdns/update.sh":                           "duckdns",
+		"tar czf x.tgz ~/duckdns":                                "",
+		"sudo tar czf x.tgz ~/duckdns/duck.sh":                   "",
+		"tail ~/duckdns/duck.log":                                "",
+		"bash /opt/backup.sh ~/duckdns/duck.sh":                  "",
+		"bash -c 'tar cz ~/duckdns/x'":                           "",
+	} {
+		if got := ddns(command); got != want {
+			t.Errorf("%s: got %q, want %q", command, got, want)
+		}
+	}
+}
+
 func FuzzParse(f *testing.F) {
 	f.Add([]byte("A=b\n*/5 1-2 * * mon root X='a b' cd / && x \"y\" | z % in\n@daily root a"))
 	f.Fuzz(func(_ *testing.T, data []byte) {

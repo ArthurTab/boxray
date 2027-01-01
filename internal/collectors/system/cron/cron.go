@@ -206,6 +206,9 @@ func parse(data []byte, source, user string, limit int) (jobs []fact.Job, bad in
 		if job.DDNS == "" {
 			job.DDNS = collector.DDNSCommand(rest)
 		}
+		if job.DDNS == "" {
+			job.DDNS = ddns(rest)
+		}
 		// Names identify jobs: the second one of a file gets a number.
 		if seen[name]++; seen[name] > 1 {
 			job.Name += "#" + strconv.Itoa(seen[name])
@@ -281,6 +284,46 @@ func program(command string) string {
 }
 
 var interpreter = regexp.MustCompile(`^(perl|python|ruby)[\d.]*$`)
+
+// ddns finds a tool for dynamic DNS in the path of a script that a shell command runs,
+// such as "bash ~/duckdns/update.sh". Other arguments do not count: saving that
+// directory is not an update.
+func ddns(command string) string {
+	for _, words := range split(command) {
+		left := 1 // how many words can still be the script
+		for _, w := range words {
+			base := path.Base(w)
+			if left == 0 {
+				break
+			}
+			if strings.HasPrefix(w, "-") {
+				if left == 1 && slices.Contains([]string{"-c", "-e", "-m"}, w) { // code, not a script
+					break
+				}
+				continue
+			}
+			if strings.ContainsAny(w, "= \t<>") || slices.Contains(transparent, base) || runner.MatchString(base) {
+				continue
+			}
+			if base == "flock" || base == "timeout" { // a file or a duration, then the command
+				left = 2
+				continue
+			}
+			left--
+			if tool := collector.DDNSName(base); tool != "" {
+				return tool
+			}
+			if dir := path.Dir(w); dir != "." {
+				if tool := collector.DDNSName(path.Base(dir)); tool != "" {
+					return tool
+				}
+			}
+		}
+	}
+	return ""
+}
+
+var runner = regexp.MustCompile(`^(ba|da|z|k)?sh$|^(perl|python|ruby|php|node)[\d.]*$`)
 
 // split cuts a command line into simple commands, and those into words. It
 // returns nothing for a command with an unfinished quote, and stops at what it
